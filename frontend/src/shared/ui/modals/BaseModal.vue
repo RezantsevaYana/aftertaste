@@ -6,7 +6,7 @@
       ref="dialog"
       :id="dialogId"
       class="modal"
-      :class="{ 'modal--dragging': dragging, 'modal--closing': closing }"
+      :class="{ 'modal--dragging': dragging, 'modal--closing': closing, 'modal--compact': compact }"
       :style="style"
       :aria-labelledby="titleId"
       @cancel.prevent="requestClose"
@@ -22,11 +22,11 @@
       >
       <div class="modal__handle" aria-hidden="true"><span /></div>
       </div>
-      <div class="modal__content">
+      <div class="modal__body">
       <header class="modal__header">
         <div>
           <p v-if="eyebrow" class="eyebrow">{{ eyebrow }}</p>
-          <h2 :id="titleId">{{ title }}</h2>
+          <h2 :id="titleId"><slot name="title">{{ title }}</slot></h2>
         </div>
         <IconButton
           class="modal__close"
@@ -35,7 +35,9 @@
           @click="requestClose"
         />
       </header>
+      <div class="modal__content">
       <slot />
+      </div>
       </div>
       <footer v-if="$slots.actions" class="modal__footer"><slot name="actions" /></footer></dialog>
     </Transition>
@@ -50,6 +52,7 @@ import { onMounted, onBeforeUnmount, ref, useId } from 'vue'
 const props = defineProps<{
   title: string
   eyebrow?: string
+  compact?: boolean
   beforeClose?: () => boolean
 }>()
 const emit = defineEmits<{

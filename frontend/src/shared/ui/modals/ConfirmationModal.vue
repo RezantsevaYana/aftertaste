@@ -1,5 +1,5 @@
 <template>
-  <BaseModal ref="modal" :title="title" :before-close="canClose" @close="emit('close')">
+  <BaseModal ref="modal" :title="title" compact :before-close="canClose" @close="emit('close')">
     <p class="confirmation-message">{{ message }}</p>
     <template #actions>
     <div class="modal__actions">

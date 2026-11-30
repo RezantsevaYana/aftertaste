@@ -283,11 +283,25 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 function onOutsidePointer(event: PointerEvent) {
-  if (event.target instanceof Node && !root.value?.contains(event.target) && !dropdown.value?.contains(event.target)) close()
+  document.removeEventListener('click', consumeDismissClick, true)
+  if (!isOpen.value || !(event.target instanceof Node) || root.value?.contains(event.target) || dropdown.value?.contains(event.target)) return
+  close()
+  // Dismissing the popup must not activate a control underneath it.
+  event.preventDefault()
+  event.stopPropagation()
+  document.addEventListener('click', consumeDismissClick, { capture: true, once: true })
 }
 
-onMounted(() => document.addEventListener('pointerdown', onOutsidePointer))
-onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutsidePointer))
+function consumeDismissClick(event: MouseEvent) {
+  event.preventDefault()
+  event.stopPropagation()
+}
+
+onMounted(() => document.addEventListener('pointerdown', onOutsidePointer, true))
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', onOutsidePointer, true)
+  document.removeEventListener('click', consumeDismissClick, true)
+})
 </script>
 
 <style scoped lang="scss" src="@/styles/ui/base-select.scss"></style>

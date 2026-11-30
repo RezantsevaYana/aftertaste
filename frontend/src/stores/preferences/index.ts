@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import { createCategory, loadSettings, updateCategory, updatePrivacy, type AccountSettings, type ReviewVisibility } from '@/api/account'
+import { createCategory, deleteCategory, loadSettings, updateCategory, updatePrivacy, type AccountSettings, type ReviewVisibility, type DeleteCategoryOptions } from '@/api/account'
 import type { CatalogCategory } from '@/entities/entry'
 
 export const usePreferencesStore = defineStore('preferences', () => {
@@ -61,6 +61,7 @@ export const usePreferencesStore = defineStore('preferences', () => {
   }
   const setReviewVisibility = (key: CatalogCategory, reviewVisibility: ReviewVisibility) => save(() => updateCategory(key, { reviewVisibility }))
   const addCategory = (name: string) => save(() => createCategory(name))
+  const removeCategory = (key: CatalogCategory, options: DeleteCategoryOptions) => save(() => deleteCategory(key, options))
   async function setPlansVisible(visible: boolean) {
     if (saving.value) return
     const previous = settings.value.plansVisible
@@ -75,5 +76,5 @@ export const usePreferencesStore = defineStore('preferences', () => {
   function isEnabled(key: CatalogCategory) { return categories.value.some(category => category.key === key && category.enabled) }
   function reviewVisibility(key: CatalogCategory): ReviewVisibility { return categories.value.find(category => category.key === key)?.reviewVisibility ?? 'private' }
 
-  return { settings, categories, enabledCategories, categoryOptions, ready, loading, saving, error, reset, load, setCategoryEnabled, setReviewVisibility, addCategory, setPlansVisible, isEnabled, reviewVisibility }
+  return { settings, categories, enabledCategories, categoryOptions, ready, loading, saving, error, reset, load, setCategoryEnabled, setReviewVisibility, addCategory, removeCategory, setPlansVisible, isEnabled, reviewVisibility }
 })

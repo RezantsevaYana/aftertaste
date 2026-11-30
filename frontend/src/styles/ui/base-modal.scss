@@ -2,18 +2,30 @@
 @use '@/styles/mixins' as *;
 
 .modal {
+  --modal-header-padding: 28px 34px 20px;
+  --modal-content-padding: 24px 28px;
+  --modal-content-margin: 10px 6px;
+  --modal-footer-padding: 16px 34px 24px;
+
+  &--compact {
+    --modal-header-padding: 20px 28px;
+    --modal-content-padding: 20px 22px;
+    --modal-content-margin: 0 6px;
+    --modal-footer-padding: 14px 28px 18px;
+  }
   border: 1px solid $color-border;
   border-radius: $radius-panel;
   background: $color-modal-background;
   color: $color-text;
-  padding: 34px;
+  padding: 0;
+  overflow: hidden;
   width: min(540px, calc(100% - 32px));
   max-height: calc(100dvh - 48px);
   box-shadow: $shadow-modal;
 
   @include respond-below('tablet') {
     --modal-content-inset: 19px;
-    padding: 23px 19px;
+    padding: 0;
     max-height: calc(100dvh - 24px);
   }
 
@@ -57,11 +69,24 @@
     justify-content: space-between;
     align-items: flex-start;
     gap: 20px;
-    margin-bottom: $space-form-section;
+    flex-shrink: 0;
+    padding: var(--modal-header-padding);
+    background: $color-modal-background;
+    border-bottom: 1px solid $color-border;
+
+    > div { min-width: 0; }
+
+    @include respond-above('mobile') {
+      @media (max-height: 480px) {
+        padding: 20px 30px 16px;
+      }
+    }
 
     @include respond-below('mobile') {
       margin-bottom: $space-form-section;
       gap: 12px;
+      padding: 2px 16px 0;
+      border-bottom: 0;
     }
 
     .eyebrow {
@@ -110,6 +135,8 @@
   }
 
   &[open] {
+    display: flex;
+    flex-direction: column;
     @include respond-above('mobile') {
       @media (max-height: 480px) {
         display: flex;
@@ -138,7 +165,24 @@
     }
   }
 
+  .modal__body {
+    display: contents;
+
+    @include respond-below('mobile') {
+      display: block;
+      min-height: 0;
+      overflow-y: auto;
+      overscroll-behavior-y: contain;
+    }
+  }
+
   .modal__content {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    padding: var(--modal-content-padding);
+    margin: var(--modal-content-margin);
+
     @include respond-above('mobile') {
       @media (max-height: 480px) {
         min-height: 0;
@@ -150,9 +194,10 @@
 
     @include respond-below('mobile') {
       min-height: 0;
-      overflow-y: auto;
+      overflow-y: visible;
       overscroll-behavior-y: contain;
       padding: 2px 16px 14px;
+      margin: 0;
     }
 
     &:last-child {
@@ -163,31 +208,27 @@
   }
 
   .modal__footer {
+    flex-shrink: 0;
+    padding: var(--modal-footer-padding);
+    border-top: 1px solid $color-border;
+    background: $color-modal-background;
+
+    :deep(.modal__actions) {
+      padding-top: 0;
+      margin-top: 0;
+      border-top: 0;
+    }
+
     @include respond-above('mobile') {
       @media (max-height: 480px) {
-        flex-shrink: 0;
         padding: 12px 24px;
-        border-top: 1px solid $color-border;
-        background: $color-modal-background;
-
-        :deep(.modal__actions) {
-          padding-top: 0;
-          margin-top: 0;
-          border-top: 0;
-        }
       }
     }
 
     @include respond-below('mobile') {
-      flex-shrink: 0;
       padding: 10px 16px max(10px, env(safe-area-inset-bottom, 0px));
-      border-top: 1px solid $color-border;
-      background: $color-modal-background;
 
       :deep(.modal__actions) {
-        padding-top: 0;
-        margin-top: 0;
-        border-top: 0;
         flex-wrap: nowrap;
         gap: 8px;
       }

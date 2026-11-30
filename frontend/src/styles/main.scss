@@ -39,6 +39,18 @@ body {
 *::-webkit-scrollbar-corner {
   background: transparent;
 }
+// Keep native scrolling inside the rounded modal shell.
+.modal .modal__content {
+  scrollbar-color: $color-scrollbar-thumb transparent;
+
+  &::-webkit-scrollbar { width: 6px; }
+  &::-webkit-scrollbar-track { background: transparent; }
+  &::-webkit-scrollbar-thumb {
+    border: 1px solid $color-modal-background;
+    border-radius: 6px;
+  }
+}
+
 @media (forced-colors: active) {
   * {
     scrollbar-color: auto;
@@ -147,6 +159,43 @@ small {
   * {
     transition: none !important;
   }
+}
+
+// Page snapshots keep scroll restoration out of the visible transition.
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-group(page-content) {
+  animation-duration: 280ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+::view-transition-old(page-content) {
+  animation: page-fade-out 160ms ease-out both;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(page-content) {
+  animation: page-fade-in 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  mix-blend-mode: normal;
+}
+
+@keyframes page-fade-out {
+  to { opacity: 0; }
+}
+
+@keyframes page-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
 }
 
 .sliding-tabs {

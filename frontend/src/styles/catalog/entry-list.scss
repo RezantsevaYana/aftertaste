@@ -108,5 +108,7 @@
 }
 
 .empty-add-record {
+  @include vinyl-button-hover;
+
   img { display: block; border-radius: 50%; }
 }

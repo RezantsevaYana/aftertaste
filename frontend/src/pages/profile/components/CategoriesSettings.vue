@@ -5,7 +5,10 @@
     <div class="category-list">
       <div v-for="category in categoryRows" :key="category.key" class="category-row">
         <span class="category-symbol"><BaseIcon :icon="category.icon" /></span>
-        <div class="category-info"><strong>{{ category.name }}</strong><small>{{ category.countLabel }}<span v-if="category.custom"> · Своя категория</span></small></div>
+        <div class="category-info">
+          <div class="category-name"><strong>{{ category.name }}</strong><IconButton v-if="category.custom" class="category-delete" size="dense" icon="lucide:trash" :label="`Удалить категорию «${category.name}»`" :disabled="preferences.saving || preferences.loading" @click="requestDelete(category)" /></div>
+          <small>{{ category.countLabel }}<span v-if="category.custom"> · Своя категория</span></small>
+        </div>
         <BaseSwitch :model-value="category.enabled" :label="`Категория «${category.name}»`" :disabled="preferences.saving || preferences.loading" @update:model-value="toggle(category.key, $event)" />
       </div>
     </div>
@@ -19,6 +22,7 @@
     <p v-if="preferences.error" class="settings-error" role="alert">{{ preferences.error }}</p>
     <p v-if="error" class="settings-error" role="alert">{{ error }}</p>
     <BaseToast v-if="message" :message="message" @close="message = ''" />
+    <DeleteCategoryModal v-if="categoryToDelete" :category="categoryToDelete" @close="categoryToDelete = undefined" @deleted="message = 'Категория удалена'" />
     <ConfirmationModal v-if="confirmLeave" title="Выйти без сохранения?" message="Название новой категории не сохранится." confirm-label="Выйти без сохранения" cancel-label="Остаться" @confirm="resolveLeave(true)" @close="resolveLeave(false)" />
   </section>
 </template>
@@ -36,6 +40,9 @@ import BaseSwitch from '@/shared/ui/form/BaseSwitch.vue'
 import BaseButton from '@/shared/ui/buttons/BaseButton.vue'
 import BaseToast from '@/shared/ui/feedback/BaseToast.vue'
 import ConfirmationModal from '@/shared/ui/modals/ConfirmationModal.vue'
+import IconButton from '@/shared/ui/buttons/IconButton.vue'
+import DeleteCategoryModal from '@/pages/profile/components/DeleteCategoryModal.vue'
+import type { AccountCategory } from '@/api/account'
 
 const preferences = usePreferencesStore()
 onMounted(() => { void preferences.load() })
@@ -50,6 +57,7 @@ const attempted = ref(false)
 const error = ref('')
 const message = ref('')
 const adding = ref(false)
+const categoryToDelete = ref<AccountCategory>()
 const rules = { name: { required, maxLength: maxLength(60) } }
 const v$ = useVuelidate(rules, { name })
 const nameError = computed(() => attempted.value && v$.value.name.$invalid ? 'Укажи название, до 60 символов' : '')
@@ -59,6 +67,10 @@ async function toggle(key: CatalogCategory, enabled: boolean) {
   error.value = ''
   try { await preferences.setCategoryEnabled(key, enabled); message.value = enabled ? 'Категория включена' : 'Категория скрыта. Записи сохранены.' }
   catch (cause) { error.value = cause instanceof Error ? cause.message : 'Не удалось сохранить настройки' }
+}
+function requestDelete(category: AccountCategory) {
+  error.value = ''
+  categoryToDelete.value = category
 }
 async function add() {
   if (preferences.saving) return

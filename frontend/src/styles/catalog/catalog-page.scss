@@ -16,6 +16,8 @@
   }
 
   .add-vinyl {
+    @include vinyl-button-hover;
+
     .add-record {
       width: 22px;
       height: 22px;
@@ -72,14 +74,23 @@
     // Extend paint to the viewport edges without adding scrollable width.
     border-image: linear-gradient($color-background, $color-background) fill 1 / 1 / 0 100vw;
     background: $color-background;
-    transition: box-shadow 180ms ease;
+    
     pointer-events: none;
 
     @media (prefers-reduced-motion: reduce) { transition: none; }
   }
 
-  &--stuck::before {
-    box-shadow: 0 8px 18px rgba($color-text, 0.12);
+  &--stuck::after {
+    content: '';
+    position: absolute;
+    top: 100%;
+    left: calc(50% - 50vw);
+    right: calc(50% - 50vw);
+    height: 14px;
+    border-top: 1px solid $color-border;
+    background: linear-gradient(rgba($color-text, 0.16), rgba($color-text, 0));
+
+    pointer-events: none;
   }
 
   &--stuck {

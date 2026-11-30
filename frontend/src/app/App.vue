@@ -11,10 +11,10 @@
       <template v-else><VinylLoader /> Загружаем настройки…</template>
     </div>
     <div v-else-if="auth.user" class="page-stage">
-      <Transition name="page-motion"><div class="page-screen" v-show="page === 'catalog'" :key="`catalog-${auth.user.id}`"><CatalogPage ref="catalogPage" v-model:section="activeSection" @categories="openProfile('categories')" /></div></Transition>
-      <Transition name="page-motion"><PeoplePage class="page-screen" v-if="page === 'people'" ref="peoplePage" :key="`people-${auth.user.id}`" /></Transition>
-      <Transition name="page-motion"><RecommendationsPage class="page-screen" v-if="page === 'recommendations'" ref="recommendationsPage" :key="`recommendations-${auth.user.id}`" @people="openSocialPage('people')" @person="openPerson" @catalog="openCatalog" /></Transition>
-      <Transition name="page-motion"><ProfilePage class="page-screen" v-if="showProfile" ref="profilePage" :key="`profile-${auth.user.id}`" :initial-tab="profileTab" @back="openCatalog" @logout="logout" /></Transition>
+      <Transition name="page-motion" :css="!nativePageTransitions"><div class="page-screen" v-show="page === 'catalog'" :key="`catalog-${auth.user.id}`"><CatalogPage ref="catalogPage" v-model:section="activeSection" @categories="openProfile('categories')" /></div></Transition>
+      <Transition name="page-motion" :css="!nativePageTransitions"><PeoplePage class="page-screen" v-if="page === 'people'" ref="peoplePage" :key="`people-${auth.user.id}`" /></Transition>
+      <Transition name="page-motion" :css="!nativePageTransitions"><RecommendationsPage class="page-screen" v-if="page === 'recommendations'" ref="recommendationsPage" :key="`recommendations-${auth.user.id}`" @people="openSocialPage('people')" @person="openPerson" @catalog="openCatalog" /></Transition>
+      <Transition name="page-motion" :css="!nativePageTransitions"><ProfilePage class="page-screen" v-if="showProfile" ref="profilePage" :key="`profile-${auth.user.id}`" :initial-tab="profileTab" @back="openCatalog" @logout="logout" /></Transition>
     </div>
     <AuthPage v-else />
   </AppLayout>
@@ -47,6 +47,7 @@ import VinylLoader from '@/shared/ui/feedback/VinylLoader.vue'
 import BaseButton from '@/shared/ui/buttons/BaseButton.vue'
 import type { EntryStatus } from '@/entities/entry'
 import { usePreferencesStore } from '@/stores/preferences'
+import { transitionView } from '@/shared/lib/view-transition'
 
 const auth = useAuthStore()
 const preferences = usePreferencesStore()
@@ -56,11 +57,19 @@ const logoutConfirmation = ref(false)
 const page = ref<'catalog' | 'people' | 'recommendations' | 'profile'>('catalog')
 const showProfile = computed({ get: () => page.value === 'profile', set: value => { page.value = value ? 'profile' : 'catalog' } })
 const social = useSocialStore()
+const nativePageTransitions = typeof document.startViewTransition === 'function'
+async function changePage(destination: typeof page.value) {
+  if (page.value === destination) return
+  await transitionView(() => {
+    page.value = destination
+  })
+}
 const pageScroll = new Map<string, number>()
 watch(page, async (destination, previous) => {
   pageScroll.set(previous, window.scrollY)
   await nextTick()
   window.scrollTo({ top: pageScroll.get(destination) ?? 0, behavior: 'instant' })
+  if (destination === 'catalog') catalogPage.value?.syncControls()
 }, { flush: 'pre' })
 const catalogPage = ref<InstanceType<typeof CatalogPage>>()
 const peoplePage = ref<InstanceType<typeof PeoplePage>>()
@@ -103,18 +112,20 @@ async function openProfile(tab: typeof profileTab.value = 'profile') {
     if (!auth.user) return
   }
   profileTab.value = tab
-  showProfile.value = true
+  await changePage('profile')
 }
 async function openCatalog(section?: EntryStatus) {
   if (!await canLeaveCurrentPage()) return
   if (resetToken.value) { resetToken.value = ''; await auth.restore() }
-  if (section) activeSection.value = section
-  showProfile.value = false
+  if (section && page.value === 'catalog' && section !== activeSection.value) {
+    await transitionView(() => { activeSection.value = section })
+  } else if (section) activeSection.value = section
+  await changePage('catalog')
 }
 async function openSocialPage(destination: 'people' | 'recommendations') {
   if (!await canLeaveCurrentPage()) return
   if (resetToken.value) { resetToken.value = ''; await auth.restore() }
-  if (auth.user) page.value = destination
+  if (auth.user) await changePage(destination)
 }
 async function openPerson(id: string) {
   await openSocialPage('people')

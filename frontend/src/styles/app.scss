@@ -8,6 +8,7 @@
 }
 
 .page-stage {
+  view-transition-name: page-content;
   position: relative;
   display: grid;
   min-width: 0;
@@ -18,4 +19,9 @@
   > .page-motion-enter-from,
   > .page-motion-leave-to { opacity: 0; }
   > .page-motion-leave-active { position: absolute; inset: 0; pointer-events: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    > .page-motion-enter-active,
+    > .page-motion-leave-active { transition: none; }
+  }
 }

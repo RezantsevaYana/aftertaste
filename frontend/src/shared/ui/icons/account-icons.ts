@@ -120,6 +120,7 @@ const accountIcons: Record<string, { width: number; height: number; body: string
 
 // Small social controls are bundled too, so account navigation works offline.
 const socialPaths: Record<string, string> = {
+  'lucide:trash': '<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
   'lucide:users-round': '<circle cx="9" cy="8" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2m1-16a3 3 0 0 1 0 6m2 4a6 6 0 0 1 3 5"/>',
   'lucide:gift': '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13m0-13c-6 0-7-6-3-6 3 0 3 6 3 6Zm0 0c6 0 7-6 3-6-3 0-3 6-3 6Z"/>',
   'lucide:check': '<path d="m4 12 5 5L20 6"/>',

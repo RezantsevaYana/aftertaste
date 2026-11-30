@@ -4,9 +4,18 @@
     :before-close="() => !savingVisibility"
     :title="entry.title"
     @close="emit('close')"
-    ><div class="detail-meta">
-      <strong v-if="!isPlan">{{ entry.rating }} / {{ RATING_MAX }}</strong
-      ><span>{{ entryTypeLabel }}</span><span>{{ entryDate }}</span>
+    >
+    <template #title>
+      <span class="detail-title">
+        <span>{{ entry.title }}</span>
+        <span v-if="!isPlan" class="detail-rating" :aria-label="`Оценка ${entry.rating} из ${RATING_MAX}`">
+          <b class="detail-rating-value">{{ entry.rating }}</b><small>/ {{ RATING_MAX }}</small>
+        </span>
+      </span>
+    </template>
+    <div class="detail-meta">
+      <span class="detail-tag"><BaseIcon icon="lucide:tag" />{{ entryTypeLabel }}</span>
+      <span class="detail-tag"><BaseIcon icon="lucide:calendar-days" />{{ entryDate }}</span>
     </div>
     <dl v-if="entry.author || entry.director || entry.genre" class="detail-fields">
       <div v-if="entry.type === 'book' && entry.author"><dt>Автор</dt><dd>{{ entry.author }}</dd></div>
@@ -33,6 +42,8 @@
       </div>
     </dl>
     <PhotoGallery v-if="photos.length" :photos="photos" :label="entry.title" />
+    <section class="detail-section">
+      <h3>{{ isPlan ? 'Заметка' : 'Рецензия' }}</h3>
     <p class="detail-review">
       {{
         entry.review ||
@@ -43,9 +54,20 @@
       <BaseSelect id="detail-review-visibility" :model-value="entry.reviewVisibility ?? 'inherit'" label="Кто видит рецензию" :options="visibilityOptions" :disabled="savingVisibility" @update:model-value="changeVisibility" />
       <p>Название и оценка доступны другим пользователям. Рецензия видна по выбранному правилу.</p>
     </div>
+    </section>
     <dl v-if="entry.source" class="detail-fields"><div><dt>Источник</dt><dd>{{ entry.source.name }}</dd></div></dl>
-    <div class="detail-social"><h3>С кем</h3><p>{{ companionNames || 'Пока никого не отметила' }}</p><small>Личная пометка. Видна только тебе.</small><BaseButton size="compact" variant="secondary" @click="companionsOpen = true">Изменить</BaseButton></div>
-    <BaseButton v-if="!isPlan" size="compact" variant="secondary" @click="recommendOpen = true">Порекомендовать</BaseButton>
+    <section class="detail-social">
+      <div class="detail-social-heading">
+        <h3>С кем</h3>
+        <BaseButton size="dense" variant="secondary" @click="companionsOpen = true">{{ companionNames ? 'Изменить' : 'Добавить' }}</BaseButton>
+      </div>
+      <p>{{ companionNames || 'Пока никого не отметила' }}</p>
+      <small>Личная пометка, видна только тебе</small>
+    </section>
+    <div v-if="!isPlan" class="detail-recommend">
+      <span>Хочется поделиться находкой?</span>
+      <BaseButton size="dense" variant="secondary" @click="recommendOpen = true">Порекомендовать</BaseButton>
+    </div>
     <template #actions>
     <div class="modal__actions">
       <BaseButton variant="secondary" @click="modal?.finish(() => emit('requestDelete'))"

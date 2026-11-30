@@ -43,6 +43,7 @@ import ProfileForm from '@/pages/profile/components/ProfileForm.vue'
 import PasswordChangeForm from '@/pages/profile/components/PasswordChangeForm.vue'
 import CategoriesSettings from '@/pages/profile/components/CategoriesSettings.vue'
 import PrivacySettings from '@/pages/profile/components/PrivacySettings.vue'
+import { transitionView } from '@/shared/lib/view-transition'
 
 const emit = defineEmits<{
   back: []
@@ -72,12 +73,14 @@ async function canLeave() {
 
 async function selectTab(value: typeof tab.value) {
   if (value === tab.value || !await canLeave()) return
-  tab.value = value
-  await nextTick()
-  if (heading.value && heading.value.getBoundingClientRect().top < 0) {
-    heading.value.scrollIntoView({ block: 'start', behavior: 'instant' })
-  }
-  heading.value?.focus({ preventScroll: true })
+  await transitionView(async () => {
+    tab.value = value
+    await nextTick()
+    if (heading.value && heading.value.getBoundingClientRect().top < 0) {
+      heading.value.scrollIntoView({ block: 'start', behavior: 'instant' })
+    }
+    heading.value?.focus({ preventScroll: true })
+  })
 }
 
 defineExpose({ canLeave, openTab: selectTab })

@@ -21,5 +21,12 @@ export const updateCategory = (key: CatalogCategory, changes: { enabled?: boolea
   apiRequest<AccountSettings>(`/account/categories/${encodeURIComponent(key)}`, { method: 'PATCH', body: JSON.stringify(changes) })
 export const createCategory = (name: string) =>
   apiRequest<AccountSettings>('/account/categories', { method: 'POST', body: JSON.stringify({ name }) })
+export interface DeleteCategoryOptions {
+  entries?: 'move' | 'delete'
+  targetKey?: CatalogCategory
+  expectedCount: number
+}
+export const deleteCategory = (key: CatalogCategory, options: DeleteCategoryOptions) =>
+  apiRequest<AccountSettings>(`/account/categories/${encodeURIComponent(key)}`, { method: 'DELETE', body: JSON.stringify(options) })
 export const updatePrivacy = (plansVisible: boolean) =>
   apiRequest<AccountSettings>('/account/privacy', { method: 'PATCH', body: JSON.stringify({ plansVisible }) })

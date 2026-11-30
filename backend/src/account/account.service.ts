@@ -75,6 +75,44 @@ export class AccountService {
     return this.settings(userId);
   }
 
+  async deleteCategory(userId: string, key: string, body?: unknown) {
+    if (!key.startsWith('custom:')) throw new BadRequestException('Стандартные категории нельзя удалить');
+    await this.assertCategory(userId, key);
+    const options = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
+    if (options.entries !== undefined && options.entries !== 'move' && options.entries !== 'delete') throw new BadRequestException('Выбери, что сделать с записями');
+    if ((options.entries || options.expectedCount !== undefined) && (!Number.isInteger(options.expectedCount) || (options.expectedCount as number) < 0)) throw new BadRequestException('Укажи количество записей');
+    try {
+      await this.prisma.$transaction(async transaction => {
+        const where = { userId, customCategoryId: key.slice(7) };
+        const entries = await transaction.entry.count({ where });
+        if (options.expectedCount !== undefined && entries !== options.expectedCount) throw new ConflictException('Количество записей изменилось. Обнови категории и подтверди удаление снова.');
+        if (entries && !options.entries) throw new ConflictException('В категории есть записи. Выбери перенос или удаление записей.');
+        if (options.entries === 'move') {
+          const targetKey = options.targetKey;
+          if (typeof targetKey !== 'string' || targetKey === key) throw new BadRequestException('Выбери другую активную категорию');
+          const builtIn = builtInCategories.find(category => category.key === targetKey);
+          const custom = targetKey.startsWith('custom:') ? await transaction.customCategory.findFirst({ where: { id: targetKey.slice(7), userId } }) : null;
+          if (!builtIn && !custom) throw new BadRequestException('Категория для переноса не найдена');
+          const setting = await transaction.categorySetting.findUnique({ where: { userId_categoryKey: { userId, categoryKey: targetKey } } });
+          if (!(setting?.enabled ?? !['podcast', 'lecture'].includes(targetKey))) throw new BadRequestException('Категория для переноса отключена');
+          const type = custom ? 'custom' : builtIn!.key === 'music' ? 'song' : builtIn!.key;
+          await transaction.entry.updateMany({ where, data: { type, customCategoryId: custom?.id ?? null } });
+        } else if (options.entries === 'delete') {
+          await transaction.entry.deleteMany({ where });
+        }
+        await transaction.customCategory.delete({ where: { id: key.slice(7), userId } });
+        await transaction.categorySetting.deleteMany({ where: { userId, categoryKey: key } });
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        if (error.code === 'P2003' || error.code === 'P2034') throw new ConflictException('Категория изменилась или содержит записи. Обнови страницу и попробуй снова.');
+        if (error.code === 'P2025') throw new BadRequestException('Категория не найдена');
+      }
+      throw error;
+    }
+    return this.settings(userId);
+  }
+
   async updatePrivacy(userId: string, body: unknown) {
     if (!body || typeof body !== 'object' || typeof (body as Record<string, unknown>).plansVisible !== 'boolean') {
       throw new BadRequestException('Укажи видимость планов');

@@ -1,0 +1,51 @@
+@use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
+@include modal-actions;
+
+.delete-category {
+  color: $color-text;
+  font-size: 15px;
+  line-height: 1.6;
+
+  p { margin: 0 0 8px; }
+  .delete-category-summary { font-size: 16px; }
+  .delete-category-choice {
+    position: relative;
+    padding-bottom: 20px;
+
+    .delete-category-choice-error {
+      position: absolute;
+      bottom: 0;
+      margin: 0;
+      color: $color-danger;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+  }
+  .delete-category-options {
+    display: grid;
+    gap: 14px;
+    border: 0;
+    padding: 0;
+    margin: 14px 0 0;
+
+    label { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+    input { flex-shrink: 0; width: 18px; height: 18px; margin: 3px 0 0; accent-color: $color-accent; }
+  }
+  .delete-category-disclosure {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    visibility: hidden;
+    transition: grid-template-rows 260ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease, visibility 260ms;
+
+    &.is-open { grid-template-rows: 1fr; opacity: 1; visibility: visible; }
+    .delete-category-disclosure-inner { min-height: 0; overflow: hidden; }
+
+    @media (prefers-reduced-motion: reduce) { transition: none; }
+  }
+  .delete-category-target { padding: 10px 0 2px 28px; }
+  .delete-category-hint { color: $color-muted; font-size: 13px; line-height: 1.5; margin: 6px 0 0; }
+  .delete-category-warning { color: $color-danger; margin: 0; padding: 8px 0 0 28px; font-size: 14px; line-height: 1.5; }
+  .delete-category-error { color: $color-danger; margin: 14px 0 0; }
+}

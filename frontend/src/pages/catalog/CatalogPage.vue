@@ -142,6 +142,7 @@ import EntryDetailsModal from '@/pages/catalog/components/EntryDetailsModal.vue'
 import { useSocialStore } from '@/stores/social'
 import type { Companion } from '@/api/social'
 import { useCatalog } from '@/pages/catalog/composables/useCatalog'
+import { transitionView } from '@/shared/lib/view-transition'
 
 const preferences = usePreferencesStore()
 const emit = defineEmits<{
@@ -153,17 +154,22 @@ const {
   isLoading, loadError, isSaving, isDeleting, toast, reload, resetFilters,
   entries, notification, activeType, search, dateFilter, yearFilter, yearOptions, hasFilters, formOpen, editingEntry,
   selectedEntry, entryToDelete, visibleEntries, addEntry, editEntry,
-  genreSuggestions, activeSection, sections, changeSection, completingPlan, completeEntry, completedPlan,
+  genreSuggestions, activeSection, sections, changeSection: setSection, completingPlan, completeEntry, completedPlan,
   isUndoingCompletion, showCompletedEntry, undoCompletion,
   save, requestEntryDeletion, deleteEntry, changeReviewVisibility,
 } = useCatalog(section)
+
+async function changeSection(value: EntryStatus) {
+  if (value === activeSection.value) return
+  await transitionView(() => setSection(value))
+}
 
 const detailsModal = ref<InstanceType<typeof EntryDetailsModal>>()
 function updateCompanions(id: string, companions: Companion[]) {
   entries.value = entries.value.map(entry => entry.id === id ? { ...entry, companions } : entry)
   if (selectedEntry.value?.id === id) selectedEntry.value = { ...selectedEntry.value, companions }
 }
-defineExpose({ reload, canLeave: async () => await detailsModal.value?.canLeave() ?? true })
+defineExpose({ reload, syncControls, canLeave: async () => await detailsModal.value?.canLeave() ?? true })
 const social = useSocialStore()
 watch(() => social.catalogRevision, () => void reload())
 const addButtonLabel = computed(() => activeSection.value === 'plan' ? 'Добавить в планы' : 'Добавить впечатление')
@@ -171,17 +177,27 @@ const completionMessage = computed(() => `«${completedPlan.value?.title}» те
 
 const controlsSentinel = ref<HTMLElement>()
 const controlsStuck = ref(false)
+function syncControls() {
+  const element = controlsSentinel.value
+  if (element?.getClientRects().length) {
+    controlsStuck.value = element.getBoundingClientRect().top < 44
+  }
+}
 let controlsObserver: IntersectionObserver | undefined
 watch(controlsSentinel, (element) => {
   controlsObserver?.disconnect()
   controlsStuck.value = false
   if (!element) return
   controlsObserver = new IntersectionObserver(([entry]) => {
-    if (entry) controlsStuck.value = !entry.isIntersecting && entry.boundingClientRect.top < 0
+    if (entry && element.getClientRects().length) syncControls()
   })
   controlsObserver.observe(element)
 }, { flush: 'post' })
-onBeforeUnmount(() => controlsObserver?.disconnect())
+onMounted(() => window.addEventListener('scroll', syncControls, { passive: true }))
+onBeforeUnmount(() => {
+  controlsObserver?.disconnect()
+  window.removeEventListener('scroll', syncControls)
+})
 
 const filterModal = ref<InstanceType<typeof BaseModal>>()
 const filtersOpen = ref(false)
