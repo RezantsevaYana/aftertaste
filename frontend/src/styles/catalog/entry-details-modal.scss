@@ -43,7 +43,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin-bottom: 14px;
+  margin-bottom: 10px;
 
   .detail-tag {
     display: inline-flex;
@@ -63,8 +63,8 @@
 
 .detail-fields {
   display: grid;
-  gap: 12px;
-  margin: 0 0 12px;
+  gap: 8px;
+  margin: 0 0 10px;
   font-size: 14px;
   line-height: 1.5;
 
@@ -80,16 +80,16 @@
 
   @include respond-below('tablet') {
     gap: 8px;
-    margin-bottom: 14px;
+    margin-bottom: 10px;
   }
 }
 
 .detail-section {
   border-top: 1px solid $color-border;
-  padding-top: 14px;
-  margin-top: 14px;
+  padding-top: 10px;
+  margin-top: 10px;
 
-  h3 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
+  h3 { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
   .detail-review {
     font-size: 14px;
     line-height: 1.6;
@@ -105,8 +105,8 @@
 
 .detail-social {
   border-top: 1px solid $color-border;
-  padding-top: 12px;
-  margin-top: 14px;
+  padding-top: 10px;
+  margin-top: 10px;
 
   .detail-social-heading {
     display: flex;
@@ -121,19 +121,10 @@
   small { display: block; color: $color-muted; font-size: 11px; }
 }
 
-.detail-recommend {
+.detail-share {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  border-top: 1px solid $color-border;
-  padding-top: 12px;
-  margin-top: 14px;
-
-  span { color: $color-muted; font-size: 12px; }
-  @include respond-below('mobile') {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 8px;
-  }
+  gap: 8px;
+  margin-top: 12px;
 }

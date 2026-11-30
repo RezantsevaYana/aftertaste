@@ -1,5 +1,6 @@
 <template>
-  <BaseModal ref="modal" :title="entry.title" :before-close="() => !busy" @close="emit('close')">
+  <BaseModal ref="modal" :title="entry.title" compact :before-close="() => !busy" @close="emit('close')">
+    <template #header-actions><CopyEntryLinkButton :entry-id="entry.id" /></template>
     <p class="public-entry-meta">{{ categoryLabel }}<span v-if="entry.rating"> · {{ entry.rating }} / 10</span></p>
     <p v-if="creator" class="public-entry-meta">{{ creator }}</p>
     <p v-if="entry.reviewHidden" class="public-review-note">Рецензия скрыта владельцем.</p>
@@ -13,6 +14,7 @@ import { computed, ref } from 'vue'
 import type { RemoteEntry } from '@/api/social'
 import { getEntryCategoryLabel } from '@/entities/entry'
 import { BaseButton, BaseModal } from '@/shared/ui'
+import CopyEntryLinkButton from '@/features/entry-sharing/CopyEntryLinkButton.vue'
 const props = defineProps<{
   entry: RemoteEntry
   busy: boolean

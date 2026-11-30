@@ -143,6 +143,8 @@ import { useSocialStore } from '@/stores/social'
 import type { Companion } from '@/api/social'
 import { useCatalog } from '@/pages/catalog/composables/useCatalog'
 import { transitionView } from '@/shared/lib/view-transition'
+import { clearEntryLink } from '@/shared/lib/entry-link'
+import { ApiError } from '@/api/http'
 
 const preferences = usePreferencesStore()
 const emit = defineEmits<{
@@ -164,12 +166,28 @@ async function changeSection(value: EntryStatus) {
   await transitionView(() => setSection(value))
 }
 
+async function openLinkedEntry(id: string) {
+  if (isLoading.value) {
+    await new Promise<void>(resolve => {
+      const stop = watch(isLoading, loading => { if (!loading) { stop(); resolve() } })
+    })
+  } else await reload()
+  if (loadError.value) throw new Error('Не удалось загрузить запись')
+  const entry = entries.value.find(entry => entry.id === id)
+  if (!entry) throw new ApiError('Запись недоступна', 404)
+  activeSection.value = entry.status ?? 'done'
+  selectedEntry.value = entry
+}
+watch(selectedEntry, (entry, previous) => {
+  if (!entry && previous && new URL(window.location.href).searchParams.get('entry') === previous.id) clearEntryLink()
+})
+
 const detailsModal = ref<InstanceType<typeof EntryDetailsModal>>()
 function updateCompanions(id: string, companions: Companion[]) {
   entries.value = entries.value.map(entry => entry.id === id ? { ...entry, companions } : entry)
   if (selectedEntry.value?.id === id) selectedEntry.value = { ...selectedEntry.value, companions }
 }
-defineExpose({ reload, syncControls, canLeave: async () => await detailsModal.value?.canLeave() ?? true })
+defineExpose({ reload, syncControls, openLinkedEntry, canLeave: async () => await detailsModal.value?.canLeave() ?? true })
 const social = useSocialStore()
 watch(() => social.catalogRevision, () => void reload())
 const addButtonLabel = computed(() => activeSection.value === 'plan' ? 'Добавить в планы' : 'Добавить впечатление')

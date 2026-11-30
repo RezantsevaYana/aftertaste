@@ -180,7 +180,6 @@ export function useCatalog(activeSection: Ref<EntryStatus> = ref('done')) {
   }
   function requestEntryDeletion() {
     entryToDelete.value = selectedEntry.value
-    selectedEntry.value = undefined
   }
   async function deleteEntry() {
     const entry = entryToDelete.value
@@ -194,6 +193,10 @@ export function useCatalog(activeSection: Ref<EntryStatus> = ref('done')) {
       if (completedPlan.value?.id === entry.id) completedPlan.value = undefined
       await dismissModal(Array.from(document.querySelectorAll<HTMLDialogElement>('dialog[open]')).at(-1) ?? null)
       entryToDelete.value = undefined
+      if (selectedEntry.value?.id === entry.id) {
+        await dismissModal(document.querySelector<HTMLDialogElement>('dialog:has(.detail-meta)'))
+        selectedEntry.value = undefined
+      }
       toast.value = `«${entry.title}» удалена из каталога`
     } catch {
       notification.value = {

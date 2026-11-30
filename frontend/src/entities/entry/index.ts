@@ -1,4 +1,4 @@
-export { contentTypes, theatreGenres, isPlannedEntry, getCompletionLabel, isMusicType, catalogCategories, musicFormats, getCatalogCategory, getTypeForCategory, getEntryCategoryLabel } from './model/entry'
+export { contentTypes, theatreGenres, isPlannedEntry, isMusicType, catalogCategories, musicFormats, getCatalogCategory, getTypeForCategory, getEntryCategoryLabel } from './model/entry'
 export { RATING_MIN, RATING_MAX, RATING_DEFAULT } from './model/rating'
 export type { ContentType, Entry, EntryDraft, TheatreGenre, EntryStatus, CatalogCategory } from './model/entry'
 export { default as EntryCard } from './ui/EntryCard.vue'

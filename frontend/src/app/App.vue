@@ -1,5 +1,6 @@
 <template>
   <AppLayout :auth-screen="!auth.user || !!resetToken" :active-page="page" :active-section="activeSection" @navigate="openSocialPage" @profile="openProfile()" @catalog="openCatalog" @logout="logout">
+    <p v-if="auth.ready && !auth.user && linkedEntryId" class="entry-login-notice" role="status">Войди, чтобы открыть запись по ссылке.</p>
     <div v-if="!auth.ready" class="auth-status" role="status"><VinylLoader /> Проверяем сессию…</div>
     <div v-else-if="auth.error && !auth.user" class="auth-status" role="alert">
       <p>{{ auth.error }}</p>
@@ -18,6 +19,7 @@
     </div>
     <AuthPage v-else />
   </AppLayout>
+  <EntryLinkDialog v-if="auth.user && preferences.ready && linkedEntryOpen && linkedEntryId && !resetToken" :key="linkedEntryId" :entry-id="linkedEntryId" :open-owned="openOwnedLink" @close="closeEntryLink" @owned="linkedEntryOpen = false" />
   <ConfirmationModal
     v-if="logoutConfirmation"
     title="Выйти из аккаунта?"
@@ -48,6 +50,21 @@ import BaseButton from '@/shared/ui/buttons/BaseButton.vue'
 import type { EntryStatus } from '@/entities/entry'
 import { usePreferencesStore } from '@/stores/preferences'
 import { transitionView } from '@/shared/lib/view-transition'
+import { EntryLinkDialog } from '@/features/entry-sharing'
+import { clearEntryLink } from '@/shared/lib/entry-link'
+
+const linkedEntryId = ref(new URL(window.location.href).searchParams.get('entry') ?? '')
+const linkedEntryOpen = ref(true)
+function closeEntryLink() {
+  linkedEntryOpen.value = false
+  linkedEntryId.value = ''
+  clearEntryLink()
+}
+async function openOwnedLink(id: string) {
+  await openCatalog()
+  await nextTick()
+  await catalogPage.value?.openLinkedEntry(id)
+}
 
 const auth = useAuthStore()
 const preferences = usePreferencesStore()
@@ -98,6 +115,8 @@ async function receiveResetToken() {
 void receiveResetToken()
 function finishReset() { resetToken.value = ''; void auth.restore() }
 watch(() => auth.user?.id, (id) => {
+  linkedEntryId.value = new URL(window.location.href).searchParams.get('entry') ?? ''
+  linkedEntryOpen.value = true
   showProfile.value = false
   activeSection.value = 'done'
   preferences.reset()

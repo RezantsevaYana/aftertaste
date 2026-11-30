@@ -13,13 +13,65 @@ function fixture(friend = false) {
     user: { findUnique: vi.fn().mockResolvedValue(user) },
     friendship: { findUnique: vi.fn().mockResolvedValue(friend ? { accepted: true } : null) },
     follow: { findUnique: vi.fn().mockResolvedValue({ followerId: 'viewer' }) },
-    entry: { findMany: vi.fn().mockResolvedValue(entries), findFirst: vi.fn().mockResolvedValue(null), update: vi.fn() },
+    entry: { findMany: vi.fn().mockResolvedValue(entries), findUnique: vi.fn().mockResolvedValue(null), findFirst: vi.fn().mockResolvedValue(null), update: vi.fn() },
     $transaction: vi.fn(),
   };
   db.$transaction.mockImplementation(async (action: (tx: unknown) => Promise<unknown>) => action(db));
   return { db, service: new SocialService(db as unknown as PrismaService) };
 }
 describe('Social privacy boundaries', () => {
+  it('opens an owned link without exposing an owner response through public projection', async () => {
+    const { service, db } = fixture();
+    const user = await db.user.findUnique();
+    const [entry] = await db.entry.findMany();
+    db.entry.findUnique.mockResolvedValue({ ...entry, user } as never);
+    expect(await service.entryLink('owner', 'one')).toEqual({ owned: true, entryId: 'one' });
+  });
+
+  it.each([false, true])('applies existing review permissions to a direct link (friend=%s)', async friend => {
+    const { service, db } = fixture(friend);
+    const user = await db.user.findUnique();
+    const [entry] = await db.entry.findMany();
+    db.entry.findUnique.mockResolvedValue({ ...entry, user } as never);
+    const result = await service.entryLink('viewer', 'one');
+    expect(result.owned).toBe(false);
+    if (result.owned) throw new Error('Unexpected owned entry');
+    expect(result.entry.review).toBe(friend ? 'Друзьям' : '');
+    expect(result.entry.reviewHidden).toBe(!friend);
+    expect(result.entry).not.toHaveProperty('photos');
+    expect(result.entry).not.toHaveProperty('companions');
+    expect(result.entry).not.toHaveProperty('user');
+  });
+
+  it('keeps an explicitly private review hidden from friends via links', async () => {
+    const { service, db } = fixture(true);
+    const user = await db.user.findUnique();
+    const [, entry] = await db.entry.findMany();
+    db.entry.findUnique.mockResolvedValue({ ...entry, user } as never);
+    const result = await service.entryLink('viewer', 'two');
+    expect(result).toMatchObject({ owned: false, entry: { review: '', reviewHidden: true } });
+  });
+
+  it('reveals a shared plan to friends but never its private note', async () => {
+    const { service, db } = fixture(true);
+    const user = await db.user.findUnique();
+    const [entry] = await db.entry.findMany();
+    db.entry.findUnique.mockResolvedValue({ ...entry, status: 'plan', user } as never);
+    expect(await service.entryLink('viewer', 'one')).toMatchObject({ owned: false, entry: { status: 'plan', review: '', reviewHidden: true } });
+  });
+
+  it.each(['missing', 'hidden-category', 'stranger-plan', 'private-plan'])('returns the same unavailable response for %s', async scenario => {
+    const { service, db } = fixture(scenario === 'private-plan');
+    const user = await db.user.findUnique();
+    const [entry] = await db.entry.findMany();
+    if (scenario !== 'missing') db.entry.findUnique.mockResolvedValue({
+      ...entry,
+      status: scenario.includes('plan') ? 'plan' : 'done',
+      user: { ...user, plansVisible: scenario !== 'private-plan', categorySettings: [{ categoryKey: 'book', enabled: scenario !== 'hidden-category', reviewVisibility: 'friends' }] },
+    } as never);
+    await expect(service.entryLink('viewer', 'one')).rejects.toThrow('Запись недоступна');
+  });
+
   it('a subscription never reveals friends-only reviews, plans, private names or photos', async () => {
     const { service, db } = fixture();
     const result = await service.profile('viewer', 'owner');

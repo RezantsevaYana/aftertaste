@@ -1,0 +1,5 @@
+@use '@/styles/mixins' as *;
+@include modal-actions;
+
+.entry-link-loading { display: flex; align-items: center; gap: 12px; font-size: 15px; }
+.entry-link-message { margin: 0; font-size: 16px; line-height: 1.6; }

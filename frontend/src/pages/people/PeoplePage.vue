@@ -40,7 +40,7 @@ import { EntryCard } from '@/entities/entry'
 import { BaseButton, BaseInput, BaseToast, VinylLoader } from '@/shared/ui'
 import UserAvatar from '@/shared/ui/avatar/UserAvatar.vue'
 import PersonActions from '@/pages/people/components/PersonActions.vue'
-import SharedEntryDetails from '@/pages/people/components/SharedEntryDetails.vue'
+import { SharedEntryDetails } from '@/features/entry-sharing'
 import { useSocialStore } from '@/stores/social'
 const social = useSocialStore()
 const tab = ref('search'), query = ref<string | number>('')

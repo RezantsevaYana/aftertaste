@@ -24,7 +24,9 @@
         <p class="entry-meta">{{ entryDescription }}</p>
         <p v-if="sourceLabel" class="entry-meta entry-source">{{ sourceLabel }}</p>
         <p v-if="plannedDateLabel" class="entry-meta">{{ plannedDateLabel }}</p>
-        <button v-if="isPlan && !readonly" type="button" class="entry-complete" :aria-label="completionActionLabel" @click="emit('complete', entry)">{{ completionLabel }}<BaseIcon icon="lucide:arrow-up-right" /></button>
+        <div v-if="isPlan && !readonly" class="entry-complete">
+          <BaseButton size="dense" variant="secondary" :aria-label="completionActionLabel" @click="emit('complete', entry)"><BaseIcon icon="lucide:check" />Завершить и оценить</BaseButton>
+        </div>
       </div>
       <span v-if="!isPlan" class="entry-score" :aria-label="ratingLabel">
         {{ entry.rating }}<span>/ {{ RATING_MAX }}</span>
@@ -38,9 +40,9 @@ import { computed } from 'vue'
 import { getPrimaryPhoto } from '@/entities/entry/model/photos'
 import EntryImage from '@/entities/entry/ui/EntryImage.vue'
 import type { Entry } from '@/entities/entry/model/entry'
-import { BaseIcon } from '@/shared/ui'
+import { BaseButton, BaseIcon } from '@/shared/ui'
 import { formatDate } from '@/shared/lib/date'
-import { getEntryCategoryLabel, isPlannedEntry, getCompletionLabel, isMusicType } from '@/entities/entry/model/entry'
+import { getEntryCategoryLabel, isPlannedEntry, isMusicType } from '@/entities/entry/model/entry'
 import { RATING_MAX } from '@/entities/entry/model/rating'
 
 const props = defineProps<{
@@ -54,8 +56,7 @@ const emit = defineEmits<{
 
 const sourceLabel = computed(() => props.entry.source ? `${props.entry.source.kind === 'recommendation' ? 'Совет' : 'Из коллекции'}: ${props.entry.source.name}` : '')
 const isPlan = computed(() => isPlannedEntry(props.entry))
-const completionLabel = computed(() => getCompletionLabel(props.entry.type))
-const completionActionLabel = computed(() => `${completionLabel.value}: ${props.entry.title}`)
+const completionActionLabel = computed(() => `Завершить и оценить «${props.entry.title}»`)
 const plannedDateLabel = computed(() => props.entry.plannedDate && isPlan.value ? formatDate(props.entry.plannedDate) : '')
 const coverPhoto = computed(() => getPrimaryPhoto(props.entry))
 const cardClasses = computed(() => ({

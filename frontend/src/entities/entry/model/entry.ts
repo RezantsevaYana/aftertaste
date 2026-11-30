@@ -77,14 +77,6 @@ export function isPlannedEntry(entry: EntryDraft): boolean {
   return entry.status === 'plan'
 }
 
-export function getCompletionLabel(type: ContentType): string {
-  if (type === 'book') return 'Прочитано'
-  if (isMusicType(type) || type === 'podcast') return 'Прослушано'
-  if (type === 'custom') return 'Завершено'
-  if (['theatre', 'exhibition', 'concert', 'lecture'].includes(type)) return 'Посетила'
-  return 'Посмотрено'
-}
-
 export function isMusicType(type: ContentType): type is 'song' | 'album' {
   return type === 'album' || type === 'song'
 }

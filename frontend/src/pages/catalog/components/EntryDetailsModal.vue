@@ -3,8 +3,13 @@
     ref="modal"
     :before-close="() => !savingVisibility"
     :title="entry.title"
+    compact
     @close="emit('close')"
     >
+    <template #header-actions>
+      <CopyEntryLinkButton :entry-id="entry.id" />
+      <IconButton icon="lucide:trash" label="Удалить запись" size="dense" tone="danger" tooltip :disabled="savingVisibility" @click="emit('requestDelete')" />
+    </template>
     <template #title>
       <span class="detail-title">
         <span>{{ entry.title }}</span>
@@ -47,7 +52,7 @@
     <p class="detail-review">
       {{
         entry.review ||
-        (isPlan ? 'Заметку для себя можно добавить через «Редактировать».' : 'Пока без рецензии. Её можно добавить через «Редактировать».')
+        (isPlan ? 'Пока без заметки.' : 'Пока без рецензии.')
       }}
     </p>
     <div v-if="!isPlan" class="detail-visibility">
@@ -64,17 +69,13 @@
       <p>{{ companionNames || 'Пока никого не отметила' }}</p>
       <small>Личная пометка, видна только тебе</small>
     </section>
-    <div v-if="!isPlan" class="detail-recommend">
-      <span>Хочется поделиться находкой?</span>
+    <div v-if="!isPlan" class="detail-share">
       <BaseButton size="dense" variant="secondary" @click="recommendOpen = true">Порекомендовать</BaseButton>
     </div>
     <template #actions>
     <div class="modal__actions">
-      <BaseButton variant="secondary" @click="modal?.finish(() => emit('requestDelete'))"
-        >Удалить запись</BaseButton
-      >
       <BaseButton :variant="isPlan ? 'secondary' : 'primary'" @click="modal?.finish(() => emit('edit'))">Редактировать</BaseButton>
-      <BaseButton v-if="isPlan" @click="modal?.finish(() => emit('complete', entry))">{{ completionLabel }}</BaseButton>
+      <BaseButton v-if="isPlan" @click="modal?.finish(() => emit('complete', entry))">Завершить и оценить</BaseButton>
     </div>
     </template></BaseModal
   >
@@ -90,11 +91,12 @@ import type { Companion } from '@/api/social'
 import { BaseToast } from '@/shared/ui'
 import { computed, ref } from 'vue'
 import type { Entry } from '@/entities/entry'
-import { getEntryPhotos, getEntryCategoryLabel, getCatalogCategory, theatreGenres, RATING_MAX, isPlannedEntry, getCompletionLabel, isMusicType } from '@/entities/entry'
+import { getEntryPhotos, getEntryCategoryLabel, getCatalogCategory, theatreGenres, RATING_MAX, isPlannedEntry, isMusicType } from '@/entities/entry'
 import { formatDate } from '@/shared/lib/date'
 import { BaseModal, PhotoGallery } from '@/shared/ui'
-import { BaseButton, BaseSelect } from '@/shared/ui'
+import { BaseButton, BaseSelect, BaseIcon, IconButton } from '@/shared/ui'
 import { usePreferencesStore } from '@/stores/preferences'
+import { CopyEntryLinkButton } from '@/features/entry-sharing'
 const modal = ref<InstanceType<typeof BaseModal>>()
 const recommendOpen = ref(false), companionsOpen = ref(false), sent = ref(false)
 const recommendModal = ref<InstanceType<typeof RecommendEntryModal>>()
@@ -108,7 +110,6 @@ const props = defineProps<{
 }>()
 const companionNames = computed(() => props.entry.companions?.map(person => person.name).join(', ') ?? '')
 const isPlan = computed(() => isPlannedEntry(props.entry))
-const completionLabel = computed(() => getCompletionLabel(props.entry.type))
 const photos = computed(() => getEntryPhotos(props.entry))
 const entryDate = computed(() => {
   if (isPlan.value) return props.entry.plannedDate ? `План на ${formatDate(props.entry.plannedDate)}` : 'Без даты'

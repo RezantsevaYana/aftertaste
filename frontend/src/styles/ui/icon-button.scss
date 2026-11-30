@@ -31,6 +31,18 @@
 
   &--dense { width: 32px; height: 32px; }
 
+  &--neutral { background: $color-soft; }
+
+  &.icon-button--danger {
+    color: $color-danger;
+    border-color: rgba($color-danger, 0.2);
+    background: rgba($color-danger, 0.05);
+
+    @media (hover: hover) {
+      &:hover:not(:disabled) { color: $color-danger; background: rgba($color-danger, 0.12); }
+    }
+  }
+
   :deep(.base-icon) {
     width: 15px;
     height: 15px;
@@ -49,4 +61,16 @@
   @media (prefers-reduced-motion: reduce) {
     transition: none;
   }
+}
+
+.icon-tooltip {
+  z-index: 110;
+  max-width: min(240px, calc(100vw - 16px));
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: $color-text;
+  color: $color-white;
+  font: 400 12px/1.4 $font-body;
+  text-align: left;
+  pointer-events: none;
 }

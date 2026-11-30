@@ -99,6 +99,23 @@
     }
   }
 
+  .modal__header-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+
+    &:not(:has(button:not(.modal__close))) {
+      @include respond-below('mobile') { display: none; }
+    }
+  }
+
+  .modal__context-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
   .modal__close {
     flex-shrink: 0;
 

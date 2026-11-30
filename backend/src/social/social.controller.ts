@@ -10,6 +10,8 @@ export class SocialController {
   people(@Req() req: AuthRequest, @Query('q') q = '', @Query('tab') tab = 'search', @Query('cursor') cursor?: string) { return this.social.people(req.user.id, q, tab, cursor); }
   @Get('people/:id')
   profile(@Req() req: AuthRequest, @Param('id') id: string) { return this.social.profile(req.user.id, id); }
+  @Get('entries/:id')
+  entryLink(@Req() req: AuthRequest, @Param('id') id: string) { return this.social.entryLink(req.user.id, id); }
   @Post('friends/:id') @HttpCode(204)
   request(@Req() req: AuthRequest, @Param('id') id: string) { return this.social.friendship(req.user.id, id, 'request'); }
   @Post('friends/:id/accept') @HttpCode(204)

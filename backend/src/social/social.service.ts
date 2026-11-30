@@ -96,16 +96,31 @@ export class SocialService {
       const setting = user.categorySettings.find(item => item.categoryKey === categoryKey(entry));
       return setting?.enabled ?? !['podcast', 'lecture'].includes(entry.type);
     }).map(entry => {
-      const setting = user.categorySettings.find(item => item.categoryKey === categoryKey(entry));
+      return this.readableEntry(entry, friend, user.categorySettings);
+    });
+    const { plansVisible: _plans, categorySettings: _settings, ...person } = user;
+    return { person: { ...person, friend, following, request: !link || link.accepted ? null : link.requestedById === userId ? 'outgoing' : 'incoming' }, canViewPlans, entries: safeEntries };
+  }
+
+  private readableEntry(entry: Prisma.EntryGetPayload<{ include: { customCategory: true } }>, friend: boolean, settings: { categoryKey: string; reviewVisibility: 'private' | 'friends' }[]) {
+      const setting = settings.find(item => item.categoryKey === categoryKey(entry));
       const canRead = entry.status === 'done' && friend && (entry.reviewVisibility ?? setting?.reviewVisibility ?? 'private') === 'friends';
       return {
         id: entry.id, ...workSnapshot(entry), customCategoryId: entry.customCategoryId,
         status: entry.status, rating: entry.rating, month: entry.month, date: entry.date, dateStart: entry.dateStart, plannedDate: entry.plannedDate,
         review: canRead ? entry.review : '', reviewHidden: Boolean(entry.review) && !canRead,
       };
-    });
-    const { plansVisible: _plans, categorySettings: _settings, ...person } = user;
-    return { person: { ...person, friend, following, request: !link || link.accepted ? null : link.requestedById === userId ? 'outgoing' : 'incoming' }, canViewPlans, entries: safeEntries };
+  }
+
+  async entryLink(userId: string, id: string) {
+    const entry = await this.prisma.entry.findUnique({ where: { id }, include: { customCategory: true, user: { select: { id: true, plansVisible: true, categorySettings: true } } } });
+    if (!entry?.user) throw new NotFoundException('Запись недоступна');
+    if (entry.userId === userId) return { owned: true as const, entryId: entry.id };
+    const friend = await this.areFriends(this.prisma, userId, entry.user.id);
+    const setting = entry.user.categorySettings.find(item => item.categoryKey === categoryKey(entry));
+    const enabled = setting?.enabled ?? !['podcast', 'lecture'].includes(entry.type);
+    if (!enabled || entry.status === 'plan' && !(friend && entry.user.plansVisible)) throw new NotFoundException('Запись недоступна');
+    return { owned: false as const, ownerId: entry.user.id, entry: this.readableEntry(entry, friend, entry.user.categorySettings) };
   }
 
   private async copyPlan(tx: Transaction, userId: string, sourceUserId: string, sourceEntryKey: string, snapshot: WorkSnapshot, sourceKind: 'collection' | 'recommendation') {

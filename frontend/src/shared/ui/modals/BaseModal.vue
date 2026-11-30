@@ -28,12 +28,16 @@
           <p v-if="eyebrow" class="eyebrow">{{ eyebrow }}</p>
           <h2 :id="titleId"><slot name="title">{{ title }}</slot></h2>
         </div>
+        <div class="modal__header-actions" role="group" aria-label="Действия окна">
+        <div v-if="$slots['header-actions']" class="modal__context-actions"><slot name="header-actions" /></div>
         <IconButton
           class="modal__close"
           icon="lucide:x"
           label="Закрыть окно"
+          :tooltip="false"
           @click="requestClose"
         />
+        </div>
       </header>
       <div class="modal__content">
       <slot />

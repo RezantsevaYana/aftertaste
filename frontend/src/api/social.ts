@@ -30,6 +30,12 @@ export interface PlanResult {
   categoryEnabled: boolean
 }
 export type RemoteEntry = Entry & { reviewHidden: boolean }
+export type LinkedEntry = { owned: true; entryId: string } | { owned: false; ownerId: string; entry: RemoteEntry }
+export async function loadEntryLink(id: string): Promise<LinkedEntry> {
+  const data = await apiRequest<LinkedEntry>(`/social/entries/${path(id)}`)
+  if (data.owned) return data
+  return { ...data, entry: Object.fromEntries(Object.entries(data.entry).filter(([key, value]) => value !== null || ['rating', 'month'].includes(key))) as RemoteEntry }
+}
 export interface PersonCollection {
   person: SocialPerson
   canViewPlans: boolean
