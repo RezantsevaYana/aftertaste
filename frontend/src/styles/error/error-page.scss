@@ -1,0 +1,126 @@
+@use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
+
+.error-page {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  color: $color-text;
+  background: $color-background;
+
+  &--embedded { min-height: 0; width: 100%; }
+
+  .error-header {
+    @include container;
+    min-height: 65px;
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid $color-border;
+
+    @include respond-below('tablet') { min-height: 59px; }
+  }
+
+  .error-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    color: $color-accent;
+    font-size: 23px;
+    font-weight: 500;
+    letter-spacing: -0.45px;
+    text-decoration: none;
+
+    img { display: block; border-radius: 50%; }
+    &:focus-visible { outline: 2px solid $color-focus; outline-offset: 5px; }
+  }
+
+  .error-content {
+    @include container;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding-block: 48px;
+    text-align: center;
+
+    @include respond-below('tablet') { padding-block: 32px; }
+    @include respond-below('mobile') { padding-block: 24px; }
+  }
+
+  .error-code {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 24px;
+    color: $color-accent;
+    font-size: 132px;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -4px;
+
+    img { display: block; width: 108px; height: 108px; border-radius: 50%; }
+    @include respond-below('tablet') {
+      font-size: 104px;
+      margin-bottom: 20px;
+      img { width: 86px; height: 86px; }
+    }
+    @include respond-below('mobile') {
+      font-size: 88px;
+      gap: 8px;
+      margin-bottom: 18px;
+      img { width: 72px; height: 72px; }
+    }
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 30px;
+    font-weight: 500;
+    line-height: 1.25;
+    letter-spacing: -0.5px;
+    text-wrap: balance;
+    &:focus { outline: none; }
+    @include respond-below('tablet') { font-size: 24px; }
+    @include respond-below('mobile') { font-size: 22px; }
+  }
+
+  .error-description {
+    max-width: 39ch;
+    margin: 12px 0 0;
+    color: $color-muted;
+    font-size: 14px;
+    line-height: 1.6;
+    @include respond-below('mobile') { margin-top: 10px; font-size: 13px; }
+  }
+
+  .error-actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 26px;
+    @include respond-below('mobile') {
+      flex-direction: column;
+      width: min(100%, 260px);
+      gap: 8px;
+      margin-top: 22px;
+    }
+  }
+
+  .error-caption {
+    margin: 14px 0 0;
+    color: $color-muted;
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .error-footer {
+    @include container;
+    padding-block: 18px max(18px, env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid $color-border;
+    color: $color-muted;
+    font-size: 12px;
+  }
+}

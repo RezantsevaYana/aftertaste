@@ -7,10 +7,10 @@
       </div>
       <div>
         <div class="auth-story-covers">
-          <img src="/category-covers/avant-garde-v1/book.jpg" alt="" width="161" height="190" />
-          <img src="/category-covers/avant-garde-v1/album.jpg" alt="" width="161" height="155" />
+          <img src="/category-covers/joyful-v1/book.jpg" alt="" width="161" height="190" />
+          <img src="/category-covers/joyful-v1/album.jpg" alt="" width="161" height="155" />
         </div>
-        <div class="auth-story-caption"><img src="/brand/vinyl-mark-v1.png" alt="" width="24" height="24" />Личный культурный дневник</div>
+        <div class="auth-story-caption"><img src="/brand/vinyl-mark-drawn-v2.svg" alt="" width="24" height="24" />Личный культурный дневник</div>
       </div>
     </aside>
     <div class="auth-content">

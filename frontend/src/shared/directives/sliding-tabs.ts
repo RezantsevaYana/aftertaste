@@ -10,7 +10,7 @@ export const vSlidingTabs: ObjectDirective<HTMLElement> = {
     const update = () => {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
-        const active = element.querySelector<HTMLElement>('button[aria-current="page"]')
+        const active = element.querySelector<HTMLElement>('button[aria-current="page"], button[aria-current="step"]')
         if (!active || !element.getClientRects().length) {
           element.style.setProperty('--tab-width', '0px')
           return

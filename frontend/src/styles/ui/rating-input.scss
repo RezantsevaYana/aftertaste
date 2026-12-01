@@ -56,9 +56,7 @@
       margin-inline: calc(-1 * var(--modal-content-inset, 0px));
       padding: 12px var(--modal-content-inset, 0px);
       scroll-padding-inline: var(--modal-content-inset, 0px);
-      scrollbar-width: none;
 
-      &::-webkit-scrollbar { display: none; }
     }
   }
 

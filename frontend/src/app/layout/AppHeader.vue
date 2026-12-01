@@ -3,7 +3,7 @@
   <header class="site-header" :class="{ 'site-header--compact': compact }">
     <div class="header-content">
       <a class="brand" href="./" aria-label="Aftertaste — моя коллекция" @click.prevent="emit('catalog', 'done')">
-        <img class="brand-record" src="/brand/vinyl-mark-v1.png" alt="" width="34" height="34" />
+        <img class="brand-record" src="/brand/vinyl-mark-drawn-v2.svg" alt="" width="34" height="34" />
         <span class="brand-name">aftertaste</span>
       </a>
       <template v-if="auth.user">

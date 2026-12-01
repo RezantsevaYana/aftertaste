@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <path d="M128 5C196 4 251 58 251 127c1 69-54 124-123 124C59 252 5 197 5 129 4 60 59 6 128 5Z" fill="#252328" stroke="#4F1718" stroke-width="3"/>
+  <g stroke="#D7CEBE" stroke-linecap="round">
+    <path d="M128 17C190 16 239 66 239 128c0 62-49 111-111 111S17 190 17 128C17 67 66 18 128 17Z" stroke-width="1.5" opacity=".55"/>
+    <path d="M128 29c55-1 99 44 99 99s-44 99-99 99-99-44-99-99 44-98 99-99Z" stroke-width="1.5" opacity=".28"/>
+    <path d="M127 42c48-1 87 38 87 86s-38 86-86 86-86-38-86-85 37-87 85-87Z" stroke-width="1.5" opacity=".36"/>
+    <path d="M129 55c40 0 73 32 73 73s-33 74-74 74-74-33-74-74 34-74 75-73Z" stroke-width="1.5" opacity=".24"/>
+    <path d="M127 69c34-1 61 26 61 59s-27 60-60 60-60-26-60-59 26-60 59-60Z" stroke-width="1.5" opacity=".34"/>
+    <path d="M34 89c9-23 27-41 50-51M39 104c8-26 27-48 53-59M222 167c-11 24-31 42-56 51M210 155c-8 22-25 40-47 49" stroke-width="3" opacity=".65"/>
+  </g>
+  <path d="M128 87c23 0 41 18 41 41s-18 41-41 41-41-18-41-41 18-41 41-41Z" fill="#F2EBDD" stroke="#4F1718" stroke-width="2"/>
+  <path d="M128 99c17 0 29 13 29 29s-13 29-29 29-29-12-29-29 12-29 29-29Z" fill="#4F1718"/>
+  <path d="M114 110c4-3 9-5 15-5" stroke="#F2EBDD" stroke-width="2" stroke-linecap="round" opacity=".7"/>
+  <circle cx="128" cy="128" r="6" fill="#F2EBDD"/>
+</svg>

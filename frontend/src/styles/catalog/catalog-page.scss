@@ -1,6 +1,26 @@
 @use '@/styles/variables' as *;
 @use '@/styles/mixins' as *;
 
+.catalog-refresh-error {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-block: 16px;
+
+  p { color: $color-danger; font-size: 13px; margin: 0; }
+}
+
+.catalog-load-more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding-block: 24px;
+
+  p { color: $color-danger; font-size: 13px; margin: 0; }
+}
+
 .intro {
   padding: 25px 0 23px;
   display: flex;
@@ -9,10 +29,10 @@
   gap: 24px;
 
   @include respond-below('tablet') {
-    padding: 20px 0 18px;
+    padding: 8px 0;
     flex-direction: column;
     align-items: flex-start;
-    gap: 18px;
+    gap: 12px;
   }
 
   .add-vinyl {
@@ -43,6 +63,8 @@
   }
 
   @include page-heading;
+  h1 { @include respond-below('tablet') { font-size: 28px; line-height: 1.2; } }
+  .intro-description { @include respond-below('tablet') { margin-top: 4px; line-height: 1.4; } }
 
   .intro-break {
     @include respond-below('tablet') {
@@ -111,7 +133,7 @@
     }
   }
 
-  @include respond-below('tablet') { margin-bottom: 8px; }
+  @include respond-below('tablet') { margin-bottom: 4px; }
   @media (prefers-reduced-motion: reduce) { transition: none; }
 }
 
@@ -127,8 +149,9 @@
   @media (prefers-reduced-motion: reduce) { transition: none; }
 
   @include respond-below('tablet') {
-    gap: 10px;
-    margin-bottom: 2px;
+    gap: 8px;
+    padding-block: 4px;
+    margin-bottom: 0;
   }
 
   .filters {
@@ -167,6 +190,7 @@
 
   @include respond-below('tablet') {
     border-top: 0;
+    padding-block: 4px;
   }
 
   .desktop-filters {
@@ -219,8 +243,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 40px;
+  min-height: 32px;
   margin-bottom: 16px;
+
+  @include respond-below('tablet') { min-height: 32px; margin-bottom: 6px; }
 
   .catalog-reset {
     opacity: 1;

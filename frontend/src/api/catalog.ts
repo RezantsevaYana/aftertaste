@@ -1,10 +1,56 @@
-import type { Entry } from '@/entities/entry'
+import type { CatalogCategory, ContentType, Entry, EntryStatus } from '@/entities/entry'
 import { apiRequest } from '@/api/http'
 
 const request = <T>(path: string, options?: RequestInit) => apiRequest<T>(`/entries${path}`, options)
 
-export function loadEntries(): Promise<Entry[]> {
-  return request<Entry[]>('')
+export interface CatalogQuery {
+  status: EntryStatus
+  category: CatalogCategory | 'all'
+  q: string
+  year: string
+  month?: string
+  from?: string
+  to?: string
+  cursor?: string
+  limit?: number
+}
+export interface CatalogPageResult {
+  entries: Entry[]
+  total: number
+  groupCounts: Record<string, number>
+  nextCursor: string | null
+}
+export interface CatalogMetadata {
+  counts: Record<EntryStatus, number>
+  years: string[]
+  genreSuggestions: Partial<Record<ContentType, string[]>>
+}
+export function loadEntries(query: CatalogQuery, signal?: AbortSignal): Promise<CatalogPageResult> {
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries(query)) if (value !== undefined && value !== '') params.set(key, String(value))
+  return request<CatalogPageResult>(`?${params}`, { signal })
+}
+export const loadCatalogMetadata = (status: EntryStatus, signal?: AbortSignal) => request<CatalogMetadata>(`/metadata?status=${status}`, { signal })
+export const loadEntry = (id: string) => request<Entry>(`/${encodeURIComponent(id)}`)
+
+export type RandomPlanFilters = Pick<CatalogQuery, 'category' | 'q' | 'year' | 'month' | 'from' | 'to'> & { genres?: string[] }
+export interface RandomPlanOptions {
+  categories: { key: string; total: number; genres: { value: string; count: number }[] }[]
+}
+export const loadRandomPlanOptions = (signal?: AbortSignal) => request<RandomPlanOptions>('/random/options', { signal })
+export interface RandomPlanResult {
+  entry: Entry | null
+  preview?: { id: string; title: string }[]
+  total: number
+}
+export function loadRandomPlan(filters: RandomPlanFilters, excludeId?: string, signal?: AbortSignal): Promise<RandomPlanResult> {
+  const params = new URLSearchParams()
+  for (const [key, value] of Object.entries({ ...filters, excludeId })) {
+    if (key === 'genres') {
+      for (const genre of filters.genres ?? []) params.append('genre', genre)
+    } else if (typeof value === 'string' && value !== '') params.set(key, value)
+  }
+  return request<RandomPlanResult>(`/random?${params}`, { signal })
 }
 
 export function createEntry(entry: Entry): Promise<Entry> {

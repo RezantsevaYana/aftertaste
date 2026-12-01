@@ -17,7 +17,7 @@
     </template>
     <template v-else>
       <div class="people-back"><BaseButton variant="secondary" size="compact" :disabled="busy" @click="selectedId = ''; collection = undefined; load()">Назад к людям</BaseButton></div>
-      <div v-if="profileLoading" class="social-loading" role="status"><VinylLoader />Загружаем коллекцию…</div>
+      <EntryListSkeleton v-if="profileLoading" />
       <p v-if="error" class="social-error" role="alert">{{ error }} <button type="button" @click="loadProfile()">Попробовать снова</button></p>
       <template v-if="collection && !profileLoading">
         <section class="person-profile"><UserAvatar :avatar="collection.person.avatar" :first-name="collection.person.firstName" :last-name="collection.person.lastName" size="large" /><div><h1>{{ personName(collection.person) }}</h1><p>@{{ collection.person.handle }}</p></div><PersonActions :person="collection.person" allow-remove :busy="busy" :loading-action="busyPersonId === collection.person.id ? busyAction : ''" @action="act(collection.person, $event)" /></section>
@@ -36,7 +36,7 @@ import { vSlidingTabs } from '@/shared/directives/sliding-tabs'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { findPeople, loadPerson, requestFriend, acceptFriend, removeFriend, setFollowing, copyToPlans, type PersonCollection, type RemoteEntry } from '@/api/social'
 import { personName, type SocialPerson } from '@/entities/person'
-import { EntryCard } from '@/entities/entry'
+import { EntryCard, EntryListSkeleton } from '@/entities/entry'
 import { BaseButton, BaseInput, BaseToast, VinylLoader } from '@/shared/ui'
 import UserAvatar from '@/shared/ui/avatar/UserAvatar.vue'
 import PersonActions from '@/pages/people/components/PersonActions.vue'

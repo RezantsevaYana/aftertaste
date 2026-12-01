@@ -7,13 +7,13 @@
       </p>
     </div>
     <div class="catalog-add-action">
-      <BaseButton class="add-vinyl" size="compact" :disabled="isLoading || loadError" @click="addEntry"><img class="add-record" src="/brand/vinyl-mark-v1.png" alt="" /> {{ addButtonLabel }}</BaseButton>
+      <BaseButton class="add-vinyl" size="compact" :disabled="isLoading || loadError" @click="addEntry"><img class="add-record" src="/brand/vinyl-mark-drawn-v2.svg" alt="" /> {{ addButtonLabel }}</BaseButton>
     </div>
   </section>
   <CatalogSections :model-value="activeSection" :sections="sections" @update:model-value="changeSection" />
-  <section class="catalog-section" aria-label="Каталог">
-    <div v-if="!isLoading && !loadError" ref="controlsSentinel" class="catalog-controls-sentinel" aria-hidden="true" />
-    <div v-if="!isLoading && !loadError" class="catalog-controls" :class="{ 'catalog-controls--stuck': controlsStuck }">
+  <section ref="catalogViewport" class="catalog-section" aria-label="Каталог">
+    <div ref="controlsSentinel" class="catalog-controls-sentinel" aria-hidden="true" />
+    <div class="catalog-controls" :class="{ 'catalog-controls--stuck': controlsStuck }">
     <div class="catalog-toolbar">
       <div class="filters" role="group" aria-label="Тип контента">
         <BaseButton
@@ -47,36 +47,45 @@
       </div>
     </div>
     </div>
-    <div v-if="isLoading" class="catalog-status" role="status">
-      <VinylLoader />
-      <p>Загружаем каталог…</p>
-    </div>
-    <div v-else-if="loadError" class="catalog-status">
+      <div v-if="!loadError || visibleEntries.length" class="catalog-results">
+        <p role="status">{{ catalogResultsLabel }}</p>
+        <BaseButton class="catalog-reset" :class="{ 'catalog-reset--hidden': !hasFilters }" :disabled="!hasFilters" variant="text" rotate-icon @click="resetFilters"><BaseIcon icon="lucide:rotate-ccw" /> Сбросить</BaseButton>
+      </div>
+    <PlanPickerBanner v-if="activeSection === 'plan'" :disabled="isLoading || loadError" @open="pickerOpen = true" />
+    <EntryListSkeleton v-if="isLoading" :count="pageSize" />
+    <div v-else-if="loadError && !visibleEntries.length" class="catalog-status">
       <p role="alert">Не удалось загрузить каталог. Проверь подключение и попробуй снова.</p>
       <BaseButton @click="reload">Попробовать снова</BaseButton>
     </div>
     <template v-else>
-      <div class="catalog-results">
-        <p role="status">{{ hasFilters ? 'Найдено' : 'Записей' }}: {{ visibleEntries.length }}</p>
-        <BaseButton class="catalog-reset" :class="{ 'catalog-reset--hidden': !hasFilters }" :disabled="!hasFilters" size="compact" variant="secondary" @click="resetFilters"><BaseIcon icon="lucide:rotate-ccw" /> Сбросить</BaseButton>
+      <div v-if="loadError" class="catalog-refresh-error">
+        <p role="alert">Не удалось обновить список. Пока показаны предыдущие записи.</p>
+        <BaseButton size="compact" variant="secondary" @click="reload">Попробовать снова</BaseButton>
       </div>
       <EntryList
         :entries="visibleEntries"
         :filtered="hasFilters"
         :section="activeSection"
+        :group-counts="groupCounts"
+        :busy="isRefreshing"
         @open="selectedEntry = $event"
         @complete="completeEntry"
         @add="addEntry"
         @reset="resetFilters"
       />
+      <EntryListSkeleton v-if="isLoadingMore" :count="pageSize" append />
+      <div v-if="hasMore || moreError" ref="loadMoreSentinel" class="catalog-load-more">
+        <p v-if="moreError" role="alert">{{ moreError }}</p>
+        <BaseButton variant="secondary" :loading="isLoadingMore" :disabled="isRefreshing || loadError" loading-label="Загружаем…" @click="loadMore">{{ moreError ? 'Попробовать снова' : 'Показать ещё' }}</BaseButton>
+      </div>
     </template>
   </section>
   <BaseModal ref="filterModal" v-if="filtersOpen" title="Фильтры" @close="filtersOpen = false">
     <CatalogFilters v-model:search="search" v-model:date="dateFilter" v-model:year="yearFilter" :year-options="yearOptions" id-prefix="mobile-catalog" stacked dates-only />
     <template #actions>
       <div class="modal__actions">
-        <BaseButton variant="secondary" :disabled="!hasDateFilters" @click="resetDateFilters">Сбросить даты</BaseButton>
-        <BaseButton @click="filterModal?.requestClose()">Показать записи · {{ visibleEntries.length }}</BaseButton>
+        <BaseButton variant="text" rotate-icon :disabled="!hasDateFilters" @click="resetDateFilters"><BaseIcon icon="lucide:rotate-ccw" /> Сбросить даты</BaseButton>
+        <BaseButton :disabled="isLoading || isRefreshing" @click="filterModal?.requestClose()">Показать записи · {{ total }}</BaseButton>
       </div>
     </template>
   </BaseModal>
@@ -87,6 +96,7 @@
       <BaseButton size="dense" variant="secondary" :loading="isUndoingCompletion" :disabled="isSaving || isDeleting" @click="undoCompletion">Отменить</BaseButton>
     </template>
   </BaseToast>
+  <PlanPickerModal v-if="pickerOpen" ref="pickerModal" :initial-category="activeType" @close="pickerOpen = false" />
   <EntryDetailsModal
     v-if="selectedEntry"
     ref="detailsModal"
@@ -129,28 +139,33 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
-import { getTypeForCategory } from '@/entities/entry'
+import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
+import { EntryListSkeleton, getTypeForCategory } from '@/entities/entry'
 import { usePreferencesStore } from '@/stores/preferences'
 import type { EntryStatus } from '@/entities/entry'
-import { BaseButton, BaseIcon, BaseInput, BaseModal, NotificationModal, ConfirmationModal, VinylLoader, BaseToast, IconButton } from '@/shared/ui'
+import { BaseButton, BaseIcon, BaseInput, BaseModal, NotificationModal, ConfirmationModal, BaseToast, IconButton } from '@/shared/ui'
 import CatalogSections from '@/pages/catalog/components/CatalogSections.vue'
 import CatalogFilters from '@/pages/catalog/components/CatalogFilters.vue'
 import EntryList from '@/pages/catalog/components/EntryList.vue'
 import EntryFormModal from '@/pages/catalog/components/EntryFormModal.vue'
+import PlanPickerBanner from '@/pages/catalog/components/PlanPickerBanner.vue'
+import PlanPickerModal from '@/pages/catalog/components/PlanPickerModal.vue'
 import EntryDetailsModal from '@/pages/catalog/components/EntryDetailsModal.vue'
 import { useSocialStore } from '@/stores/social'
 import type { Companion } from '@/api/social'
 import { useCatalog } from '@/pages/catalog/composables/useCatalog'
+import { useCatalogViewport } from '@/pages/catalog/composables/useCatalogViewport'
 import { transitionView } from '@/shared/lib/view-transition'
 import { clearEntryLink } from '@/shared/lib/entry-link'
-import { ApiError } from '@/api/http'
+import { loadEntry } from '@/api/catalog'
 
 const preferences = usePreferencesStore()
 const emit = defineEmits<{
   categories: []
 }>()
 const section = defineModel<EntryStatus>('section', { default: 'done' })
+const catalogViewport = ref<HTMLElement>()
+const { pageSize, prefetchDistance, measure } = useCatalogViewport(catalogViewport)
 
 const {
   isLoading, loadError, isSaving, isDeleting, toast, reload, resetFilters,
@@ -159,7 +174,13 @@ const {
   genreSuggestions, activeSection, sections, changeSection: setSection, completingPlan, completeEntry, completedPlan,
   isUndoingCompletion, showCompletedEntry, undoCompletion,
   save, requestEntryDeletion, deleteEntry, changeReviewVisibility,
-} = useCatalog(section)
+  total, groupCounts, hasMore, isLoadingMore, isRefreshing, moreError, loadMore: fetchNextPage,
+} = useCatalog(section, pageSize, measure)
+
+async function loadMore() {
+  measure()
+  await fetchNextPage()
+}
 
 async function changeSection(value: EntryStatus) {
   if (value === activeSection.value) return
@@ -167,14 +188,7 @@ async function changeSection(value: EntryStatus) {
 }
 
 async function openLinkedEntry(id: string) {
-  if (isLoading.value) {
-    await new Promise<void>(resolve => {
-      const stop = watch(isLoading, loading => { if (!loading) { stop(); resolve() } })
-    })
-  } else await reload()
-  if (loadError.value) throw new Error('Не удалось загрузить запись')
-  const entry = entries.value.find(entry => entry.id === id)
-  if (!entry) throw new ApiError('Запись недоступна', 404)
+  const entry = await loadEntry(id)
   activeSection.value = entry.status ?? 'done'
   selectedEntry.value = entry
 }
@@ -182,18 +196,42 @@ watch(selectedEntry, (entry, previous) => {
   if (!entry && previous && new URL(window.location.href).searchParams.get('entry') === previous.id) clearEntryLink()
 })
 
+const pickerOpen = ref(false)
+const pickerModal = ref<InstanceType<typeof PlanPickerModal>>()
 const detailsModal = ref<InstanceType<typeof EntryDetailsModal>>()
 function updateCompanions(id: string, companions: Companion[]) {
   entries.value = entries.value.map(entry => entry.id === id ? { ...entry, companions } : entry)
   if (selectedEntry.value?.id === id) selectedEntry.value = { ...selectedEntry.value, companions }
 }
-defineExpose({ reload, syncControls, openLinkedEntry, canLeave: async () => await detailsModal.value?.canLeave() ?? true })
+async function canLeave() {
+  const allowed = await detailsModal.value?.canLeave() ?? true
+  if (allowed) pickerModal.value?.close()
+  return allowed
+}
+defineExpose({ reload, syncControls, openLinkedEntry, canLeave })
 const social = useSocialStore()
 watch(() => social.catalogRevision, () => void reload())
 const addButtonLabel = computed(() => activeSection.value === 'plan' ? 'Добавить в планы' : 'Добавить впечатление')
+const catalogResultsLabel = computed(() => isLoading.value ? 'Загружаем записи…' : isRefreshing.value ? 'Обновляем записи…' : `${hasFilters.value ? 'Найдено' : 'Записей'}: ${total.value}`)
+
 const completionMessage = computed(() => `«${completedPlan.value?.title}» теперь во «Впечатлениях»`)
 
 const controlsSentinel = ref<HTMLElement>()
+const loadMoreSentinel = ref<HTMLElement>()
+let paginationObserver: IntersectionObserver | undefined
+function maybeLoadMore() {
+  const element = loadMoreSentinel.value
+  if (!element?.getClientRects().length || moreError.value || loadError.value || isRefreshing.value || isLoading.value || isLoadingMore.value || !hasMore.value) return
+  const rect = element.getBoundingClientRect()
+  if (rect.top < window.innerHeight + prefetchDistance.value && rect.bottom > 0) void loadMore()
+}
+watch([loadMoreSentinel, prefetchDistance], ([element]) => {
+  paginationObserver?.disconnect()
+  if (!element) return
+  paginationObserver = new IntersectionObserver(maybeLoadMore, { rootMargin: `${prefetchDistance.value}px` })
+  paginationObserver.observe(element)
+}, { flush: 'post' })
+watch([isLoadingMore, isRefreshing, hasMore], async () => { await nextTick(); maybeLoadMore() })
 const controlsStuck = ref(false)
 function syncControls() {
   const element = controlsSentinel.value
@@ -213,6 +251,7 @@ watch(controlsSentinel, (element) => {
 }, { flush: 'post' })
 onMounted(() => window.addEventListener('scroll', syncControls, { passive: true }))
 onBeforeUnmount(() => {
+  paginationObserver?.disconnect()
   controlsObserver?.disconnect()
   window.removeEventListener('scroll', syncControls)
 })

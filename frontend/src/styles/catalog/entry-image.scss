@@ -5,10 +5,12 @@
   overflow: hidden;
   background: $color-cover-paper;
 
-  .cover-illustration {
+  :deep(.cover-illustration) {
     display: block;
     width: 100%;
     height: 100%;
-    object-fit: cover;
+
   }
+
+  :deep(.cover-illustration img) { object-fit: contain; }
 }

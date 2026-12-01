@@ -25,7 +25,7 @@ let inbox=await request(b,'/social/recommendations');assert.equal(inbox.incoming
 await request(c,`/social/recommendations/${rec.id}/accept`,'POST',undefined,404);await request(c,`/social/entries/${entry.id}/companions`,'PUT',{companions:[]},404);
 // Concurrent copy and accept must produce one plan and consume one recommendation.
 const concurrent=await Promise.all([request(b,`/social/people/${a.id}/entries/${entry.id}/plan`,'POST',undefined,201),request(b,`/social/recommendations/${rec.id}/accept`,'POST',undefined,201)]);assert.equal(concurrent[0].id,concurrent[1].id);
-let plans=await request(b,'/entries');assert.equal(plans.length,1);assert.equal(plans[0].status,'plan');assert.equal(plans[0].review,'');assert.deepEqual(plans[0].companions,[]);assert.equal(plans[0].source.userId,a.id);assert.ok(!plans[0].date);assert.ok(!plans[0].photos);
+let plans=(await request(b,'/entries?status=plan')).entries;assert.equal(plans.length,1);assert.equal(plans[0].status,'plan');assert.equal(plans[0].review,'');assert.deepEqual(plans[0].companions,[]);assert.equal(plans[0].source.userId,a.id);assert.ok(!plans[0].date);assert.ok(!plans[0].photos);
 inbox=await request(b,'/social/recommendations');assert.equal(inbox.incoming.length,0);await request(b,`/social/recommendations/${rec.id}/accept`,'POST',undefined,409);
 // A deleted source still has a safe recommendation snapshot.
 const second=await request(a,'/entries','POST',draft(`Другая книга ${stamp}`),201);const rec2=await request(a,'/social/recommendations','POST',{recipientId:b.id,entryId:second.id,note:''},201);await request(a,`/entries/${second.id}`,'DELETE',undefined,204);await request(b,`/social/recommendations/${rec2.id}/accept`,'POST',undefined,201);
@@ -36,7 +36,7 @@ await request(b,`/social/recommendations/${dismissed.id}`,'DELETE',undefined,204
 assert.ok(!(await request(b,'/social/recommendations')).incoming.some(item=>item.id===dismissed.id));
 await request(b,`/social/recommendations/${dismissed.id}/accept`,'POST',undefined,409);
 // Own companions survive normal editing and remain absent from foreign data.
-const own=await request(a,'/entries');assert.equal(own.find(item=>item.id===entry.id).companions[0].name,b.firstName+' '+b.lastName);assert.equal(own.find(item=>item.id===entry.id).companions[1].name,'PRIVATE_COMPANION');safeEntry=await request(a,`/entries/${entry.id}`,'PUT',{...safeEntry,title:entry.title+' edited'});assert.equal(safeEntry.companions.length,2);
+const own=(await request(a,'/entries')).entries;assert.equal(own.find(item=>item.id===entry.id).companions[0].name,b.firstName+' '+b.lastName);assert.equal(own.find(item=>item.id===entry.id).companions[1].name,'PRIVATE_COMPANION');safeEntry=await request(a,`/entries/${entry.id}`,'PUT',{...safeEntry,title:entry.title+' edited'});assert.equal(safeEntry.companions.length,2);
 // A foreign plan is unavailable without friendship even if its owner enabled plans.
 const aPlan=await request(a,'/entries','POST',{id:randomUUID(),type:'book',title:'PRIVATE_PLAN',status:'plan',rating:null,month:null,review:'PRIVATE_PLAN_NOTE'},201);
 await request(c,`/social/people/${a.id}/entries/${aPlan.id}/plan`,'POST',undefined,404);profile=await request(c,`/social/people/${a.id}`);assert.ok(!JSON.stringify(profile).includes('PRIVATE_PLAN'));
@@ -49,7 +49,7 @@ const categories=await request(a,'/account/categories','POST',{name:`Новая 
 const custom=categories.categories.find(category=>category.custom&&category.name===`Новая категория ${stamp}`);
 const customEntry=await request(a,'/entries','POST',{...draft('Своя находка','custom'),customCategoryId:custom.customCategoryId},201);
 const copiedCustom=await request(c,`/social/people/${a.id}/entries/${customEntry.id}/plan`,'POST',undefined,201);
-const customOwned=(await request(c,'/entries')).find(entry=>entry.id===copiedCustom.id);assert.notEqual(customOwned.customCategoryId,custom.customCategoryId);assert.equal(customOwned.customCategoryName,custom.name);
+const customOwned=(await request(c,'/entries?status=plan')).entries.find(entry=>entry.id===copiedCustom.id);assert.notEqual(customOwned.customCategoryId,custom.customCategoryId);assert.equal(customOwned.customCategoryName,custom.name);
 const foreignCustom=await request(a,`/social/people/${c.id}`);assert.equal(foreignCustom.entries.length,0,'private plan stays hidden');
 await request(a,'/account/categories/book','PATCH',{enabled:false});await request(c,`/social/people/${a.id}/entries/${entry.id}/plan`,'POST',undefined,404);
 await request(a,`/social/friends/${a.id}`,'POST',undefined,400);await request(a,`/social/following/${a.id}`,'PUT',undefined,400);

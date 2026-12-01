@@ -16,6 +16,7 @@
   line-height: 1.4;
   transition:
     background-color 280ms ease,
+    color 280ms ease,
     border-color 280ms ease,
     padding 180ms ease,
     min-height 180ms ease,
@@ -105,4 +106,58 @@
     font-size: 11px;
     line-height: 1.4;
   }
+
+  &--text {
+    min-height: 32px;
+    padding: 6px 8px;
+    border-color: transparent;
+    border-radius: $radius-button;
+    background: transparent;
+    color: $color-accent;
+    font-size: 12px;
+    line-height: 1.4;
+
+    &:hover:not(:disabled) {
+      color: $color-accent;
+      background: $color-accent-soft;
+    }
+  }
+
+  &--rotate-icon {
+    :deep(.button__content > .base-icon) {
+      transition: transform 480ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @media (hover: hover) {
+      &:hover:not(:disabled) :deep(.button__content > .base-icon) { transform: rotate(-360deg); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      :deep(.button__content > .base-icon) { transition: none; transform: none !important; }
+    }
+  }
+
+  &--inverted {
+    &.button--primary {
+      background: $color-white;
+      border-color: $color-white;
+      color: $color-accent;
+      &:hover:not(:disabled) { background: $color-accent-soft; border-color: $color-accent-soft; }
+    }
+  }
+  &--shuffle {
+    :deep(.button__content > .base-icon) { font-size: 16px; }
+    @media (hover: hover) {
+      &:hover:not(:disabled) :deep(.button__content > .base-icon) { animation: button-shuffle 440ms cubic-bezier(.16, 1, .3, 1); }
+    }
+    @media (prefers-reduced-motion: reduce) { :deep(.button__content > .base-icon) { animation: none !important; } }
+  }
+
+}
+
+@keyframes button-shuffle {
+  0% { transform: translate(0, 0) rotate(0); opacity: 1; }
+  40% { transform: translate(6px, -4px) rotate(15deg); opacity: 0; }
+  41% { transform: translate(-6px, 4px) rotate(-15deg); opacity: 0; }
+  100% { transform: translate(0, 0) rotate(0); opacity: 1; }
 }

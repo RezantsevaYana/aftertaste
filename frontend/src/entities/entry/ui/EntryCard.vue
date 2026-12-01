@@ -1,14 +1,12 @@
 <template>
   <article :id="`entry-${entry.id}`" class="entry-card" :class="cardClasses">
     <span v-if="ratingSticker" class="entry-sticker" role="img" :aria-label="ratingSticker.label">{{ ratingSticker.emoji }}</span>
-    <img
+    <LazyImage
       v-if="coverPhoto"
       class="entry-photo"
       :src="coverPhoto"
       :alt="entry.title"
-      loading="lazy"
-      decoding="async"
-    />
+    ><template #fallback><EntryImage class="entry-photo-fallback" :type="entry.type" /></template></LazyImage>
     <EntryImage v-else class="entry-photo" :type="entry.type" />
     <div class="entry-caption">
       <div class="entry-content">
@@ -40,7 +38,7 @@ import { computed } from 'vue'
 import { getPrimaryPhoto } from '@/entities/entry/model/photos'
 import EntryImage from '@/entities/entry/ui/EntryImage.vue'
 import type { Entry } from '@/entities/entry/model/entry'
-import { BaseButton, BaseIcon } from '@/shared/ui'
+import { BaseButton, BaseIcon, LazyImage } from '@/shared/ui'
 import { formatDate } from '@/shared/lib/date'
 import { getEntryCategoryLabel, isPlannedEntry, isMusicType } from '@/entities/entry/model/entry'
 import { RATING_MAX } from '@/entities/entry/model/rating'

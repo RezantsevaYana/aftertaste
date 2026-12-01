@@ -1,0 +1,28 @@
+@use '@/styles/variables' as *;
+
+.skeleton {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 1em;
+  overflow: hidden;
+  border-radius: 5px;
+  background: $color-skeleton;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(100deg, transparent 15%, $color-skeleton-highlight 50%, transparent 85%);
+    transform: translateX(-100%);
+    animation: skeleton-sweep 1.6s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::after { animation: none; display: none; }
+  }
+}
+
+@keyframes skeleton-sweep {
+  to { transform: translateX(100%); }
+}

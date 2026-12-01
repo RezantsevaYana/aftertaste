@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Бордовый в обложках — примерка Aftertaste</title>
+    <link rel="icon" href="assets/vinyl-mark.png" />
+    <link rel="stylesheet" href="prototype.css" />
+    <script src="prototype.js" defer></script>
+  </head>
+  <body>
+    <header class="study-header">
+      <a class="study-brand" href="#top"><img src="assets/vinyl-mark.png" width="30" height="30" alt="" />aftertaste</a>
+      <span>Новая примерка</span>
+    </header>
+    <main id="top">
+      <section class="intro">
+        <h1>Примеряем бордовый</h1>
+        <p>Те же сценки с людьми в двух палитрах. В новой версии основные оранжевые пятна стали бордовыми, а тёплые акценты остались в деталях.</p>
+        <p class="intro-note">Твой выбор здесь — примерка. Обложки в коллекции остаются прежними.</p>
+      </section>
+      <section class="directions" aria-label="Два направления">
+        <div><h2>Исходная палитра</h2><p>Больше оранжевого: одежда, предметы и крупные цветовые пятна.</p></div>
+        <div><h2>Бордовый с акцентами</h2><p>Наш #4F1718 в крупных деталях. Оранжевый — закладки, свет, чашки и небольшие акценты.</p></div>
+      </section>
+      <div class="study-tools">
+        <div class="tools-main">
+          <div class="view-switch" role="group" aria-label="Режим просмотра">
+            <button type="button" data-view="compare" aria-pressed="true">Сравнить</button>
+            <button type="button" data-view="selected" aria-pressed="false">Мой набор <span id="selected-count">0 / 9</span></button>
+          </div>
+          <div class="selection-actions">
+            <button id="reset-all" class="text-button" type="button" disabled>Сбросить</button>
+            <button id="export" class="primary-button" type="button" disabled>Скачать выбор</button>
+          </div>
+        </div>
+        <nav id="category-nav" class="category-nav" aria-label="Перейти к категории"></nav>
+      </div>
+      <div id="comparison" class="comparison"></div>
+      <p id="feedback" class="screen-reader" role="status"></p>
+      <footer class="study-footer"><p>Слева — исходная версия, справа — новая бордовая. Можно рассмотреть каждую обложку крупнее.</p><a href="../category-covers-v5/">Предыдущая примерка</a><a href="prompts.md">Файлы и промпты imagegen</a></footer>
+    </main>
+    <dialog id="zoom" class="zoom-dialog" aria-labelledby="zoom-title">
+      <header class="zoom-header"><div><h2 id="zoom-title"></h2><p id="zoom-subtitle"></p></div><button id="zoom-close" class="icon-button" type="button" aria-label="Закрыть просмотр"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
+      <div id="zoom-art" class="cover zoom-art" role="img"></div>
+      <footer class="zoom-footer">
+        <div class="zoom-navigation"><button id="zoom-prev" class="icon-button" type="button" aria-label="Предыдущий вариант"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 6-6 6 6 6"/></svg></button><span id="zoom-position"></span><button id="zoom-next" class="icon-button" type="button" aria-label="Следующий вариант"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></button></div>
+        <button id="zoom-select" class="primary-button" type="button">Выбрать</button>
+      </footer>
+    </dialog>
+  </body>
+</html>

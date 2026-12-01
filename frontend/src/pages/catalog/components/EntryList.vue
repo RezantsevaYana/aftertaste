@@ -13,12 +13,12 @@
     <p>
       {{ emptyDescription }}
     </p>
-    <BaseButton v-if="!filtered" class="empty-add-record" size="compact" variant="secondary" @click="emit('add')"><img src="/brand/vinyl-mark-v1.png" alt="" width="22" height="22" /> {{ section === 'plan' ? 'Добавить в планы' : 'Добавить впечатление' }}</BaseButton>
+    <BaseButton v-if="!filtered" class="empty-add-record" size="compact" variant="secondary" @click="emit('add')"><img src="/brand/vinyl-mark-drawn-v2.svg" alt="" width="22" height="22" /> {{ section === 'plan' ? 'Добавить в планы' : 'Добавить впечатление' }}</BaseButton>
   </div>
-  <section v-for="group in groups" :key="group.key" class="month-group">
+  <section v-for="group in groups" :key="group.key" class="month-group" :aria-busy="busy">
     <div class="month-heading">
       <h2>{{ group.title }}</h2>
-      <span>{{ group.entries.length }}</span>
+      <span>{{ group.count }}</span>
     </div>
     <div class="entry-grid">
       <EntryCard
@@ -43,6 +43,8 @@ const props = defineProps<{
   entries: Entry[]
   filtered: boolean
   section?: EntryStatus
+  groupCounts?: Record<string, number>
+  busy?: boolean
 }>()
 const emit = defineEmits<{
   open: [entry: Entry]
@@ -57,7 +59,7 @@ const groups = computed(() => {
   if (props.section === 'plan') return [
     { key: 'dated', title: 'С датой', entries: props.entries.filter(entry => entry.plannedDate).sort((a, b) => a.plannedDate!.localeCompare(b.plannedDate!)) },
     { key: 'undated', title: 'Когда захочется', entries: props.entries.filter(entry => !entry.plannedDate) },
-  ].filter(group => group.entries.length)
+  ].filter(group => group.entries.length).map(group => ({ ...group, count: props.groupCounts?.[group.key] ?? group.entries.length }))
   const result = new Map<string, Entry[]>()
   for (const entry of [...props.entries].sort((a, b) =>
     (b.month ?? '').localeCompare(a.month ?? ''),
@@ -67,7 +69,7 @@ const groups = computed(() => {
     group.push(entry)
     result.set(month, group)
   }
-  return Array.from(result, ([month, entries]) => ({ key: month, title: formatMonth(month), entries }))
+  return Array.from(result, ([month, entries]) => ({ key: month, title: formatMonth(month), entries, count: props.groupCounts?.[month] ?? entries.length }))
 })
 </script>
 

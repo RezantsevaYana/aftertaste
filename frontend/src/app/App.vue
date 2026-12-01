@@ -2,10 +2,7 @@
   <AppLayout :auth-screen="!auth.user || !!resetToken" :active-page="page" :active-section="activeSection" @navigate="openSocialPage" @profile="openProfile()" @catalog="openCatalog" @logout="logout">
     <p v-if="auth.ready && !auth.user && linkedEntryId" class="entry-login-notice" role="status">Войди, чтобы открыть запись по ссылке.</p>
     <div v-if="!auth.ready" class="auth-status" role="status"><VinylLoader /> Проверяем сессию…</div>
-    <div v-else-if="auth.error && !auth.user" class="auth-status" role="alert">
-      <p>{{ auth.error }}</p>
-      <BaseButton @click="auth.restore">Попробовать снова</BaseButton>
-    </div>
+    <ErrorPage v-else-if="auth.error && !auth.user" :status="500" embedded @retry="auth.restore" />
     <AuthPage v-else-if="resetToken" ref="resetPage" :key="resetToken" :reset-token="resetToken" @reset-done="finishReset" />
     <div v-else-if="auth.user && !preferences.ready" class="auth-status" role="status">
       <template v-if="preferences.error"><p role="alert">{{ preferences.error }}</p><BaseButton @click="preferences.load">Попробовать снова</BaseButton></template>
@@ -35,6 +32,7 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { ErrorPage } from '@/pages/error'
 import PeoplePage from '@/pages/people/PeoplePage.vue'
 import RecommendationsPage from '@/pages/recommendations/RecommendationsPage.vue'
 import { useSocialStore } from '@/stores/social'

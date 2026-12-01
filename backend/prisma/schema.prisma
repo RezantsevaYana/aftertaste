@@ -80,6 +80,8 @@ model Entry {
   @@index([type])
   @@index([status])
   @@index([customCategoryId])
+  @@index([userId, status, month, createdAt, id])
+  @@index([userId, status, plannedDate, createdAt, id])
 }
 
 model User {

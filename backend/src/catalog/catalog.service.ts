@@ -7,11 +7,108 @@ import {
 import { Prisma, type Entry as DatabaseEntry } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { readCompanions, personName, publicUserSelect, type PublicUser } from '../social/social-data.js';
+import { parseRandomGenres, randomGenreExpression, randomGenreWhere } from './random-plan-query.js';
 import { type Entry } from './entry.js';
+import { catalogCursor, catalogWhere, categoryExpression, enabledEntries, parseCatalogQuery } from './catalog-query.js';
 
 @Injectable()
 export class CatalogService {
   constructor(private readonly prisma: PrismaService) {}
+
+  async randomPlanOptions(userId: string) {
+    const query = parseCatalogQuery({ status: 'plan' });
+    const rows = await this.prisma.$queryRaw<{ category: string; genre: string | null; total: bigint }[]>(Prisma.sql`
+      SELECT ${categoryExpression} AS category, ${randomGenreExpression} AS genre, count(*) AS total
+      FROM "Entry" e WHERE ${catalogWhere(userId, query)} GROUP BY 1, 2 ORDER BY 1, 2
+    `);
+    const categories: { key: string; total: number; genres: { value: string; count: number }[] }[] = [];
+    for (const row of rows) {
+      let category = categories.find(item => item.key === row.category);
+      if (!category) { category = { key: row.category, total: 0, genres: [] }; categories.push(category); }
+      category.total += Number(row.total);
+      if (row.genre) {
+        const existing = category.genres.find(item => item.value.toLocaleLowerCase('ru') === row.genre!.toLocaleLowerCase('ru'));
+        if (existing) existing.count += Number(row.total);
+        else category.genres.push({ value: row.genre, count: Number(row.total) });
+      }
+    }
+    return { categories };
+  }
+
+  async randomPlan(userId: string, raw: Record<string, unknown>) {
+    if (raw.status !== undefined && raw.status !== 'plan') {
+      throw new BadRequestException('Случайный выбор доступен только для планов');
+    }
+    const excludeId = raw.excludeId === undefined ? '' : raw.excludeId;
+    if (typeof excludeId !== 'string' || excludeId.length > 200) {
+      throw new BadRequestException('Некорректная запись для повторного выбора');
+    }
+    const query = parseCatalogQuery({ ...raw, status: 'plan' });
+    const genres = parseRandomGenres(raw.genre);
+    // Choose from the whole filtered set. The previous choice sorts last, but is
+    // still returned when it is the only candidate. Only a small preview of eligible titles is returned for the roulette.
+    const choices = await this.prisma.$queryRaw<{ id: string; total: bigint }[]>(Prisma.sql`
+      SELECT e.id, count(*) OVER () AS total FROM "Entry" e
+      WHERE ${catalogWhere(userId, query)} ${randomGenreWhere(genres)}
+      ORDER BY CASE WHEN e.id = ${excludeId} THEN 1 ELSE 0 END, random()
+      LIMIT 8
+    `);
+    const choice = choices[0];
+    if (!choice) return { entry: null, total: 0 };
+    const row = await this.prisma.entry.findFirst({
+      where: { id: choice.id, userId, status: 'plan' },
+      include: { customCategory: true, sourceUser: { select: publicUserSelect } },
+    });
+    // A plan may have been removed or completed by another tab since selection.
+    if (!row) return { entry: null, total: 0 };
+    const preview = await this.prisma.entry.findMany({
+      where: { userId, status: 'plan', id: { in: choices.map(item => item.id) } },
+      select: { id: true, title: true },
+    });
+    return { entry: this.toEntry(row), total: Number(choice.total), preview };
+  }
+
+  async list(userId: string, raw: Record<string, unknown>) {
+    const query = parseCatalogQuery(raw);
+    const where = catalogWhere(userId, query);
+    const column = query.status === 'plan' ? Prisma.sql`e."plannedDate"` : Prisma.sql`e.month`;
+    const direction = query.status === 'plan' ? Prisma.sql`ASC` : Prisma.sql`DESC`;
+    const group = query.status === 'plan' ? Prisma.sql`CASE WHEN e."plannedDate" IS NULL THEN 'undated' ELSE 'dated' END` : Prisma.sql`COALESCE(e.month, '')`;
+    const [page, groups] = await Promise.all([
+      this.prisma.$queryRaw<{ id: string; sort: string | null; createdAt: Date }[]>(Prisma.sql`SELECT e.id, ${column} AS sort, e."createdAt" FROM "Entry" e WHERE ${where} ${catalogCursor(query)} ORDER BY ${column} ${direction} NULLS LAST, e."createdAt" DESC, e.id DESC LIMIT ${query.limit + 1}`),
+      this.prisma.$queryRaw<{ key: string; count: bigint }[]>(Prisma.sql`SELECT ${group} AS key, count(*) AS count FROM "Entry" e WHERE ${where} GROUP BY 1`),
+    ]);
+    const ids = page.slice(0, query.limit);
+    const rows = ids.length ? await this.prisma.entry.findMany({ where: { userId, id: { in: ids.map(row => row.id) } }, include: { customCategory: true, sourceUser: { select: publicUserSelect } } }) : [];
+    const byId = new Map(rows.map(row => [row.id, row]));
+    const last = ids.at(-1);
+    return {
+      entries: ids.flatMap(item => { const row = byId.get(item.id); return row ? [this.toEntry(row)] : []; }),
+      total: groups.reduce((sum, group) => sum + Number(group.count), 0),
+      groupCounts: Object.fromEntries(groups.map(group => [group.key, Number(group.count)])),
+      nextCursor: page.length > query.limit && last ? Buffer.from(JSON.stringify({ status: query.status, sort: last.sort, createdAt: last.createdAt.toISOString(), id: last.id })).toString('base64url') : null,
+    };
+  }
+
+  async metadata(userId: string, raw: Record<string, unknown>) {
+    const { status } = parseCatalogQuery(raw);
+    const first = status === 'plan' ? Prisma.sql`e."plannedDate"` : Prisma.sql`COALESCE(e."dateStart", e.date, e.month)`;
+    const last = status === 'plan' ? Prisma.sql`e."plannedDate"` : Prisma.sql`COALESCE(e.date, e.month)`;
+    const [counts, years, genres] = await Promise.all([
+      this.prisma.$queryRaw<{ status: 'done' | 'plan'; count: bigint }[]>(Prisma.sql`SELECT e.status, count(*) AS count FROM "Entry" e WHERE ${enabledEntries(userId)} GROUP BY e.status`),
+      this.prisma.$queryRaw<{ year: number }[]>(Prisma.sql`SELECT DISTINCT y.year FROM "Entry" e CROSS JOIN LATERAL generate_series(substring(${first}, 1, 4)::int, substring(${last}, 1, 4)::int) AS y(year) WHERE ${enabledEntries(userId)} AND e.status = CAST(${status} AS "EntryStatus") ORDER BY y.year DESC`),
+      this.prisma.$queryRaw<{ type: string; genre: string }[]>(Prisma.sql`SELECT DISTINCT e.type::text AS type, e.genre FROM "Entry" e WHERE e."userId" = ${userId} AND e.genre IS NOT NULL ORDER BY e.type::text, e.genre`),
+    ]);
+    const genreSuggestions: Record<string, string[]> = {};
+    for (const item of genres) if (item.genre) (genreSuggestions[item.type] ??= []).push(item.genre);
+    return { counts: { done: Number(counts.find(item => item.status === 'done')?.count ?? 0), plan: Number(counts.find(item => item.status === 'plan')?.count ?? 0) }, years: years.map(item => String(item.year)), genreSuggestions };
+  }
+
+  async findOne(userId: string, id: string): Promise<Entry> {
+    const row = await this.prisma.entry.findFirst({ where: { userId, id }, include: { customCategory: true, sourceUser: { select: publicUserSelect } } });
+    if (!row) throw new NotFoundException('Запись недоступна');
+    return this.toEntry(row);
+  }
 
   async findAll(userId: string): Promise<Entry[]> {
     const rows = await this.prisma.entry.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, include: { customCategory: true, sourceUser: { select: publicUserSelect } } });

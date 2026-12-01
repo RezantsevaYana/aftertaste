@@ -362,9 +362,7 @@
   margin-bottom: 20px;
   border-bottom: 1px solid $color-border;
   overflow-x: auto;
-  scrollbar-width: none;
 
-  &::-webkit-scrollbar { display: none; }
 
   button {
     display: inline-flex;
@@ -408,4 +406,13 @@
   letter-spacing: -0.6px;
 
   @include respond-below('tablet') { font-size: 26px; }
+}
+
+// Компактные пустые состояния каталога и социальных разделов.
+@mixin mobile-empty-state {
+  @include respond-below('tablet') {
+    padding: 24px 0;
+    h2 { margin: 0; font-size: 18px; line-height: 1.35; }
+    p { margin: 8px auto 16px; max-width: 34ch; font-size: 12px; line-height: 1.5; }
+  }
 }

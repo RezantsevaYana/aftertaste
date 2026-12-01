@@ -2,4 +2,5 @@
 
 .catalog-sections {
   @include section-tabs;
+  @include respond-below('tablet') { margin-bottom: 8px; }
 }

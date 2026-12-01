@@ -1,0 +1,47 @@
+@use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
+
+.entry-list-skeleton {
+  padding-bottom: 20px;
+
+  .skeleton-heading { width: 160px; height: 26px; margin-bottom: 18px; }
+  .skeleton-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+
+    @include respond-above('desktop') { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    @include respond-below('tablet') { display: flex; flex-direction: column; gap: 8px; }
+  }
+  .skeleton-card {
+    overflow: hidden;
+    border: 1px solid $color-border;
+    border-radius: $radius-control;
+
+    @include respond-below('tablet') { display: flex; align-items: center; gap: 12px; padding: 10px; }
+    @include respond-below('mobile') { gap: 10px; padding: 9px; }
+  }
+  .skeleton-cover {
+    height: auto;
+    aspect-ratio: 3 / 2;
+    border-radius: 0;
+
+    @include respond-below('tablet') { width: 68px; height: 68px; flex-shrink: 0; aspect-ratio: auto; border-radius: 6px; }
+    @include respond-below('mobile') { width: 60px; height: 60px; }
+  }
+  .skeleton-caption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 15px;
+
+    @include respond-below('tablet') { flex: 1; min-width: 0; padding: 0; }
+  }
+  .skeleton-copy { flex: 1; min-width: 0; }
+  .skeleton-title { width: 86%; height: 18px; margin-bottom: 9px; }
+  .skeleton-meta { width: 72%; height: 10px; margin-bottom: 7px; }
+  .skeleton-date { width: 44%; height: 10px; }
+  .skeleton-score { width: 32px; height: 26px; flex-shrink: 0; }
+
+}
