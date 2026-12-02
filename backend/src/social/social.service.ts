@@ -1,3 +1,4 @@
+import { defaultCategoryEnabled, loadBuiltInCategories } from '../account/categories.js';
 import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
@@ -92,9 +93,10 @@ export class SocialService {
     const following = Boolean(await this.prisma.follow.findUnique({ where: { followerId_followingId: { followerId: userId, followingId: targetId } } }));
     const canViewPlans = friend && user.plansVisible;
     const entries = await this.prisma.entry.findMany({ where: { userId: targetId, ...(canViewPlans ? {} : { status: 'done' }) }, include: { customCategory: true }, orderBy: { createdAt: 'desc' } });
+    const defaults = await loadBuiltInCategories(this.prisma);
     const safeEntries = entries.filter(entry => {
       const setting = user.categorySettings.find(item => item.categoryKey === categoryKey(entry));
-      return setting?.enabled ?? !['podcast', 'lecture'].includes(entry.type);
+      return setting?.enabled ?? defaults.find(item => item.key === categoryKey(entry))?.defaultEnabled ?? true;
     }).map(entry => {
       return this.readableEntry(entry, friend, user.categorySettings);
     });
@@ -118,7 +120,7 @@ export class SocialService {
     if (entry.userId === userId) return { owned: true as const, entryId: entry.id };
     const friend = await this.areFriends(this.prisma, userId, entry.user.id);
     const setting = entry.user.categorySettings.find(item => item.categoryKey === categoryKey(entry));
-    const enabled = setting?.enabled ?? !['podcast', 'lecture'].includes(entry.type);
+    const enabled = setting?.enabled ?? await defaultCategoryEnabled(this.prisma, categoryKey(entry));
     if (!enabled || entry.status === 'plan' && !(friend && entry.user.plansVisible)) throw new NotFoundException('Запись недоступна');
     return { owned: false as const, ownerId: entry.user.id, entry: this.readableEntry(entry, friend, entry.user.categorySettings) };
   }
@@ -141,7 +143,7 @@ export class SocialService {
       socialKey: key, sourceUserId, sourceEntryKey, sourceKind,
     } });
     const category = await tx.categorySetting.findUnique({ where: { userId_categoryKey: { userId, categoryKey: categoryKey(entry) } } });
-    return { id: entry.id, created: true, status: entry.status, categoryEnabled: category?.enabled ?? !['podcast', 'lecture'].includes(entry.type) };
+    return { id: entry.id, created: true, status: entry.status, categoryEnabled: category?.enabled ?? await defaultCategoryEnabled(tx, categoryKey(entry)) };
   }
   async addPlan(userId: string, ownerId: string, entryId: string) {
     return this.transaction(async tx => {
@@ -150,7 +152,7 @@ export class SocialService {
       const entry = await tx.entry.findFirst({ where: { id: entryId, userId: ownerId }, include: { customCategory: true } });
       if (!entry) throw new NotFoundException('Запись не найдена');
       const setting = await tx.categorySetting.findUnique({ where: { userId_categoryKey: { userId: ownerId, categoryKey: categoryKey(entry) } } });
-      if (!(setting?.enabled ?? !['podcast', 'lecture'].includes(entry.type)) || entry.status === 'plan' && !(user.plansVisible && await this.areFriends(tx, userId, ownerId))) throw new NotFoundException('Запись не найдена');
+      if (!(setting?.enabled ?? await defaultCategoryEnabled(tx, categoryKey(entry))) || entry.status === 'plan' && !(user.plansVisible && await this.areFriends(tx, userId, ownerId))) throw new NotFoundException('Запись не найдена');
       return this.copyPlan(tx, userId, ownerId, entry.id, workSnapshot(entry), 'collection');
     });
   }

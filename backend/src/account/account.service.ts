@@ -1,22 +1,23 @@
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { builtInCategories, isReviewVisibility, normalizeCategoryName } from './categories.js';
+import { builtInCategories, isReviewVisibility, normalizeCategoryName, loadBuiltInCategories } from './categories.js';
 
 @Injectable()
 export class AccountService {
   constructor(private readonly prisma: PrismaService) {}
 
   async settings(userId: string) {
-    const [user, custom, preferences, counts] = await Promise.all([
+    const [user, custom, preferences, counts, builtIns] = await Promise.all([
       this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { plansVisible: true } }),
       this.prisma.customCategory.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } }),
       this.prisma.categorySetting.findMany({ where: { userId } }),
       this.prisma.entry.groupBy({ by: ['type', 'customCategoryId'], where: { userId }, _count: { _all: true } }),
+      loadBuiltInCategories(this.prisma),
     ]);
     const definitions = [
-      ...builtInCategories.map(category => ({ ...category, custom: false, customCategoryId: null as string | null })),
-      ...custom.map(category => ({ key: `custom:${category.id}`, name: category.name, icon: 'lucide:bookmark', custom: true, customCategoryId: category.id })),
+      ...builtIns.map(category => ({ key: category.key, name: category.name, icon: category.icon, defaultEnabled: category.defaultEnabled, custom: false, customCategoryId: null as string | null })),
+      ...custom.map(category => ({ key: `custom:${category.id}`, name: category.name, icon: 'lucide:bookmark', defaultEnabled: true, custom: true, customCategoryId: category.id })),
     ];
     return {
       plansVisible: user.plansVisible,
@@ -26,7 +27,7 @@ export class AccountService {
           const key = item.type === 'song' || item.type === 'album' ? 'music' : item.type === 'custom' ? `custom:${item.customCategoryId}` : item.type;
           return key === category.key;
         }).reduce((sum, item) => sum + item._count._all, 0);
-        return { ...category, enabled: preference?.enabled ?? !['podcast', 'lecture'].includes(category.key), reviewVisibility: preference?.reviewVisibility ?? 'private', count };
+        return { ...category, enabled: preference?.enabled ?? category.defaultEnabled, reviewVisibility: preference?.reviewVisibility ?? 'private', count };
       }),
     };
   }
@@ -50,9 +51,11 @@ export class AccountService {
       ...(typeof value.enabled === 'boolean' ? { enabled: value.enabled } : {}),
       ...(isReviewVisibility(value.reviewVisibility) ? { reviewVisibility: value.reviewVisibility } : {}),
     };
+    const defaults = await loadBuiltInCategories(this.prisma);
+    const defaultEnabled = defaults.find(category => category.key === categoryKey)?.defaultEnabled ?? true;
     await this.prisma.categorySetting.upsert({
       where: { userId_categoryKey: { userId, categoryKey } },
-      create: { userId, categoryKey, enabled: !['podcast', 'lecture'].includes(categoryKey), ...changes },
+      create: { userId, categoryKey, enabled: defaultEnabled, ...changes },
       update: changes,
     });
     return this.settings(userId);
@@ -63,7 +66,7 @@ export class AccountService {
     const { name } = body as Record<string, unknown>;
     if (typeof name !== 'string' || !name.trim() || name.trim().length > 60) throw new BadRequestException('Название должно содержать от 1 до 60 символов');
     const normalizedName = normalizeCategoryName(name);
-    if (normalizedName.length > 60 || builtInCategories.some(category => normalizeCategoryName(category.name) === normalizedName)) {
+    if (normalizedName.length > 60 || (await loadBuiltInCategories(this.prisma)).some(category => normalizeCategoryName(category.name) === normalizedName)) {
       throw new ConflictException('Категория с таким названием уже есть');
     }
     try {
@@ -94,7 +97,8 @@ export class AccountService {
           const custom = targetKey.startsWith('custom:') ? await transaction.customCategory.findFirst({ where: { id: targetKey.slice(7), userId } }) : null;
           if (!builtIn && !custom) throw new BadRequestException('Категория для переноса не найдена');
           const setting = await transaction.categorySetting.findUnique({ where: { userId_categoryKey: { userId, categoryKey: targetKey } } });
-          if (!(setting?.enabled ?? !['podcast', 'lecture'].includes(targetKey))) throw new BadRequestException('Категория для переноса отключена');
+          const defaults = builtIn ? await transaction.builtInCategory.findUnique({ where: { key: targetKey } }) : null;
+          if (!(setting?.enabled ?? defaults?.defaultEnabled ?? true)) throw new BadRequestException('Категория для переноса отключена');
           const type = custom ? 'custom' : builtIn!.key === 'music' ? 'song' : builtIn!.key;
           await transaction.entry.updateMany({ where, data: { type, customCategoryId: custom?.id ?? null } });
         } else if (options.entries === 'delete') {

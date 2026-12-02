@@ -1,9 +1,11 @@
+import { categoryFixture } from '../../test/category-fixture.js';
 import { AuthService } from './auth.service.js';
 import { hashPassword, verifyPassword } from './password.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CatalogService } from '../catalog/catalog.service.js';
 
 const prismaMock = () => ({
+  builtInCategory: categoryFixture(),
   user: { create: vi.fn(), findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
   passwordReset: { deleteMany: vi.fn() },
   session: { create: vi.fn(), deleteMany: vi.fn(), findUnique: vi.fn() },
@@ -120,6 +122,16 @@ describe('Authentication and ownership', () => {
     await expect(auth.getUser('a'.repeat(64))).rejects.toThrow();
     prisma.session.findUnique.mockResolvedValue({ expiresAt: new Date(0), user: { id: 'a' } });
     await expect(auth.getUser('a'.repeat(64))).rejects.toThrow();
+  });
+
+  it('rejects blocked accounts even with a valid password or unexpired session', async () => {
+    const prisma = prismaMock();
+    const auth = new AuthService(prisma as unknown as PrismaService);
+    const passwordHash = await hashPassword('correct password');
+    prisma.user.findUnique.mockResolvedValue({ id: 'blocked', passwordHash, blockedAt: new Date() });
+    await expect(auth.login({ email: 'blocked@example.test', password: 'correct password' })).rejects.toThrow('Неверный email или пароль');
+    prisma.session.findUnique.mockResolvedValue({ expiresAt: new Date(Date.now() + 60_000), user: { id: 'blocked', blockedAt: new Date() } });
+    await expect(auth.getUser('a'.repeat(64))).rejects.toThrow('Сессия завершилась');
   });
 
   it('scopes catalog reads, updates and deletion by authenticated owner', async () => {

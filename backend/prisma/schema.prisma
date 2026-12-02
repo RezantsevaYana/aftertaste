@@ -7,6 +7,34 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+enum UserRole {
+  user
+  admin
+}
+
+model BuiltInCategory {
+  key            String @id @db.VarChar(30)
+  name           String @db.VarChar(60)
+  icon           String @db.VarChar(80)
+  defaultEnabled Boolean @default(true)
+  sortOrder      Int @default(0)
+  updatedAt      DateTime @default(now()) @updatedAt
+}
+
+model AdminAuditLog {
+  id         String @id @default(uuid())
+  actorId    String?
+  actor      User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action     String @db.VarChar(50)
+  targetType String @db.VarChar(30)
+  targetId   String @db.VarChar(200)
+  before     Json?
+  after      Json?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt, id])
+}
+
 enum ContentType {
   book
   film
@@ -85,6 +113,9 @@ model Entry {
 }
 
 model User {
+  role         UserRole @default(user)
+  blockedAt    DateTime?
+  adminActions AdminAuditLog[]
   id           String    @id @default(uuid())
   handle       String    @unique @default(cuid()) @db.VarChar(50)
   email        String    @unique @db.VarChar(254)

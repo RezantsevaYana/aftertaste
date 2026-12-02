@@ -47,7 +47,7 @@ export function parseCatalogQuery(raw: Record<string, unknown>): CatalogQuery {
 
 export const categoryExpression = Prisma.sql`CASE WHEN e.type::text IN ('song', 'album') THEN 'music' WHEN e.type::text = 'custom' THEN 'custom:' || e."customCategoryId" ELSE e.type::text END`;
 export function enabledEntries(userId: string) {
-  return Prisma.sql`e."userId" = ${userId} AND COALESCE((SELECT s.enabled FROM "CategorySetting" s WHERE s."userId" = ${userId} AND s."categoryKey" = ${categoryExpression}), e.type::text NOT IN ('podcast', 'lecture'))`;
+  return Prisma.sql`e."userId" = ${userId} AND COALESCE((SELECT s.enabled FROM "CategorySetting" s WHERE s."userId" = ${userId} AND s."categoryKey" = ${categoryExpression}), (SELECT c."defaultEnabled" FROM "BuiltInCategory" c WHERE c.key = ${categoryExpression}), true)`;
 }
 export function catalogWhere(userId: string, query: CatalogQuery) {
   const conditions = [enabledEntries(userId), Prisma.sql`e.status = CAST(${query.status} AS "EntryStatus")`];

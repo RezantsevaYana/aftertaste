@@ -1,3 +1,4 @@
+import { categoryFixture } from '../../test/category-fixture.js';
 import { Prisma } from '@prisma/client';
 import { AuthService } from './auth.service.js';
 import { validateHandle } from './handle.js';
@@ -8,14 +9,14 @@ const registration = { email: 'anna@example.test', password: 'testpassword123', 
 describe('User-selected handles', () => {
   it('normalizes the handle and stores the selected value during registration', async () => {
     const create = vi.fn().mockResolvedValue({ id: 'owner', handle: 'anna.ivanova' });
-    const service = new AuthService({ user: { create } } as unknown as PrismaService);
+    const service = new AuthService({ user: { create }, builtInCategory: categoryFixture() } as unknown as PrismaService);
     await service.register(registration);
     expect(create.mock.calls[0]![0].data.handle).toBe('anna.ivanova');
   });
 
   it('requires a valid handle before writing a user', async () => {
     const create = vi.fn();
-    const service = new AuthService({ user: { create } } as unknown as PrismaService);
+    const service = new AuthService({ user: { create }, builtInCategory: categoryFixture() } as unknown as PrismaService);
     for (const handle of [undefined, '', 'ab', '.anna', 'анна', 'with space', 'x'.repeat(51), 123]) {
       await expect(service.register({ ...registration, handle })).rejects.toThrow('Ник:');
     }
@@ -25,7 +26,7 @@ describe('User-selected handles', () => {
 
   it.each(['handle', 'email'])('reports a unique %s conflict even when two registrations race', async (field) => {
     const create = vi.fn().mockRejectedValue(new Prisma.PrismaClientKnownRequestError('Duplicate', { code: 'P2002', clientVersion: '6.19.3', meta: { target: [field] } }));
-    const service = new AuthService({ user: { create } } as unknown as PrismaService);
+    const service = new AuthService({ user: { create }, builtInCategory: categoryFixture() } as unknown as PrismaService);
     try { await service.register(registration); throw new Error('Expected conflict'); }
     catch (error) {
       expect((error as { getStatus(): number }).getStatus()).toBe(409);

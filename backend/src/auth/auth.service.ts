@@ -4,6 +4,7 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { validateProfile } from './profile.js';
 import { validateHandle } from './handle.js';
+import { loadBuiltInCategories } from '../account/categories.js';
 import { hashPassword, verifyPassword } from './password.js';
 
 export const SESSION_COOKIE = 'aftertaste_session';
@@ -44,8 +45,9 @@ export class AuthService implements OnModuleInit {
     const profile = validateProfile(body);
     const handle = validateHandle((body as Record<string, unknown>).handle);
     const passwordHash = await hashPassword(password);
+    const defaults = await loadBuiltInCategories(this.prisma);
     try {
-      return await this.prisma.user.create({ data: { email, passwordHash, handle, ...profile }, select: userSelect });
+      return await this.prisma.user.create({ data: { email, passwordHash, handle, ...profile, categorySettings: { create: defaults.map(category => ({ categoryKey: category.key, enabled: category.defaultEnabled })) } }, select: userSelect });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
         const field = String(error.meta?.target).includes('handle') ? 'handle' : 'email';
@@ -59,7 +61,7 @@ export class AuthService implements OnModuleInit {
     const { email, password } = this.credentials(body);
     const user = await this.prisma.user.findUnique({ where: { email } });
     const valid = await verifyPassword(password, user?.passwordHash ?? this.dummyHash);
-    if (!user || !valid) throw new UnauthorizedException('Неверный email или пароль');
+    if (!user || !valid || user.blockedAt) throw new UnauthorizedException('Неверный email или пароль');
     return { id: user.id, handle: user.handle, email: user.email, firstName: user.firstName, lastName: user.lastName, avatar: user.avatar };
   }
 
@@ -109,9 +111,10 @@ export class AuthService implements OnModuleInit {
 
   async getUser(token?: string): Promise<AuthUser> {
     if (!token || !/^[a-f0-9]{64}$/.test(token)) throw new UnauthorizedException('Войди в аккаунт');
-    const session = await this.prisma.session.findUnique({ where: { tokenHash: tokenHash(token) }, include: { user: { select: userSelect } } });
-    if (!session || session.expiresAt.getTime() <= Date.now()) throw new UnauthorizedException('Сессия завершилась. Войди снова.');
-    return session.user;
+    const session = await this.prisma.session.findUnique({ where: { tokenHash: tokenHash(token) }, include: { user: { select: { ...userSelect, blockedAt: true } } } });
+    if (!session || session.user.blockedAt || session.expiresAt.getTime() <= Date.now()) throw new UnauthorizedException('Сессия завершилась. Войди снова.');
+    const { blockedAt: _blockedAt, ...user } = session.user;
+    return user;
   }
 
   async logout(token?: string): Promise<void> {

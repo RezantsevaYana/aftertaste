@@ -1,9 +1,11 @@
+import { categoryFixture } from '../../test/category-fixture.js';
 import { AccountService } from './account.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CatalogService } from '../catalog/catalog.service.js';
 import { validateEntry } from '../catalog/entry.js';
 
 const mock = () => ({
+  builtInCategory: categoryFixture(),
   user: { findUniqueOrThrow: vi.fn().mockResolvedValue({ plansVisible: false }), update: vi.fn() },
   customCategory: { findMany: vi.fn().mockResolvedValue([]), findFirst: vi.fn().mockResolvedValue(null), create: vi.fn() },
   categorySetting: { findMany: vi.fn().mockResolvedValue([]), upsert: vi.fn() },
@@ -22,6 +24,7 @@ describe('Account categories and privacy', () => {
     const prisma = mock();
     prisma.customCategory.findFirst.mockResolvedValue({ id: 'mine' } as never);
     const transaction = {
+      builtInCategory: categoryFixture(),
       entry: { count: vi.fn().mockResolvedValue(0) },
       customCategory: { delete: vi.fn() },
       categorySetting: { deleteMany: vi.fn() },
@@ -42,6 +45,7 @@ describe('Account categories and privacy', () => {
       const prisma = mock();
       prisma.customCategory.findFirst.mockResolvedValue({ id: 'mine' } as never);
       const transaction = {
+      builtInCategory: categoryFixture(),
         entry: { count: vi.fn().mockResolvedValue(2), updateMany: vi.fn(), deleteMany: vi.fn() },
         customCategory: { findFirst: vi.fn().mockResolvedValue(null), delete: vi.fn() },
         categorySetting: { findUnique: vi.fn().mockResolvedValue(null), deleteMany: vi.fn() },

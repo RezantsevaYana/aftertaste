@@ -13,3 +13,12 @@ export const builtInCategories = [
 export const isReviewVisibility = (value: unknown): value is 'private' | 'friends' =>
   value === 'private' || value === 'friends';
 export const normalizeCategoryName = (name: string) => name.normalize('NFKC').trim().toLocaleLowerCase('ru');
+
+// Editable labels and defaults live in the DB; stable keys above define entry types.
+export const loadBuiltInCategories = (prisma: Pick<import('../prisma/prisma.service.js').PrismaService, 'builtInCategory'>) =>
+  prisma.builtInCategory.findMany({ orderBy: [{ sortOrder: 'asc' }, { key: 'asc' }] });
+
+export async function defaultCategoryEnabled(prisma: Pick<import('../prisma/prisma.service.js').PrismaService, 'builtInCategory'>, key: string) {
+  const category = await prisma.builtInCategory.findUnique({ where: { key }, select: { defaultEnabled: true } });
+  return category?.defaultEnabled ?? true;
+}

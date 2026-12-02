@@ -1,3 +1,4 @@
+import { categoryFixture } from '../../test/category-fixture.js';
 import { ForbiddenException, NotFoundException } from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { SocialService } from './social.service.js';
@@ -10,6 +11,7 @@ function fixture(friend = false) {
     { id: 'two', userId: 'owner', type: 'book', title: 'Другая книга', status: 'done', rating: 8, review: 'Только мне', reviewVisibility: 'private', month: '2026-11', date: '2026-11-02', customCategoryId: null },
   ];
   const db = {
+    builtInCategory: categoryFixture(),
     user: { findUnique: vi.fn().mockResolvedValue(user) },
     friendship: { findUnique: vi.fn().mockResolvedValue(friend ? { accepted: true } : null) },
     follow: { findUnique: vi.fn().mockResolvedValue({ followerId: 'viewer' }) },

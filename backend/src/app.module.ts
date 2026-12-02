@@ -1,3 +1,6 @@
+import { AdminController } from './admin/admin.controller.js';
+import { AdminService } from './admin/admin.service.js';
+import { AdminGuard } from './admin/admin.guard.js';
 import { SocialController } from './social/social.controller.js';
 import { SocialService } from './social/social.service.js';
 import { AuthController } from './auth/auth.controller.js';
@@ -16,7 +19,7 @@ import { PasswordResetService } from './auth/password-reset.service.js';
 
 @Module({
   imports: [PrismaModule],
-  controllers: [AppController, CatalogController, AuthController, AccountController, SocialController],
-  providers: [AppService, CatalogService, AuthService, AuthGuard, AccountService, MailerService, PasswordResetService, SocialService],
+  controllers: [AdminController, AppController, CatalogController, AuthController, AccountController, SocialController],
+  providers: [AdminService, AdminGuard, AppService, CatalogService, AuthService, AuthGuard, AccountService, MailerService, PasswordResetService, SocialService],
 })
 export class AppModule {}

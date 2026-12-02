@@ -1,0 +1,232 @@
+@use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
+
+.admin-app {
+  min-height: 100dvh;
+  background: $color-soft;
+  color: $color-text;
+  font-family: $font-body;
+}
+.admin-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 68px;
+  padding: 12px 28px;
+  border-bottom: 1px solid $color-border;
+  background: $color-white;
+  .admin-brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    color: $color-accent;
+    text-decoration: none;
+    font-size: 23px;
+    font-weight: 600;
+    letter-spacing: -0.5px;
+    img {
+      border-radius: 50%;
+    }
+    span {
+      margin-left: 8px;
+      padding-left: 16px;
+      border-left: 1px solid $color-border;
+      color: $color-muted;
+      font-size: 12px;
+      font-weight: 400;
+      letter-spacing: 0;
+    }
+  }
+  > div {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    > a {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      color: $color-muted;
+      text-decoration: none;
+      font-size: 12px;
+      &:hover {
+        color: $color-accent;
+      }
+    }
+  }
+  @include respond-below('tablet') {
+    padding: 12px 5%;
+    .admin-brand {
+      font-size: 20px;
+      span {
+        display: none;
+      }
+    }
+    > div {
+      gap: 8px;
+    }
+  }
+  @include respond-below('mobile') {
+    gap: 10px;
+    .admin-brand {
+      font-size: 18px;
+      img {
+        width: 25px;
+        height: 25px;
+      }
+    }
+    > div > a {
+      justify-content: center;
+      min-width: 38px;
+      min-height: 38px;
+      border: 1px solid $color-border;
+      border-radius: $radius-button;
+      span {
+        display: none;
+      }
+      :deep(.base-icon) {
+        font-size: 16px;
+      }
+    }
+  }
+}
+.admin-workspace {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  min-height: calc(100dvh - 68px);
+  .admin-sidebar {
+    min-width: 0;
+    padding: 26px 16px;
+    border-right: 1px solid $color-border;
+    background: $color-white;
+    > p {
+      margin: 0;
+      padding-inline: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+    > small {
+      display: block;
+      padding: 3px 10px 24px;
+      color: $color-muted;
+      font-size: 11px;
+      overflow-wrap: anywhere;
+    }
+    nav {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    a {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 11px 12px;
+      border-radius: 9px;
+      color: $color-muted;
+      text-decoration: none;
+      font-size: 13px;
+      transition:
+        background-color 160ms ease,
+        color 160ms ease;
+      &:hover {
+        background: $color-soft;
+        color: $color-accent;
+      }
+      &[aria-current='page'] {
+        background: $color-accent;
+        color: $color-white;
+      }
+      span {
+        margin-left: auto;
+        font-size: 11px;
+      }
+    }
+  }
+  .admin-main {
+    min-width: 0;
+    padding: 28px;
+  }
+  @include respond-below('laptop') {
+    display: block;
+    .admin-sidebar {
+      padding: 12px 5%;
+      border-right: 0;
+      border-bottom: 1px solid $color-border;
+      > p,
+      > small {
+        display: none;
+      }
+      nav {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        @include respond-below('mobile') {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+      a {
+        flex-shrink: 0;
+        padding: 9px 11px;
+        font-size: 12px;
+      }
+    }
+    .admin-main {
+      padding: 20px 5%;
+    }
+  }
+}
+.admin-access {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: stretch;
+  gap: 14px;
+  width: 90%;
+  max-width: 380px;
+  min-height: calc(100dvh - 68px);
+  margin: auto;
+  padding-block: 32px;
+  h1 {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.5px;
+  }
+  > p {
+    margin: 0;
+    color: $color-muted;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  .admin-login-form {
+    @include form-stack;
+    margin-top: 10px;
+  }
+  .admin-access-message {
+    text-align: center;
+    color: $color-muted;
+    :deep(.vinyl-loader) {
+      font-size: 42px;
+    }
+    p {
+      font-size: 13px;
+    }
+  }
+  .admin-access-icon {
+    font-size: 32px;
+    color: $color-accent;
+  }
+  @include respond-below('mobile') {
+    h1 {
+      font-size: 25px;
+    }
+  }
+}
+.admin-access-error {
+  margin: 0;
+  color: $color-danger;
+  font-size: 13px;
+  line-height: 1.5;
+}
