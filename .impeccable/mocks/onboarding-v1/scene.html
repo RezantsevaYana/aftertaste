@@ -1,0 +1,9 @@
+<!doctype html>
+<html lang="ru">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Добро пожаловать в Aftertaste</title><link rel="stylesheet" href="prototype.css?v=wine-tags-3"><script src="prototype.js?v=wine-tags-3" defer></script></head>
+<body class="scene">
+<header class="site-header"><a class="brand" href="scene.html"><img src="../../../frontend/public/brand/vinyl-mark-drawn-v2.svg" width="30" height="30" alt="">aftertaste</a><span>Личный культурный дневник</span></header>
+<main id="main"></main>
+<footer class="site-footer"><span>Можно не соглашаться с критиками</span><span>Пример знакомства после регистрации</span></footer>
+<dialog id="entry-dialog" aria-labelledby="form-title"><form id="entry-form" novalidate><header><h2 id="form-title">Первое впечатление</h2><button class="icon-button" type="button" id="close-form" aria-label="Закрыть форму">×</button></header><div class="form-body"><p id="form-description"></p><label>Категория<select id="category"><option>Фильм</option><option>Книга</option><option>Сериал</option><option>Музыкальный альбом</option><option>Спектакль</option><option>Выставка</option></select></label><label>Название<input id="entry-title" autocomplete="off" placeholder="Например, Патерсон" maxlength="140" aria-describedby="title-error"></label><span class="error" id="title-error"></span><fieldset id="score-group"><legend>Твоя оценка</legend><div class="ratings" id="ratings"></div><span class="error" id="score-error"></span></fieldset><p class="form-note">Фото, даты и подробности можно добавить позже.</p></div><footer><button type="button" class="secondary" id="cancel-form">Отмена</button><button class="primary" type="submit">Сохранить</button></footer></form></dialog>
+</body></html>

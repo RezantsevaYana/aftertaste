@@ -9,7 +9,7 @@ export class AccountService {
 
   async settings(userId: string) {
     const [user, custom, preferences, counts, builtIns] = await Promise.all([
-      this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { plansVisible: true } }),
+      this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { plansVisible: true, onboardingCompleted: true } }),
       this.prisma.customCategory.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } }),
       this.prisma.categorySetting.findMany({ where: { userId } }),
       this.prisma.entry.groupBy({ by: ['type', 'customCategoryId'], where: { userId }, _count: { _all: true } }),
@@ -21,6 +21,7 @@ export class AccountService {
     ];
     return {
       plansVisible: user.plansVisible,
+      onboardingCompleted: user.onboardingCompleted,
       categories: definitions.map(category => {
         const preference = preferences.find(item => item.categoryKey === category.key);
         const count = counts.filter(item => {
@@ -36,6 +37,28 @@ export class AccountService {
     if (builtInCategories.some(category => category.key === key)) return;
     if (key.startsWith('custom:') && await this.prisma.customCategory.findFirst({ where: { id: key.slice(7), userId } })) return;
     throw new BadRequestException('Категория не найдена');
+  }
+
+  async selectCategories(userId: string, body: unknown) {
+    const keys = body && typeof body === 'object' ? (body as Record<string, unknown>).keys : undefined;
+    const definitions = await loadBuiltInCategories(this.prisma);
+    if (!Array.isArray(keys) || !keys.length || keys.length > definitions.length ||
+        keys.some(key => typeof key !== 'string' || !definitions.some(category => category.key === key)) ||
+        new Set(keys).size !== keys.length) {
+      throw new BadRequestException('Выбери хотя бы одну из предложенных категорий');
+    }
+    // One transaction keeps a failed request from leaving a partially changed selection.
+    await this.prisma.$transaction(definitions.map(category => this.prisma.categorySetting.upsert({
+      where: { userId_categoryKey: { userId, categoryKey: category.key } },
+      create: { userId, categoryKey: category.key, enabled: keys.includes(category.key) },
+      update: { enabled: keys.includes(category.key) },
+    })));
+    return this.settings(userId);
+  }
+
+  async completeOnboarding(userId: string) {
+    await this.prisma.user.update({ where: { id: userId }, data: { onboardingCompleted: true } });
+    return this.settings(userId);
   }
 
   async updateCategory(userId: string, categoryKey: string, body: unknown) {

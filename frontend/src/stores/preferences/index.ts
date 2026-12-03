@@ -1,10 +1,10 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import { createCategory, deleteCategory, loadSettings, updateCategory, updatePrivacy, type AccountSettings, type ReviewVisibility, type DeleteCategoryOptions } from '@/api/account'
+import { completeOnboarding, selectCategories, createCategory, deleteCategory, loadSettings, updateCategory, updatePrivacy, type AccountSettings, type ReviewVisibility, type DeleteCategoryOptions } from '@/api/account'
 import type { CatalogCategory } from '@/entities/entry'
 
 export const usePreferencesStore = defineStore('preferences', () => {
-  const settings = ref<AccountSettings>({ plansVisible: false, categories: [] })
+  const settings = ref<AccountSettings>({ plansVisible: false, onboardingCompleted: true, categories: [] })
   const ready = ref(false)
   const loading = ref(false)
   const saving = ref(false)
@@ -16,7 +16,7 @@ export const usePreferencesStore = defineStore('preferences', () => {
 
   function reset() {
     generation++
-    settings.value = { plansVisible: false, categories: [] }
+    settings.value = { plansVisible: false, onboardingCompleted: true, categories: [] }
     ready.value = false
     loading.value = false
     error.value = ''
@@ -62,6 +62,8 @@ export const usePreferencesStore = defineStore('preferences', () => {
   const setReviewVisibility = (key: CatalogCategory, reviewVisibility: ReviewVisibility) => save(() => updateCategory(key, { reviewVisibility }))
   const addCategory = (name: string) => save(() => createCategory(name))
   const removeCategory = (key: CatalogCategory, options: DeleteCategoryOptions) => save(() => deleteCategory(key, options))
+  const saveCategorySelection = (keys: CatalogCategory[]) => save(() => selectCategories(keys))
+  const finishOnboarding = () => save(completeOnboarding)
   async function setPlansVisible(visible: boolean) {
     if (saving.value) return
     const previous = settings.value.plansVisible
@@ -76,5 +78,5 @@ export const usePreferencesStore = defineStore('preferences', () => {
   function isEnabled(key: CatalogCategory) { return categories.value.some(category => category.key === key && category.enabled) }
   function reviewVisibility(key: CatalogCategory): ReviewVisibility { return categories.value.find(category => category.key === key)?.reviewVisibility ?? 'private' }
 
-  return { settings, categories, enabledCategories, categoryOptions, ready, loading, saving, error, reset, load, setCategoryEnabled, setReviewVisibility, addCategory, removeCategory, setPlansVisible, isEnabled, reviewVisibility }
+  return { settings, categories, enabledCategories, categoryOptions, ready, loading, saving, error, reset, load, setCategoryEnabled, setReviewVisibility, addCategory, removeCategory, saveCategorySelection, finishOnboarding, setPlansVisible, isEnabled, reviewVisibility }
 })

@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="ru">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Онбординг — прототип Aftertaste</title><link rel="stylesheet" href="prototype.css?v=wine-tags-3"></head>
+<body class="review">
+  <div class="review-toolbar"><div><strong>Знакомство с Aftertaste</strong><span>Версия 3 · бордовые теги · данные не сохраняются</span></div><div class="review-tools"><div role="group" aria-label="Размер примерки"><button data-size="desktop" aria-pressed="true">Компьютер</button><button data-size="mobile" aria-pressed="false">Телефон</button></div><button id="restart">Начать заново</button></div></div>
+  <iframe id="preview" title="Прототип знакомства с Aftertaste" src="scene.html?v=wine-tags-3"></iframe>
+  <script>const frame=document.querySelector('iframe');document.querySelectorAll('[data-size]').forEach(button=>button.onclick=()=>{document.querySelectorAll('[data-size]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));frame.classList.toggle('phone',button.dataset.size==='mobile')});document.querySelector('#restart').onclick=()=>frame.contentWindow.location.reload();</script>
+</body></html>

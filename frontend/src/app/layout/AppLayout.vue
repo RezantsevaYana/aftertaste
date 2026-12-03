@@ -1,6 +1,6 @@
 <template>
-  <div :style="{ '--sticky-header-height': compactHeader ? '44px' : '0px' }" class="app-layout" :class="{ 'app-layout--auth': authScreen, 'app-layout--account': activePage === 'profile' && !authScreen }">
-    <AppHeader @compact="compactHeader = $event" :active-page="activePage" :active-section="activeSection" @navigate="emit('navigate', $event)" @profile="emit('profile')" @catalog="emit('catalog', $event)" @logout="emit('logout')" />
+  <div :style="{ '--sticky-header-height': compactHeader ? '44px' : '0px' }" class="app-layout" :class="{ 'app-layout--auth': authScreen, 'app-layout--onboarding': onboarding, 'app-layout--account': activePage === 'profile' && !authScreen }">
+    <AppHeader :onboarding="onboarding" @compact="compactHeader = $event" :active-page="activePage" :active-section="activeSection" @navigate="emit('navigate', $event)" @profile="emit('profile')" @catalog="emit('catalog', $event)" @logout="emit('logout')" />
     <main class="page">
       <slot />
     </main>
@@ -17,6 +17,7 @@ import type { EntryStatus } from '@/entities/entry'
 
 withDefaults(defineProps<{
   authScreen?: boolean
+  onboarding?: boolean
   activePage?: 'catalog' | 'people' | 'recommendations' | 'profile'
   activeSection?: EntryStatus
 }>(), { activeSection: 'done' })

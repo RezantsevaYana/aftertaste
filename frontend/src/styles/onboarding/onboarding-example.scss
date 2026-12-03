@@ -1,0 +1,23 @@
+@use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
+
+.onboarding-example {
+  max-width: 370px; width: 100%; justify-self: center;
+  p { margin: 0; }
+  .sample-label { color: $color-muted; font-size: 10px; margin-bottom: 8px; }
+  .example-card {
+    border: 1px solid $color-border; border-radius: 12px; overflow: hidden;
+    > :deep(.entry-image) { display: block; width: 100%; aspect-ratio: 3 / 2; }
+    .example-copy { padding: 16px;
+      .example-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; h2 { font-size: 19px; line-height: 1.4; font-weight: 600; margin: 0; } strong { color: $color-accent; font-size: 24px; font-weight: 600; white-space: nowrap; small { font-size: 11px; font-weight: 400; } } }
+      p { font-size: 11px; color: $color-muted; margin-top: 5px; }
+      .example-note { font-size: 12px; color: $color-text; margin-top: 12px; line-height: 1.6; min-height: 38px; }
+    }
+  }
+  .example-caption { text-align: center; color: $color-muted; font-size: 11px; margin-top: 14px; }
+  @include respond-below('tablet') {
+    max-width: 420px;
+    .example-card { display: grid; grid-template-columns: 90px 1fr; > :deep(.entry-image) { height: 100%; aspect-ratio: auto; } .example-copy { padding: 10px 12px; .example-heading { h2 { font-size: 16px; } strong { font-size: 21px; } } .example-note { margin-top: 7px; font-size: 11px; } } }
+    .example-caption { margin-top: 8px; font-size: 10px; }
+  }
+}

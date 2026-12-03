@@ -1,6 +1,7 @@
 <template>
   <AppLayout
-    :auth-screen="!auth.user || !!resetToken"
+    :auth-screen="!auth.user || !!resetToken || onboardingVisible"
+    :onboarding="onboardingVisible"
     :active-page="page"
     :active-section="activeSection"
     @navigate="openSocialPage"
@@ -44,6 +45,13 @@
       >
       <template v-else><VinylLoader /> Загружаем настройки…</template>
     </div>
+    <OnboardingPage
+      v-else-if="auth.user && onboardingVisible"
+      :finishing="finishingOnboarding"
+      :error="onboardingError"
+      :replay="replayingOnboarding"
+      @finish="finishOnboarding"
+    />
     <div v-else-if="auth.user" class="page-stage">
       <Transition name="page-motion" :css="!nativePageTransitions"
         ><div
@@ -83,6 +91,7 @@
           :initial-tab="profileTab"
           @back="openCatalog"
           @logout="logout"
+          @onboarding="startOnboarding"
       /></Transition>
     </div>
     <AuthPage v-else />
@@ -93,7 +102,8 @@
       preferences.ready &&
       linkedEntryOpen &&
       linkedEntryId &&
-      !resetToken
+      !resetToken &&
+      !onboardingVisible
     "
     :key="linkedEntryId"
     :entry-id="linkedEntryId"
@@ -126,6 +136,7 @@ import { dismissModal } from '@/shared/lib/modal'
 import { CatalogPage } from '@/pages/catalog'
 import ProfilePage from '@/pages/profile/ProfilePage.vue'
 import AuthPage from '@/pages/auth/AuthPage.vue'
+import OnboardingPage from '@/pages/onboarding/OnboardingPage.vue'
 import { useAuthStore } from '@/stores/auth'
 import VinylLoader from '@/shared/ui/feedback/VinylLoader.vue'
 import BaseButton from '@/shared/ui/buttons/BaseButton.vue'
@@ -152,6 +163,36 @@ async function openOwnedLink(id: string) {
 
 const auth = useAuthStore()
 const preferences = usePreferencesStore()
+const onboardingVisible = ref(false)
+const replayingOnboarding = ref(false)
+const finishingOnboarding = ref(false)
+const onboardingError = ref('')
+watch(() => preferences.ready, ready => {
+  if (ready && auth.user) onboardingVisible.value = preferences.settings.onboardingCompleted === false
+})
+async function startOnboarding() {
+  if (!(await canLeaveCurrentPage())) return
+  replayingOnboarding.value = true
+  onboardingError.value = ''
+  await transitionView(() => { onboardingVisible.value = true })
+}
+async function finishOnboarding(status?: EntryStatus) {
+  if (finishingOnboarding.value) return
+  finishingOnboarding.value = true
+  onboardingError.value = ''
+  try {
+    await preferences.finishOnboarding()
+    await transitionView(() => {
+      onboardingVisible.value = false
+      replayingOnboarding.value = false
+      page.value = 'catalog'
+      if (status) { activeSection.value = status; closeEntryLink() }
+    }, '.page-stage')
+
+  } catch {
+    onboardingError.value = 'Не удалось открыть коллекцию. Попробуй ещё раз — твои настройки сохранены.'
+  } finally { finishingOnboarding.value = false }
+}
 const profileTab = ref<'profile' | 'security' | 'categories' | 'privacy'>(
   'profile',
 )
@@ -229,6 +270,9 @@ watch(
     linkedEntryOpen.value = true
     showProfile.value = false
     activeSection.value = 'done'
+    onboardingVisible.value = false
+    replayingOnboarding.value = false
+    onboardingError.value = ''
     preferences.reset()
     social.reset()
     if (id) {
@@ -253,6 +297,7 @@ async function openProfile(tab: typeof profileTab.value = 'profile') {
   await changePage('profile')
 }
 async function openCatalog(section?: EntryStatus) {
+  if (onboardingVisible.value) { await finishOnboarding(); return }
   if (!(await canLeaveCurrentPage())) return
   if (resetToken.value) {
     resetToken.value = ''

@@ -14,8 +14,13 @@ export interface AccountCategory {
 }
 export interface AccountSettings {
   plansVisible: boolean
+  onboardingCompleted: boolean
   categories: AccountCategory[]
 }
+export const selectCategories = (keys: CatalogCategory[]) =>
+  apiRequest<AccountSettings>('/account/categories', { method: 'PATCH', body: JSON.stringify({ keys }) })
+export const completeOnboarding = () =>
+  apiRequest<AccountSettings>('/account/onboarding/complete', { method: 'POST' })
 export const loadSettings = () => apiRequest<AccountSettings>('/account/settings')
 export const updateCategory = (key: CatalogCategory, changes: { enabled?: boolean; reviewVisibility?: ReviewVisibility }) =>
   apiRequest<AccountSettings>(`/account/categories/${encodeURIComponent(key)}`, { method: 'PATCH', body: JSON.stringify(changes) })

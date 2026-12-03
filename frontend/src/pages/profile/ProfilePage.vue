@@ -23,7 +23,10 @@
         <button v-for="item in tabs" :key="item.id" type="button" :aria-current="tab === item.id ? 'page' : undefined" @click="selectTab(item.id)">{{ item.mobileLabel }}</button>
       </nav>
       <div class="profile-panel">
-        <ProfileForm v-if="tab === 'profile'" ref="profileForm" />
+        <template v-if="tab === 'profile'">
+          <ProfileForm ref="profileForm" />
+          <div class="profile-onboarding"><BaseButton variant="text" @click="emit('onboarding')"><BaseIcon icon="lucide:circle-help" />Знакомство с Aftertaste</BaseButton></div>
+        </template>
         <PasswordChangeForm v-else-if="tab === 'security'" ref="passwordForm" />
         <CategoriesSettings v-else-if="tab === 'categories'" ref="categoriesForm" />
         <PrivacySettings v-else ref="privacyForm" />
@@ -38,6 +41,7 @@ import { nextTick, ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import UserAvatar from '@/shared/ui/avatar/UserAvatar.vue'
 import BaseIcon from '@/shared/ui/icons/BaseIcon.vue'
+import BaseButton from '@/shared/ui/buttons/BaseButton.vue'
 import CollectionReturnButton from '@/shared/ui/navigation/CollectionReturnButton.vue'
 import ProfileForm from '@/pages/profile/components/ProfileForm.vue'
 import PasswordChangeForm from '@/pages/profile/components/PasswordChangeForm.vue'
@@ -48,6 +52,7 @@ import { transitionView } from '@/shared/lib/view-transition'
 const emit = defineEmits<{
   back: []
   logout: []
+  onboarding: []
 }>()
 const props = withDefaults(defineProps<{
   initialTab?: 'profile' | 'security' | 'categories' | 'privacy'

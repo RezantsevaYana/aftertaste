@@ -1,12 +1,12 @@
 <template>
-  <div class="site-header-shell" :class="{ 'site-header-shell--sticky': auth.user }">
+  <div class="site-header-shell" :class="{ 'site-header-shell--sticky': auth.user && !onboarding }">
   <header class="site-header" :class="{ 'site-header--compact': compact }">
     <div class="header-content">
       <a class="brand" href="./" aria-label="Aftertaste — моя коллекция" @click.prevent="emit('catalog', 'done')">
         <img class="brand-record" src="/brand/vinyl-mark-drawn-v2.svg" alt="" width="34" height="34" />
         <span class="brand-name">aftertaste</span>
       </a>
-      <template v-if="auth.user">
+      <template v-if="auth.user && !onboarding">
         <nav v-sliding-tabs class="header-navigation" aria-label="Основные разделы">
           <button type="button" :aria-current="activePage === 'catalog' ? 'page' : undefined" @click="emit('catalog')">Моя коллекция</button>
           <button type="button" :aria-current="activePage === 'people' ? 'page' : undefined" @click="emit('navigate', 'people')">Люди</button>
@@ -54,6 +54,7 @@ import UserAvatar from '@/shared/ui/avatar/UserAvatar.vue'
 import { useAuthStore } from '@/stores/auth'
 
 defineProps<{
+  onboarding?: boolean
   activePage?: 'catalog' | 'people' | 'recommendations' | 'profile'
   activeSection?: EntryStatus
 }>()

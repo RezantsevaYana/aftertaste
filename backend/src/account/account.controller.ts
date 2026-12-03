@@ -10,6 +10,14 @@ export class AccountController {
   @Get('settings')
   settings(@Req() request: AuthRequest) { return this.account.settings(request.user.id); }
 
+  @Patch('categories')
+  selectCategories(@Req() request: AuthRequest, @Body() body: unknown) {
+    return this.account.selectCategories(request.user.id, body);
+  }
+
+  @Post('onboarding/complete')
+  completeOnboarding(@Req() request: AuthRequest) { return this.account.completeOnboarding(request.user.id); }
+
   @Patch('categories/:key')
   updateCategory(@Req() request: AuthRequest, @Param('key') key: string, @Body() body: unknown) {
     return this.account.updateCategory(request.user.id, key, body);

@@ -44,6 +44,11 @@
       padding-block: 16px max(16px, env(safe-area-inset-bottom, 0px));
     }
   }
+  &--onboarding {
+    .page {
+      @include respond-below('tablet') { align-items: start; padding-block: 18px; }
+    }
+  }
 }
 
 .page {
