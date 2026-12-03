@@ -70,6 +70,7 @@ const { data, page, loading, error, refresh } = useAdminList(
   computed(() => ({})),
 )
 const actionLabels: Record<string, string> = {
+  'user.delete': 'Удаление по обращению владельца',
   'user.block': 'Блокировка',
   'user.unblock': 'Восстановление доступа',
   'category.update': 'Настройка категории',

@@ -1,24 +1,67 @@
 <template>
-  <ErrorPage v-if="failure || previewServerError" :key="recoveryAttempt" :status="500" @retry="retry" />
+  <ErrorPage
+    v-if="failure || previewServerError"
+    :key="recoveryAttempt"
+    :status="500"
+    @retry="retry"
+  />
   <AdminPage v-else-if="adminPath" />
+  <LegalPage v-else-if="legalKey" :key="legalKey" :document-key="legalKey" />
   <ErrorPage v-else-if="unknownPath" :status="404" />
   <App v-else :key="recoveryAttempt" />
+  <CookieBanner />
 </template>
 
 <script setup lang="ts">
-import { computed, defineAsyncComponent, onErrorCaptured, onMounted, onUnmounted, ref } from 'vue'
+import {
+  computed,
+  defineAsyncComponent,
+  onErrorCaptured,
+  onMounted,
+  onUnmounted,
+  ref,
+} from 'vue'
 import App from '@/app/App.vue'
+import { CookieBanner } from '@/features/legal-consent'
 import { ErrorPage } from '@/pages/error'
 
-const AdminPage = defineAsyncComponent(() => import('@/pages/admin').then(module => module.AdminPage))
+import type { LegalKey } from '@/api/legal'
+const LegalPage = defineAsyncComponent(
+  () => import('@/pages/legal/LegalPage.vue'),
+)
+const legalKey = computed(() => {
+  const key = path.value.replace(/\/$/, '').split('/')
+  return key.length === 3 &&
+    key[1] === 'legal' &&
+    ['privacy', 'consent', 'terms', 'cookies'].includes(key[2] ?? '')
+    ? (key[2] as LegalKey)
+    : undefined
+})
+const AdminPage = defineAsyncComponent(() =>
+  import('@/pages/admin').then((module) => module.AdminPage),
+)
 const path = ref(window.location.pathname)
 const failure = ref(false)
 const recoveryAttempt = ref(0)
-const basePath = new URL(import.meta.env.BASE_URL, window.location.origin).pathname
-const adminPath = computed(() => ['/admin', '/admin/', '/admin/users', '/admin/entries', '/admin/categories', '/admin/audit'].includes(path.value.replace(/\/$/, '')))
+const basePath = new URL(import.meta.env.BASE_URL, window.location.origin)
+  .pathname
+const adminPath = computed(() =>
+  [
+    '/admin',
+    '/admin/',
+    '/admin/users',
+    '/admin/entries',
+    '/admin/categories',
+    '/admin/audit',
+  ].includes(path.value.replace(/\/$/, '')),
+)
 const previewServerError = computed(() => path.value === `${basePath}500`)
-const unknownPath = computed(() => path.value !== basePath && path.value !== `${basePath}index.html`)
-function syncPath() { path.value = window.location.pathname }
+const unknownPath = computed(
+  () => path.value !== basePath && path.value !== `${basePath}index.html`,
+)
+function syncPath() {
+  path.value = window.location.pathname
+}
 function retry() {
   if (previewServerError.value) {
     window.location.assign(import.meta.env.BASE_URL)

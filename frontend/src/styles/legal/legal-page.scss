@@ -1,0 +1,113 @@
+@use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
+.legal-page {
+  min-height: 100dvh;
+  color: $color-text;
+  background: $color-white;
+  .legal-header {
+    @include container;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding-block: 20px;
+    border-bottom: 1px solid $color-border;
+    a {
+      color: $color-accent;
+      font-size: 12px;
+      text-underline-offset: 3px;
+    }
+    .legal-brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 22px;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    @include respond-below('mobile') {
+      gap: 12px;
+      .legal-brand {
+        font-size: 18px;
+      }
+      a {
+        font-size: 11px;
+      }
+    }
+  }
+  .legal-document {
+    width: 90%;
+    max-width: 74ch;
+    margin: 38px auto 48px;
+    h1 {
+      margin: 0;
+      font-size: 34px;
+      line-height: 1.25;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+    }
+    h2 {
+      margin: 0 0 10px;
+      font-size: 20px;
+      font-weight: 600;
+      line-height: 1.4;
+    }
+    p {
+      font-size: 14px;
+      line-height: 1.8;
+      margin: 0 0 14px;
+      overflow-wrap: anywhere;
+    }
+    section {
+      margin-top: 30px;
+    }
+    .legal-version {
+      margin-top: 12px;
+      color: $color-muted;
+      font-size: 12px;
+    }
+    .legal-draft {
+      margin-top: 22px;
+      padding: 14px;
+      border-radius: 9px;
+      background: $color-soft;
+      color: $color-muted;
+      font-size: 12px;
+    }
+    .legal-contact {
+      margin-top: 30px;
+      a {
+        color: $color-accent;
+      }
+    }
+    @include respond-below('mobile') {
+      margin-top: 26px;
+      h1 {
+        font-size: 27px;
+      }
+      h2 {
+        font-size: 18px;
+      }
+      p {
+        font-size: 13px;
+      }
+    }
+  }
+  .legal-navigation {
+    @include container;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px 22px;
+    border-top: 1px solid $color-border;
+    padding-block: 22px;
+    a {
+      font-size: 12px;
+      color: $color-muted;
+      text-underline-offset: 3px;
+      &[aria-current='page'] {
+        color: $color-accent;
+        font-weight: 600;
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 import { apiRequest } from '@/api/http'
 import type { Person, SocialPerson } from '@/entities/person'
-import type { ContentType, Entry } from '@/entities/entry'
+import type { ContentType, Entry, EntryDraft } from '@/entities/entry'
 
 export interface PeopleResult {
   users: SocialPerson[]
@@ -64,4 +64,14 @@ export const loadRecommendations = () => apiRequest<{ incoming: Recommendation[]
 export const sendRecommendation = (entryId: string, recipientId: string, note: string) => apiRequest<{ id: string }>('/social/recommendations', { method: 'POST', body: JSON.stringify({ entryId, recipientId, note }) })
 export const acceptRecommendation = (id: string) => apiRequest<PlanResult>(`/social/recommendations/${path(id)}/accept`, { method: 'POST' })
 export const dismissRecommendation = (id: string) => apiRequest<void>(`/social/recommendations/${path(id)}`, { method: 'DELETE' })
-export const saveCompanions = (entryId: string, companions: Companion[]) => apiRequest<{ companions: Companion[] }>(`/social/entries/${path(entryId)}/companions`, { method: 'PUT', body: JSON.stringify({ companions }) })
+export const saveCompanions = (entryId: string, companions: Companion[]) => apiRequest<{ companions: Companion[]; invitationsSent: number }>(`/social/entries/${path(entryId)}/companions`, { method: 'PUT', body: JSON.stringify({ companions }) })
+
+export interface CompanionInvitation {
+  id: string
+  person: Person
+  createdAt: string
+  work: Work & { venue: string | null; theatreGenre: EntryDraft['theatreGenre'] | null; month: string | null; date: string | null; dateStart: string | null }
+}
+export const loadCompanionInvitations = () => apiRequest<CompanionInvitation[]>('/social/companion-invitations')
+export const acceptCompanionInvitation = (id: string, draft: EntryDraft, useSourceCategory: boolean) => apiRequest<{ id: string; created: boolean }>(`/social/companion-invitations/${path(id)}/accept`, { method: 'POST', body: JSON.stringify({ ...draft, useSourceCategory }) })
+export const dismissCompanionInvitation = (id: string) => apiRequest<void>(`/social/companion-invitations/${path(id)}`, { method: 'DELETE' })

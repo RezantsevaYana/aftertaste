@@ -16,11 +16,11 @@
     color: $color-text;
     font-size: 13px;
     input {
+      @include checkbox-control;
       width: 18px;
       height: 18px;
       margin: 1px 0 0;
       flex-shrink: 0;
-      accent-color: $color-accent;
     }
     small {
       display: block;

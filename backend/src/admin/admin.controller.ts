@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
   Patch,
@@ -31,6 +32,13 @@ export class AdminController {
     @Body() body: unknown,
   ) {
     return this.admin.setBlocked(request.user.id, id, body);
+  }
+  @Delete('users/:id') deleteUser(
+    @Req() request: AuthRequest,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    return this.admin.deleteUser(request.user.id, id, body);
   }
   @Get('entries') entries(@Query() query: Record<string, unknown>) {
     return this.admin.entries(query);

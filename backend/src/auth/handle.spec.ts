@@ -1,10 +1,11 @@
+import { signupConsents } from '../../test/legal-fixture.js';
 import { categoryFixture } from '../../test/category-fixture.js';
 import { Prisma } from '@prisma/client';
 import { AuthService } from './auth.service.js';
 import { validateHandle } from './handle.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 
-const registration = { email: 'anna@example.test', password: 'testpassword123', firstName: 'Анна', lastName: 'Иванова', handle: ' Anna.Ivanova ' };
+const registration = { consents: signupConsents(), email: 'anna@example.test', password: 'testpassword123', firstName: 'Анна', lastName: 'Иванова', handle: ' Anna.Ivanova ' };
 
 describe('User-selected handles', () => {
   it('normalizes the handle and stores the selected value during registration', async () => {

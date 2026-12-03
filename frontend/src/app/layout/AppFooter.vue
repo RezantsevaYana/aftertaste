@@ -1,6 +1,12 @@
 <template>
   <footer class="site-footer">
     <span>Можно не соглашаться с критиками</span>
+    <nav aria-label="Документы">
+      <a href="/legal/privacy" target="_blank" rel="noopener"
+        >Конфиденциальность</a
+      ><a href="/legal/terms" target="_blank" rel="noopener">Условия</a
+      ><a href="/legal/cookies" target="_blank" rel="noopener">Cookie</a>
+    </nav>
   </footer>
 </template>
 

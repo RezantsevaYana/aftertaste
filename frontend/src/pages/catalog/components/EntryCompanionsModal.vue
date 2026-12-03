@@ -1,15 +1,15 @@
 <template>
   <BaseModal ref="modal" title="С кем" :before-close="beforeClose" @close="emit('close')">
-    <p class="social-modal-note">Видно только тебе. Отметка не отправляет уведомлений и не меняет чужую коллекцию.</p>
+    <p class="social-modal-note">{{ entry.status === 'plan' ? 'Пока это план, отметки видны только тебе.' : 'Отмеченным друзьям придёт приглашение добавить совместное впечатление. Передадим название, автора, жанр, место и даты — без твоей оценки, отзыва и фото.' }}</p>
     <div class="companion-chips"><span v-for="(person, index) in draft" :key="person.userId ?? person.name" class="companion-chip">{{ person.name }}<IconButton icon="lucide:x" :label="`Убрать ${person.name}`" :disabled="saving" @click="draft.splice(index, 1)" /></span><span v-if="!draft.length" class="social-modal-note">Никто не выбран</span></div>
     <form id="companions-form" class="social-modal-form" novalidate @submit.prevent="submit">
       <BaseInput id="companion-name" v-model="name" label="Имя человека без аккаунта" maxlength="80" :disabled="saving" :error="nameError" @keydown.enter.prevent="addName()" />
       <BaseButton variant="secondary" size="compact" :disabled="saving" @click="addName()">Добавить имя</BaseButton>
-      <BaseInput id="companion-search" v-model="query" label="Найти пользователя" type="search" maxlength="100" :disabled="saving" />
+      <BaseInput id="companion-search" v-model="query" label="Найти друга" type="search" maxlength="100" :disabled="saving" />
       <p v-if="loading" role="status">Ищем людей…</p>
       <label v-for="person in people" :key="person.id" class="companion-choice"><UserAvatar :avatar="person.avatar" :first-name="person.firstName" :last-name="person.lastName" /><span>{{ personName(person) }}<small>@{{ person.handle }}</small></span><input type="checkbox" :checked="selectedIds.has(person.id)" :disabled="saving" @change="toggle(person, $event)" /></label>
       <BaseButton v-if="cursor" variant="secondary" size="compact" :disabled="loading || saving" @click="load(true)">Показать ещё</BaseButton>
-      <p v-if="!loading && !people.length" class="social-modal-note">Пользователей не нашли. Можно вписать имя.</p>
+      <p v-if="!loading && !people.length" class="social-modal-note">Друзей не нашли. Можно вписать имя.</p>
       <p v-if="error" class="social-error" role="alert">{{ error }}</p>
     </form>
     <template #actions><div class="modal__actions"><BaseButton variant="secondary" :disabled="saving" @click="modal?.requestClose()">Отмена</BaseButton><BaseButton type="submit" form="companions-form" :loading="saving">Сохранить</BaseButton></div></template>
@@ -61,7 +61,7 @@ function toggle(person: SocialPerson, event: Event) {
 }
 async function load(more = false) {
   const current = ++version; loading.value = true
-  try { const result = await findPeople('search', String(query.value), more ? cursor.value ?? undefined : undefined); if (current === version) { people.value = more ? [...people.value, ...result.users] : result.users; cursor.value = result.nextCursor } }
+  try { const result = await findPeople('friends', String(query.value), more ? cursor.value ?? undefined : undefined); if (current === version) { people.value = more ? [...people.value, ...result.users] : result.users; cursor.value = result.nextCursor } }
   catch (cause) { if (current === version) error.value = cause instanceof Error ? cause.message : 'Не удалось найти людей' }
   finally { if (current === version) loading.value = false }
 }

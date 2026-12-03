@@ -5,6 +5,8 @@
 .entry-form {
   @include form-stack;
 
+  .entry-form__save-error { margin: 0; color: $color-danger; font-size: 13px; line-height: 1.5; }
+
   .entry-form__fields {
     @include form-stack;
     min-width: 0;

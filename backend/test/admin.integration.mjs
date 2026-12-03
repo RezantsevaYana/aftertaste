@@ -12,6 +12,7 @@ const tokens = ids.map(() => randomBytes(32).toString('hex'));
 let original,
   changedCategory = false;
 async function request(path, owner = 0, method = 'GET', body) {
+  if (path === '/auth/register') { const metadata = await (await fetch(`${base}/api/legal`)).json(); body.consents = Object.fromEntries(metadata.documents.filter(document => ['terms','consent'].includes(document.key)).map(document => [document.key, { accepted: true, version: document.version, hash: document.hash }])); }
   const response = await fetch(`${base}/api${path}`, {
     method,
     headers: {

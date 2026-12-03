@@ -1,3 +1,4 @@
+import { entryCreateData } from './entry-data.js';
 import {
   BadRequestException,
   ConflictException,
@@ -118,7 +119,7 @@ export class CatalogService {
   async create(entry: Entry, userId: string): Promise<Entry> {
     await this.assertCategory(entry, userId);
     try {
-      const row = await this.prisma.entry.create({ data: { ...this.toCreateData(entry), userId }, include: { customCategory: true, sourceUser: { select: publicUserSelect } } });
+      const row = await this.prisma.entry.create({ data: { ...entryCreateData(entry), userId }, include: { customCategory: true, sourceUser: { select: publicUserSelect } } });
       return this.toEntry(row);
     } catch (error) {
       if (this.isPrismaError(error, 'P2002')) {
@@ -164,36 +165,10 @@ export class CatalogService {
     const uniqueEntries = [...new Map(entries.map((entry) => [entry.id, entry])).values()];
     if (uniqueEntries.length > 0) {
       await this.prisma.entry.createMany({
-        data: uniqueEntries.map((entry) => ({ ...this.toCreateData(entry), userId })),
+        data: uniqueEntries.map((entry) => ({ ...entryCreateData(entry), userId })),
       });
     }
     return this.findAll(userId);
-  }
-
-  private toCreateData(entry: Entry): Prisma.EntryUncheckedCreateInput {
-    return {
-      id: entry.id,
-      type: entry.type,
-      title: entry.title,
-      status: entry.status ?? 'done',
-      plannedDate: entry.plannedDate ?? null,
-      rating: entry.rating,
-      review: entry.review,
-      month: entry.month,
-      date: entry.date ?? null,
-      dateStart: entry.dateStart ?? null,
-      photo: entry.photo ?? null,
-      photos: entry.photos ?? [],
-      primaryPhotoIndex: entry.primaryPhotoIndex ?? null,
-      theatreGenre: entry.theatreGenre ?? null,
-      venue: entry.venue ?? null,
-      artist: entry.artist ?? null,
-      author: entry.author ?? null,
-      director: entry.director ?? null,
-      genre: entry.genre ?? null,
-      customCategoryId: entry.type === 'custom' ? entry.customCategoryId ?? null : null,
-      reviewVisibility: entry.reviewVisibility === 'friends' || entry.reviewVisibility === 'private' ? entry.reviewVisibility : null,
-    };
   }
 
   private toUpdateData(entry: Entry): Prisma.EntryUncheckedUpdateInput {

@@ -4,14 +4,17 @@
 .auth-page {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 90px;
-  max-width: 1040px;
+  gap: 64px;
+  max-width: 1000px;
   width: 100%;
   min-height: 0;
   margin: 0 auto;
-  padding-block: 20px;
+  padding-block: 0;
+  view-transition-name: page-content;
 
-  @include respond-below('laptop') { gap: 45px; }
+  @include respond-below('laptop') {
+    gap: 36px;
+  }
   @include respond-below('tablet') {
     display: block;
     max-width: 420px;
@@ -23,11 +26,15 @@
   .auth-story {
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    justify-content: flex-start;
+    gap: 24px;
+    align-self: center;
     color: $color-accent;
     padding-block: 12px;
 
-    @include respond-below('tablet') { display: none; }
+    @include respond-below('tablet') {
+      display: none;
+    }
 
     h2 {
       max-width: 9ch;
@@ -37,10 +44,18 @@
       letter-spacing: -1px;
       margin: 0 0 16px;
 
-      @include respond-below('laptop') { font-size: clamp(36px, 6dvh, 48px); }
+      @include respond-below('laptop') {
+        font-size: clamp(36px, 6dvh, 48px);
+      }
     }
 
-    p { max-width: 28ch; font-size: 13px; line-height: 1.6; color: $color-muted; margin: 0; }
+    p {
+      max-width: 28ch;
+      font-size: 13px;
+      line-height: 1.6;
+      color: $color-muted;
+      margin: 0;
+    }
   }
 
   .auth-story-covers {
@@ -48,7 +63,7 @@
     align-items: flex-end;
     gap: 12px;
     max-width: 350px;
-    margin-top: 16px;
+    margin-top: 0;
 
     img {
       width: 46%;
@@ -56,7 +71,10 @@
       object-fit: cover;
       border-radius: 7px;
 
-      &:nth-child(2) { height: clamp(72px, 14dvh, 128px); margin-bottom: 16px; }
+      &:nth-child(2) {
+        height: clamp(72px, 14dvh, 128px);
+        margin-bottom: 16px;
+      }
     }
   }
 
@@ -68,7 +86,9 @@
     font-size: 11px;
     color: $color-muted;
 
-    img { border-radius: 50%; }
+    img {
+      border-radius: 50%;
+    }
   }
 
   .auth-content {
@@ -78,14 +98,18 @@
     justify-self: center;
     padding-block: 0;
 
-    @include respond-below('tablet') { max-width: none; padding: 0; }
+    @include respond-below('tablet') {
+      max-width: none;
+      padding: 0;
+    }
   }
 
   .auth-intro {
     margin-bottom: $space-form-section;
 
-
-    h1 { @include form-title; }
+    h1 {
+      @include form-title;
+    }
 
     p {
       color: $color-muted;
@@ -93,12 +117,16 @@
       line-height: 1.7;
       margin: 0;
 
-      @include respond-below('tablet') { display: none; }
+      @include respond-below('tablet') {
+        display: none;
+      }
     }
   }
 
   &--profile .auth-intro p {
-    @include respond-below('tablet') { display: block; }
+    @include respond-below('tablet') {
+      display: block;
+    }
   }
 
   .auth-steps {
@@ -111,9 +139,17 @@
     font-size: 11px;
     color: $color-muted;
 
-    @include respond-below('tablet') { margin-top: 12px; }
+    @include respond-below('tablet') {
+      margin-top: 12px;
+    }
 
-    li[aria-current='step'] { color: $color-accent; font-weight: 600; }
+    li {
+      transition: color 180ms ease;
+      &[aria-current='step'] {
+        color: $color-accent;
+        font-weight: 600;
+      }
+    }
   }
 
   .auth-forgot {
@@ -132,9 +168,20 @@
     text-underline-offset: 4px;
   }
 
-  .auth-form { @include form-stack; }
-  .auth-name-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: $space-form-gap; }
-  .auth-error { color: $color-danger; font-size: 13px; line-height: 1.5; margin: 0 0 8px; }
+  .auth-form {
+    @include form-stack;
+  }
+  .auth-name-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: $space-form-gap;
+  }
+  .auth-error {
+    color: $color-danger;
+    font-size: 13px;
+    line-height: 1.5;
+    margin: 0 0 8px;
+  }
 
   .auth-switch {
     display: flex;

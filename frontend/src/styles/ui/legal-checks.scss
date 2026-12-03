@@ -1,0 +1,52 @@
+@use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
+.legal-checks {
+  min-width: 0;
+  .legal-check {
+    position: relative;
+    padding-bottom: 16px;
+    label {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+      cursor: pointer;
+    }
+    input {
+      @include checkbox-control;
+      flex-shrink: 0;
+      width: 18px;
+      height: 18px;
+      margin: 1px 0 0;
+      &:focus-visible {
+        outline: 2px solid $color-focus;
+        outline-offset: 3px;
+      }
+    }
+    &--invalid input {
+      outline: 1px solid $color-danger;
+      outline-offset: 2px;
+      background: $color-input-error-background;
+    }
+    .legal-check-error {
+      position: absolute;
+      left: 28px;
+      bottom: 1px;
+      line-height: 1.2;
+      font-size: 11px;
+      color: $color-danger;
+    }
+  }
+  a {
+    color: $color-accent;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  > p {
+    margin: 0;
+    color: $color-muted;
+    font-size: 11px;
+    line-height: 1.6;
+  }
+}

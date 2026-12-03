@@ -52,7 +52,7 @@ const emit = defineEmits<{
   complete: [entry: Entry]
 }>()
 
-const sourceLabel = computed(() => props.entry.source ? `${props.entry.source.kind === 'recommendation' ? 'Совет' : 'Из коллекции'}: ${props.entry.source.name}` : '')
+const sourceLabel = computed(() => props.entry.source ? `${props.entry.source.kind === 'companion' ? 'Вместе с' : props.entry.source.kind === 'recommendation' ? 'Совет' : 'Из коллекции'}: ${props.entry.source.name}` : '')
 const isPlan = computed(() => isPlannedEntry(props.entry))
 const completionActionLabel = computed(() => `Завершить и оценить «${props.entry.title}»`)
 const plannedDateLabel = computed(() => props.entry.plannedDate && isPlan.value ? formatDate(props.entry.plannedDate) : '')

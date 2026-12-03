@@ -67,7 +67,7 @@
         <BaseButton size="dense" variant="secondary" @click="companionsOpen = true">{{ companionNames ? 'Изменить' : 'Добавить' }}</BaseButton>
       </div>
       <p>{{ companionNames || 'Пока никого не отметила' }}</p>
-      <small>Личная пометка, видна только тебе</small>
+      <small>{{ entry.status === 'plan' ? 'Личная пометка, видна только тебе' : 'Отмеченным друзьям придёт приглашение добавить впечатление' }}</small>
     </section>
     <div v-if="!isPlan" class="detail-share">
       <BaseButton size="dense" variant="secondary" @click="recommendOpen = true">Порекомендовать</BaseButton>

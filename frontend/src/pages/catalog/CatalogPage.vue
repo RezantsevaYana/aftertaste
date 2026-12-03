@@ -147,7 +147,7 @@ import { BaseButton, BaseIcon, BaseInput, BaseModal, NotificationModal, Confirma
 import CatalogSections from '@/pages/catalog/components/CatalogSections.vue'
 import CatalogFilters from '@/pages/catalog/components/CatalogFilters.vue'
 import EntryList from '@/pages/catalog/components/EntryList.vue'
-import EntryFormModal from '@/pages/catalog/components/EntryFormModal.vue'
+import { EntryFormModal } from '@/features/entry-form'
 import PlanPickerBanner from '@/pages/catalog/components/PlanPickerBanner.vue'
 import PlanPickerModal from '@/pages/catalog/components/PlanPickerModal.vue'
 import EntryDetailsModal from '@/pages/catalog/components/EntryDetailsModal.vue'

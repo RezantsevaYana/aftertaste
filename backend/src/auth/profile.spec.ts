@@ -1,3 +1,4 @@
+import { signupConsents } from '../../test/legal-fixture.js';
 import { categoryFixture } from '../../test/category-fixture.js';
 import { validateProfile, validateAvatar } from './profile.js';
 import { AuthService } from './auth.service.js';
@@ -37,8 +38,8 @@ describe('Account profile', () => {
   it('accepts an eight-character password and rejects a shorter one during registration', async () => {
     const create = vi.fn().mockResolvedValue({ id: 'user' });
     const auth = new AuthService({ user: { create }, builtInCategory: categoryFixture() } as unknown as PrismaService);
-    await expect(auth.register({ ...profile, handle: 'anna', email: 'valid@example.com', password: '1234567' })).rejects.toThrow();
-    await auth.register({ ...profile, handle: 'anna', email: 'valid@example.com', password: 'aB123456' });
+    await expect(auth.register({ consents: signupConsents(), ...profile, handle: 'anna', email: 'valid@example.com', password: '1234567' })).rejects.toThrow();
+    await auth.register({ consents: signupConsents(), ...profile, handle: 'anna', email: 'valid@example.com', password: 'aB123456' });
     expect(create).toHaveBeenCalledOnce();
   });
 });

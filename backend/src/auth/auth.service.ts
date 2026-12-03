@@ -1,3 +1,4 @@
+import { validateLegalAcceptance } from '../legal/documents.js';
 import { BadRequestException, ConflictException, Injectable, OnModuleInit, UnauthorizedException } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 import { Prisma } from '@prisma/client';
@@ -44,10 +45,11 @@ export class AuthService implements OnModuleInit {
     const { email, password } = this.credentials(body);
     const profile = validateProfile(body);
     const handle = validateHandle((body as Record<string, unknown>).handle);
+    const acceptances = validateLegalAcceptance(body);
     const passwordHash = await hashPassword(password);
     const defaults = await loadBuiltInCategories(this.prisma);
     try {
-      return await this.prisma.user.create({ data: { email, passwordHash, handle, ...profile, categorySettings: { create: defaults.map(category => ({ categoryKey: category.key, enabled: category.defaultEnabled })) } }, select: userSelect });
+      return await this.prisma.user.create({ data: { email, passwordHash, handle, ...profile, legalAcceptances: { create: acceptances.map(acceptance => ({ ...acceptance, source: 'registration' })) }, categorySettings: { create: defaults.map(category => ({ categoryKey: category.key, enabled: category.defaultEnabled })) } }, select: userSelect });
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
         const field = String(error.meta?.target).includes('handle') ? 'handle' : 'email';

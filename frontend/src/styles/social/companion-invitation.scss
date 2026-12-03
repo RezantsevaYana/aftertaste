@@ -1,0 +1,74 @@
+@use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
+.companion-invitation {
+  padding: 22px 0;
+  border-bottom: 1px solid $color-border;
+  &:first-child {
+    padding-top: 0;
+  }
+  .invitation-person {
+    display: inline-flex;
+    gap: 10px;
+    align-items: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: $color-text;
+    text-align: left;
+    font-size: 14px;
+    font-weight: 500;
+    &:focus-visible {
+      outline: 2px solid $color-focus;
+      outline-offset: 4px;
+    }
+  }
+  .invitation-message {
+    margin: 12px 0 18px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: $color-muted;
+    max-width: 60ch;
+  }
+  .invitation-work {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    :deep(.entry-image) {
+      width: 64px;
+      height: 85px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+    > div {
+      min-width: 0;
+    }
+    h2 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 600;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+    }
+    p {
+      margin: 6px 0 0;
+      font-size: 13px;
+      color: $color-muted;
+    }
+    @include respond-below('mobile') {
+      h2 {
+        font-size: 17px;
+      }
+    }
+  }
+  .invitation-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 18px;
+  }
+  .invitation-error {
+    color: $color-danger;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+}

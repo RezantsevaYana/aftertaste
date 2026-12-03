@@ -1,4 +1,8 @@
-import { adminQuery, categoryChanges } from './admin-validation.js';
+import {
+  adminQuery,
+  categoryChanges,
+  userDeletion,
+} from './admin-validation.js';
 
 describe('Admin input boundaries', () => {
   it('limits list size and rejects malformed paging and repeated query values', () => {
@@ -16,6 +20,23 @@ describe('Admin input boundaries', () => {
       { q: 'x'.repeat(201) },
     ])
       expect(() => adminQuery(raw)).toThrow();
+  });
+  it('requires an explicit owner request and confirmation email before deletion', () => {
+    expect(
+      userDeletion({
+        confirmEmail: ' USER@example.test ',
+        userRequestConfirmed: true,
+      }),
+    ).toEqual({ confirmEmail: 'user@example.test' });
+    for (const body of [
+      null,
+      [],
+      {},
+      { confirmEmail: 'user@example.test' },
+      { confirmEmail: '', userRequestConfirmed: true },
+      { confirmEmail: 'user@example.test', userRequestConfirmed: 'true' },
+    ])
+      expect(() => userDeletion(body)).toThrow();
   });
   it('whitelists category fields and requires a version for concurrent editing', () => {
     const valid = {

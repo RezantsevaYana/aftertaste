@@ -113,6 +113,7 @@ model Entry {
 }
 
 model User {
+  legalAcceptances LegalAcceptance[]
   role         UserRole @default(user)
   blockedAt    DateTime?
   adminActions AdminAuditLog[]
@@ -203,7 +204,13 @@ model Follow {
   @@id([followerId, followingId])
   @@index([followingId])
 }
+enum RecommendationKind {
+  recommendation
+  companion
+}
+
 model Recommendation {
+  kind RecommendationKind @default(recommendation)
   id String @id @default(uuid())
   senderId String
   recipientId String
@@ -218,4 +225,18 @@ model Recommendation {
   createdAt DateTime @default(now())
   @@unique([senderId, recipientId, sourceKey])
   @@index([recipientId, handledAt, createdAt])
+  @@index([recipientId, kind, handledAt, createdAt])
+}
+
+model LegalAcceptance {
+  id String @id @default(uuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  documentKey String @db.VarChar(30)
+  documentVersion String @db.VarChar(40)
+  documentHash String @db.VarChar(64)
+  documentText String
+  acceptedAt DateTime @default(now())
+  source String @db.VarChar(30)
+  @@unique([userId, documentKey, documentHash])
 }

@@ -1,0 +1,66 @@
+@use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
+.cookie-banner {
+  position: fixed;
+  z-index: 60;
+  right: 5%;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+  width: 90%;
+  max-width: 560px;
+  padding: 16px;
+  border: 1px solid $color-border;
+  border-radius: 12px;
+  background: $color-white;
+  color: $color-text;
+  p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+  a {
+    color: $color-accent;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    &:focus-visible {
+      outline: 2px solid $color-focus;
+      outline-offset: 3px;
+    }
+  }
+  @include respond-below('mobile') {
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    gap: 12px;
+    padding: 12px;
+    p {
+      font-size: 12px;
+      line-height: 1.5;
+    }
+  }
+  &.cookie-banner-motion-enter-active,
+  &.cookie-banner-motion-leave-active {
+    transition:
+      opacity 180ms ease,
+      transform 220ms ease;
+  }
+  &.cookie-banner-motion-enter-from,
+  &.cookie-banner-motion-leave-to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  &.cookie-banner-motion-leave-active {
+    pointer-events: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &.cookie-banner-motion-enter-active,
+    &.cookie-banner-motion-leave-active {
+      transition: none;
+    }
+    &.cookie-banner-motion-enter-from,
+    &.cookie-banner-motion-leave-to {
+      transform: none;
+    }
+  }
+}

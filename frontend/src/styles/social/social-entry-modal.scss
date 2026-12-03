@@ -1,5 +1,5 @@
-@use "@/styles/variables" as *;
-@use "@/styles/mixins" as *;
+@use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
 @include modal-actions;
 .social-modal-work {
   font-size: 16px;
@@ -54,10 +54,10 @@
     min-width: 0;
   }
   input {
+    @include checkbox-control;
     width: 18px;
     height: 18px;
     flex-shrink: 0;
     margin-left: auto;
-    accent-color: $color-accent;
   }
 }

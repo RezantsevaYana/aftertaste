@@ -140,3 +140,16 @@ export const saveAdminCategory = (
 
 export const adminEntry = (id: string, signal?: AbortSignal) =>
   request<AdminEntryDetail>(`/entries/${encodeURIComponent(id)}`, { signal })
+
+export const deleteAdminUser = (
+  id: string,
+  confirmEmail: string,
+  userRequestConfirmed: boolean,
+) =>
+  request<{ deleted: boolean; entriesDeleted: number }>(
+    `/users/${encodeURIComponent(id)}`,
+    {
+      method: 'DELETE',
+      body: JSON.stringify({ confirmEmail, userRequestConfirmed }),
+    },
+  )

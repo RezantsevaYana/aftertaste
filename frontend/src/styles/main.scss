@@ -1,6 +1,14 @@
 @use './variables' as *;
 @use './mixins' as *;
 
+@font-face {
+  font-family: 'Onest';
+  src: url('/fonts/onest-variable.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 :root {
   scrollbar-gutter: stable;
   overflow-x: clip;

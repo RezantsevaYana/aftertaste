@@ -9,8 +9,13 @@
   font-family: $font-body;
 
   &--account {
-    .page { display: flex; flex-direction: column; }
-    :deep(.page-stage) { flex: 1; }
+    .page {
+      display: flex;
+      flex-direction: column;
+    }
+    :deep(.page-stage) {
+      flex: 1;
+    }
 
     :deep(.site-footer) {
       margin-top: 16px;
@@ -23,10 +28,16 @@
       display: grid;
       align-items: center;
       min-width: 0;
+      padding-block: clamp(24px, 4dvh, 48px);
+      @include respond-below('tablet') {
+        padding-block: 16px;
+      }
     }
 
     :deep(.site-header),
-    :deep(.site-footer) { flex-shrink: 0; }
+    :deep(.site-footer) {
+      flex-shrink: 0;
+    }
 
     :deep(.site-footer) {
       margin-top: 0;

@@ -59,3 +59,19 @@ export function categoryChanges(body: unknown) {
     updatedAt: new Date(value.updatedAt),
   };
 }
+
+export function userDeletion(body: unknown) {
+  if (!body || typeof body !== 'object' || Array.isArray(body))
+    throw new BadRequestException('Подтверди удаление аккаунта');
+  const value = body as Record<string, unknown>;
+  if (
+    typeof value.confirmEmail !== 'string' ||
+    value.confirmEmail.length > 254 ||
+    !value.confirmEmail.trim() ||
+    value.userRequestConfirmed !== true
+  )
+    throw new BadRequestException(
+      'Введи email и подтверди обращение владельца',
+    );
+  return { confirmEmail: value.confirmEmail.trim().toLowerCase() };
+}

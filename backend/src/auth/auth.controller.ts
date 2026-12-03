@@ -1,3 +1,4 @@
+import { sessionCookieOptions } from './session-cookie.js';
 import { Body, Controller, Get, HttpCode, Patch, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { PasswordResetService } from './password-reset.service.js';
 import type { Request, Response } from 'express';
@@ -27,13 +28,13 @@ export class AuthController {
   @HttpCode(204)
   async resetPassword(@Body() body: unknown, @Res({ passthrough: true }) response: Response) {
     await this.passwordReset.reset(body);
-    response.clearCookie(SESSION_COOKIE, { httpOnly: true, sameSite: 'lax', secure: process.env.COOKIE_SECURE === 'true', path: '/' });
+    response.clearCookie(SESSION_COOKIE, sessionCookieOptions());
   }
 
   private async signIn(user: AuthUser, request: Request, response: Response) {
     await this.auth.logout(sessionToken(request));
     const token = await this.auth.createSession(user.id);
-    response.cookie(SESSION_COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: process.env.COOKIE_SECURE === 'true', path: '/', maxAge: SESSION_MAX_AGE });
+    response.cookie(SESSION_COOKIE, token, { ...sessionCookieOptions(), maxAge: SESSION_MAX_AGE });
     response.setHeader('Cache-Control', 'no-store');
     return user;
   }
@@ -66,7 +67,7 @@ export class AuthController {
   @HttpCode(204)
   async logout(@Req() request: Request, @Res({ passthrough: true }) response: Response) {
     await this.auth.logout(sessionToken(request));
-    response.clearCookie(SESSION_COOKIE, { httpOnly: true, sameSite: 'lax', secure: process.env.COOKIE_SECURE === 'true', path: '/' });
+    response.clearCookie(SESSION_COOKIE, sessionCookieOptions());
   }
 
   @Post('password')

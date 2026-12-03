@@ -10,7 +10,7 @@
         <nav v-sliding-tabs class="header-navigation" aria-label="Основные разделы">
           <button type="button" :aria-current="activePage === 'catalog' ? 'page' : undefined" @click="emit('catalog')">Моя коллекция</button>
           <button type="button" :aria-current="activePage === 'people' ? 'page' : undefined" @click="emit('navigate', 'people')">Люди</button>
-          <button type="button" :aria-current="activePage === 'recommendations' ? 'page' : undefined" @click="emit('navigate', 'recommendations')">Мне советуют<span v-if="social.count" class="header-counter">{{ social.count }}</span></button>
+          <button type="button" :aria-current="activePage === 'recommendations' ? 'page' : undefined" @click="emit('navigate', 'recommendations')">Уведомления<span v-if="social.count" class="header-counter">{{ social.count }}</span></button>
         </nav>
         <div class="header-account">
           <BaseDropdown :label="accountMenuLabel" :disabled="auth.loading">
@@ -27,7 +27,7 @@
                 <nav aria-label="Аккаунт">
                   <button type="button" @click="openCollection(close)"><BaseIcon icon="lucide:library" />Коллекция</button>
                   <button type="button" @click="close(); emit('navigate', 'people')"><BaseIcon icon="lucide:users-round" />Люди</button>
-                  <button type="button" @click="close(); emit('navigate', 'recommendations')"><BaseIcon icon="lucide:gift" />Мне советуют</button>
+                  <button type="button" @click="close(); emit('navigate', 'recommendations')"><BaseIcon icon="lucide:bell" />Уведомления</button>
                   <button type="button" @click="openProfile(close)"><BaseIcon icon="lucide:user-round" />Личный кабинет</button>
                   <button type="button" class="account-logout" :disabled="auth.loading" @click="signOut(close)"><BaseIcon icon="lucide:log-out" />Выйти</button>
                 </nav>

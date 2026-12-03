@@ -12,6 +12,19 @@
   color: $color-muted;
   font-size: 11px;
 
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 18px;
+    a {
+      color: inherit;
+      text-underline-offset: 3px;
+      &:hover {
+        color: $color-accent;
+      }
+    }
+  }
+
   @include respond-below('mobile') {
     flex-direction: column;
     gap: 10px;

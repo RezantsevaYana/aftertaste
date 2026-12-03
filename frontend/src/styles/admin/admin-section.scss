@@ -70,6 +70,12 @@
       outline-offset: 3px;
     }
   }
+  .admin-user-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
   .admin-entry-link {
     padding: 0;
     border: 0;

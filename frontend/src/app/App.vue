@@ -1,22 +1,106 @@
 <template>
-  <AppLayout :auth-screen="!auth.user || !!resetToken" :active-page="page" :active-section="activeSection" @navigate="openSocialPage" @profile="openProfile()" @catalog="openCatalog" @logout="logout">
-    <p v-if="auth.ready && !auth.user && linkedEntryId" class="entry-login-notice" role="status">Войди, чтобы открыть запись по ссылке.</p>
-    <div v-if="!auth.ready" class="auth-status" role="status"><VinylLoader /> Проверяем сессию…</div>
-    <ErrorPage v-else-if="auth.error && !auth.user" :status="500" embedded @retry="auth.restore" />
-    <AuthPage v-else-if="resetToken" ref="resetPage" :key="resetToken" :reset-token="resetToken" @reset-done="finishReset" />
-    <div v-else-if="auth.user && !preferences.ready" class="auth-status" role="status">
-      <template v-if="preferences.error"><p role="alert">{{ preferences.error }}</p><BaseButton @click="preferences.load">Попробовать снова</BaseButton></template>
+  <AppLayout
+    :auth-screen="!auth.user || !!resetToken"
+    :active-page="page"
+    :active-section="activeSection"
+    @navigate="openSocialPage"
+    @profile="openProfile()"
+    @catalog="openCatalog"
+    @logout="logout"
+  >
+    <p
+      v-if="auth.ready && !auth.user && linkedEntryId"
+      class="entry-login-notice"
+      role="status"
+    >
+      Войди, чтобы открыть запись по ссылке.
+    </p>
+    <div v-if="!auth.ready" class="auth-status" role="status">
+      <VinylLoader /> Проверяем сессию…
+    </div>
+    <ErrorPage
+      v-else-if="auth.error && !auth.user"
+      :status="500"
+      embedded
+      @retry="auth.restore"
+    />
+    <AuthPage
+      v-else-if="resetToken"
+      ref="resetPage"
+      :key="resetToken"
+      :reset-token="resetToken"
+      @reset-done="finishReset"
+    />
+    <div
+      v-else-if="auth.user && !preferences.ready"
+      class="auth-status"
+      role="status"
+    >
+      <template v-if="preferences.error"
+        ><p role="alert">{{ preferences.error }}</p>
+        <BaseButton @click="preferences.load"
+          >Попробовать снова</BaseButton
+        ></template
+      >
       <template v-else><VinylLoader /> Загружаем настройки…</template>
     </div>
     <div v-else-if="auth.user" class="page-stage">
-      <Transition name="page-motion" :css="!nativePageTransitions"><div class="page-screen" v-show="page === 'catalog'" :key="`catalog-${auth.user.id}`"><CatalogPage ref="catalogPage" v-model:section="activeSection" @categories="openProfile('categories')" /></div></Transition>
-      <Transition name="page-motion" :css="!nativePageTransitions"><PeoplePage class="page-screen" v-if="page === 'people'" ref="peoplePage" :key="`people-${auth.user.id}`" /></Transition>
-      <Transition name="page-motion" :css="!nativePageTransitions"><RecommendationsPage class="page-screen" v-if="page === 'recommendations'" ref="recommendationsPage" :key="`recommendations-${auth.user.id}`" @people="openSocialPage('people')" @person="openPerson" @catalog="openCatalog" /></Transition>
-      <Transition name="page-motion" :css="!nativePageTransitions"><ProfilePage class="page-screen" v-if="showProfile" ref="profilePage" :key="`profile-${auth.user.id}`" :initial-tab="profileTab" @back="openCatalog" @logout="logout" /></Transition>
+      <Transition name="page-motion" :css="!nativePageTransitions"
+        ><div
+          class="page-screen"
+          v-show="page === 'catalog'"
+          :key="`catalog-${auth.user.id}`"
+        >
+          <CatalogPage
+            ref="catalogPage"
+            v-model:section="activeSection"
+            @categories="openProfile('categories')"
+          /></div
+      ></Transition>
+      <Transition name="page-motion" :css="!nativePageTransitions"
+        ><PeoplePage
+          class="page-screen"
+          v-if="page === 'people'"
+          ref="peoplePage"
+          :key="`people-${auth.user.id}`"
+      /></Transition>
+      <Transition name="page-motion" :css="!nativePageTransitions"
+        ><RecommendationsPage
+          class="page-screen"
+          v-if="page === 'recommendations'"
+          ref="recommendationsPage"
+          :key="`recommendations-${auth.user.id}`"
+          @people="openSocialPage('people')"
+          @person="openPerson"
+          @catalog="openCatalog"
+      /></Transition>
+      <Transition name="page-motion" :css="!nativePageTransitions"
+        ><ProfilePage
+          class="page-screen"
+          v-if="showProfile"
+          ref="profilePage"
+          :key="`profile-${auth.user.id}`"
+          :initial-tab="profileTab"
+          @back="openCatalog"
+          @logout="logout"
+      /></Transition>
     </div>
     <AuthPage v-else />
   </AppLayout>
-  <EntryLinkDialog v-if="auth.user && preferences.ready && linkedEntryOpen && linkedEntryId && !resetToken" :key="linkedEntryId" :entry-id="linkedEntryId" :open-owned="openOwnedLink" @close="closeEntryLink" @owned="linkedEntryOpen = false" />
+  <EntryLinkDialog
+    v-if="
+      auth.user &&
+      preferences.ready &&
+      linkedEntryOpen &&
+      linkedEntryId &&
+      !resetToken
+    "
+    :key="linkedEntryId"
+    :entry-id="linkedEntryId"
+    :open-owned="openOwnedLink"
+    @close="closeEntryLink"
+    @owned="linkedEntryOpen = false"
+  />
   <ConfirmationModal
     v-if="logoutConfirmation"
     title="Выйти из аккаунта?"
@@ -51,7 +135,9 @@ import { transitionView } from '@/shared/lib/view-transition'
 import { EntryLinkDialog } from '@/features/entry-sharing'
 import { clearEntryLink } from '@/shared/lib/entry-link'
 
-const linkedEntryId = ref(new URL(window.location.href).searchParams.get('entry') ?? '')
+const linkedEntryId = ref(
+  new URL(window.location.href).searchParams.get('entry') ?? '',
+)
 const linkedEntryOpen = ref(true)
 function closeEntryLink() {
   linkedEntryOpen.value = false
@@ -66,11 +152,20 @@ async function openOwnedLink(id: string) {
 
 const auth = useAuthStore()
 const preferences = usePreferencesStore()
-const profileTab = ref<'profile' | 'security' | 'categories' | 'privacy'>('profile')
+const profileTab = ref<'profile' | 'security' | 'categories' | 'privacy'>(
+  'profile',
+)
 const resetToken = ref('')
 const logoutConfirmation = ref(false)
-const page = ref<'catalog' | 'people' | 'recommendations' | 'profile'>('catalog')
-const showProfile = computed({ get: () => page.value === 'profile', set: value => { page.value = value ? 'profile' : 'catalog' } })
+const page = ref<'catalog' | 'people' | 'recommendations' | 'profile'>(
+  'catalog',
+)
+const showProfile = computed({
+  get: () => page.value === 'profile',
+  set: (value) => {
+    page.value = value ? 'profile' : 'catalog'
+  },
+})
 const social = useSocialStore()
 const nativePageTransitions = typeof document.startViewTransition === 'function'
 async function changePage(destination: typeof page.value) {
@@ -80,12 +175,19 @@ async function changePage(destination: typeof page.value) {
   })
 }
 const pageScroll = new Map<string, number>()
-watch(page, async (destination, previous) => {
-  pageScroll.set(previous, window.scrollY)
-  await nextTick()
-  window.scrollTo({ top: pageScroll.get(destination) ?? 0, behavior: 'instant' })
-  if (destination === 'catalog') catalogPage.value?.syncControls()
-}, { flush: 'pre' })
+watch(
+  page,
+  async (destination, previous) => {
+    pageScroll.set(previous, window.scrollY)
+    await nextTick()
+    window.scrollTo({
+      top: pageScroll.get(destination) ?? 0,
+      behavior: 'instant',
+    })
+    if (destination === 'catalog') catalogPage.value?.syncControls()
+  },
+  { flush: 'pre' },
+)
 const catalogPage = ref<InstanceType<typeof CatalogPage>>()
 const peoplePage = ref<InstanceType<typeof PeoplePage>>()
 const recommendationsPage = ref<InstanceType<typeof RecommendationsPage>>()
@@ -93,55 +195,82 @@ const activeSection = ref<EntryStatus>('done')
 const profilePage = ref<InstanceType<typeof ProfilePage>>()
 const resetPage = ref<InstanceType<typeof AuthPage>>()
 async function canLeaveCurrentPage() {
-  if (resetPage.value && !await resetPage.value.canLeave()) return false
-  if (profilePage.value && !await profilePage.value.canLeave()) return false
-  if (catalogPage.value && !await catalogPage.value.canLeave()) return false
+  if (resetPage.value && !(await resetPage.value.canLeave())) return false
+  if (profilePage.value && !(await profilePage.value.canLeave())) return false
+  if (catalogPage.value && !(await catalogPage.value.canLeave())) return false
   if (peoplePage.value && !peoplePage.value.canLeave()) return false
-  if (recommendationsPage.value && !recommendationsPage.value.canLeave()) return false
+  if (recommendationsPage.value && !recommendationsPage.value.canLeave())
+    return false
   return true
 }
 async function receiveResetToken() {
   const url = new URL(window.location.href)
-  const token = new URLSearchParams(url.hash.slice(1)).get('resetToken') ?? url.searchParams.get('resetToken')
+  const token =
+    new URLSearchParams(url.hash.slice(1)).get('resetToken') ??
+    url.searchParams.get('resetToken')
   if (!token) return
-  url.hash = ''; url.searchParams.delete('resetToken')
+  url.hash = ''
+  url.searchParams.delete('resetToken')
   window.history.replaceState(null, '', url.pathname + url.search)
-  if (!await canLeaveCurrentPage()) return
+  if (!(await canLeaveCurrentPage())) return
   showProfile.value = false
   resetToken.value = token
 }
 void receiveResetToken()
-function finishReset() { resetToken.value = ''; void auth.restore() }
-watch(() => auth.user?.id, (id) => {
-  linkedEntryId.value = new URL(window.location.href).searchParams.get('entry') ?? ''
-  linkedEntryOpen.value = true
-  showProfile.value = false
-  activeSection.value = 'done'
-  preferences.reset()
-  social.reset()
-  if (id) { void preferences.load(); void social.load() }
-})
+function finishReset() {
+  resetToken.value = ''
+  void auth.restore()
+}
+watch(
+  () => auth.user?.id,
+  (id) => {
+    linkedEntryId.value =
+      new URL(window.location.href).searchParams.get('entry') ?? ''
+    linkedEntryOpen.value = true
+    showProfile.value = false
+    activeSection.value = 'done'
+    preferences.reset()
+    social.reset()
+    if (id) {
+      void preferences.load()
+      void social.load()
+    }
+  },
+  { immediate: true },
+)
 async function openProfile(tab: typeof profileTab.value = 'profile') {
-  if (showProfile.value) { await profilePage.value?.openTab(tab); return }
-  if (!await canLeaveCurrentPage()) return
+  if (showProfile.value) {
+    await profilePage.value?.openTab(tab)
+    return
+  }
+  if (!(await canLeaveCurrentPage())) return
   if (resetToken.value) {
-    resetToken.value = ''; await auth.restore()
+    resetToken.value = ''
+    await auth.restore()
     if (!auth.user) return
   }
   profileTab.value = tab
   await changePage('profile')
 }
 async function openCatalog(section?: EntryStatus) {
-  if (!await canLeaveCurrentPage()) return
-  if (resetToken.value) { resetToken.value = ''; await auth.restore() }
+  if (!(await canLeaveCurrentPage())) return
+  if (resetToken.value) {
+    resetToken.value = ''
+    await auth.restore()
+  }
   if (section && page.value === 'catalog' && section !== activeSection.value) {
-    await transitionView(() => { activeSection.value = section })
+    await transitionView(() => {
+      activeSection.value = section
+    })
   } else if (section) activeSection.value = section
   await changePage('catalog')
 }
 async function openSocialPage(destination: 'people' | 'recommendations') {
-  if (!await canLeaveCurrentPage()) return
-  if (resetToken.value) { resetToken.value = ''; await auth.restore() }
+  if (!(await canLeaveCurrentPage())) return
+  if (resetToken.value) {
+    resetToken.value = ''
+    await auth.restore()
+  }
   if (auth.user) await changePage(destination)
 }
 async function openPerson(id: string) {
@@ -150,22 +279,36 @@ async function openPerson(id: string) {
   peoplePage.value?.openPerson(id)
 }
 async function logout() {
-  if (!await canLeaveCurrentPage()) return
+  if (!(await canLeaveCurrentPage())) return
   logoutConfirmation.value = true
 }
 async function confirmLogout() {
   if (auth.loading) return
   await auth.logout()
-  await dismissModal(document.querySelector<HTMLDialogElement>('dialog:has(.confirmation-message)'))
+  await dismissModal(
+    document.querySelector<HTMLDialogElement>(
+      'dialog:has(.confirmation-message)',
+    ),
+  )
   logoutConfirmation.value = false
   if (!auth.user) resetToken.value = ''
 }
+let socialPoll: ReturnType<typeof setInterval> | undefined
+function refreshSocial() {
+  if (auth.user && document.visibilityState === 'visible') void social.load()
+}
 onMounted(() => {
+  socialPoll = setInterval(refreshSocial, 60000)
+  window.addEventListener('focus', refreshSocial)
+  document.addEventListener('visibilitychange', refreshSocial)
   window.addEventListener('aftertaste:session-expired', auth.expire)
   window.addEventListener('hashchange', receiveResetToken)
   void auth.restore()
 })
 onUnmounted(() => {
+  clearInterval(socialPoll)
+  window.removeEventListener('focus', refreshSocial)
+  document.removeEventListener('visibilitychange', refreshSocial)
   window.removeEventListener('aftertaste:session-expired', auth.expire)
   window.removeEventListener('hashchange', receiveResetToken)
 })

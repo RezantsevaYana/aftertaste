@@ -7,11 +7,15 @@
   }
 
   @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    &:hover:not(:disabled) img { transform: rotate(150deg); }
+    &:hover:not(:disabled) img {
+      transform: rotate(150deg);
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    img { transition: none; }
+    img {
+      transition: none;
+    }
   }
 }
 
@@ -71,7 +75,9 @@
     user-select: none;
   }
 
-  .field--invalid .field__error-space { display: block; }
+  .field--invalid .field__error-space {
+    display: block;
+  }
 
   .field__error {
     position: absolute;
@@ -145,7 +151,9 @@
       min-height: 44px;
       padding: 17px 12px 5px;
       line-height: 20px;
-      transition: border-color 0.15s, box-shadow 0.15s;
+      transition:
+        border-color 0.15s,
+        box-shadow 0.15s;
 
       &:focus {
         outline: none;
@@ -179,7 +187,9 @@
       overflow: hidden;
       text-overflow: ellipsis;
       pointer-events: none;
-      transition: top 0.15s, font-size 0.15s;
+      transition:
+        top 0.15s,
+        font-size 0.15s;
 
       @include respond-below('tablet') {
         top: 10px;
@@ -207,7 +217,15 @@
 
     &.field--filled .field__label,
     .field__control:focus-within .field__label,
-    .field__control:has(input:is([type='month'], [type='date'], [type='time'], [type='datetime-local'])) .field__label,
+    .field__control:has(
+        input:is(
+          [type='month'],
+          [type='date'],
+          [type='time'],
+          [type='datetime-local']
+        )
+      )
+      .field__label,
     .field__control:has(input:autofill) .field__label {
       top: 5px;
       font-size: $font-size-label;
@@ -304,11 +322,10 @@
   }
 }
 
-
 @mixin page-heading {
   h1 {
     margin: 0;
-    font: 500 #{$font-size-page-title}/1.2 $font-body;
+    font: 500 #{$font-size-page-title}/ 1.2 $font-body;
     letter-spacing: -0.9px;
     overflow-wrap: anywhere;
 
@@ -325,7 +342,9 @@
     font-size: $font-size-body;
     line-height: 1.6;
 
-    @include respond-below('tablet') { font-size: 13px; }
+    @include respond-below('tablet') {
+      font-size: 13px;
+    }
   }
 }
 
@@ -340,7 +359,9 @@
     font-weight: 600;
     line-height: 1.3;
 
-    @include respond-below('tablet') { font-size: 20px; }
+    @include respond-below('tablet') {
+      font-size: 20px;
+    }
   }
 
   p {
@@ -363,7 +384,6 @@
   border-bottom: 1px solid $color-border;
   overflow-x: auto;
 
-
   button {
     display: inline-flex;
     flex-shrink: 0;
@@ -379,17 +399,31 @@
     font-weight: 500;
     white-space: nowrap;
 
-    span { font-size: $font-size-meta; font-weight: 400; }
-    &[aria-current='page'] { color: $color-accent; }
-    &:hover { color: $color-accent; }
-    &:focus-visible { outline: 2px solid $color-focus; outline-offset: -2px; }
+    span {
+      font-size: $font-size-meta;
+      font-weight: 400;
+    }
+    &[aria-current='page'] {
+      color: $color-accent;
+    }
+    &:hover {
+      color: $color-accent;
+    }
+    &:focus-visible {
+      outline: 2px solid $color-focus;
+      outline-offset: -2px;
+    }
 
-    @include respond-below('tablet') { font-size: 13px; }
+    @include respond-below('tablet') {
+      font-size: 13px;
+    }
   }
 
-  @include respond-below('tablet') { gap: 20px; margin-bottom: 16px; }
+  @include respond-below('tablet') {
+    gap: 20px;
+    margin-bottom: 16px;
+  }
 }
-
 
 // Единый ритм для всех форм, независимо от страницы и способа открытия.
 @mixin form-stack {
@@ -405,14 +439,92 @@
   line-height: 1.2;
   letter-spacing: -0.6px;
 
-  @include respond-below('tablet') { font-size: 26px; }
+  @include respond-below('tablet') {
+    font-size: 26px;
+  }
 }
 
 // Компактные пустые состояния каталога и социальных разделов.
 @mixin mobile-empty-state {
   @include respond-below('tablet') {
     padding: 24px 0;
-    h2 { margin: 0; font-size: 18px; line-height: 1.35; }
-    p { margin: 8px auto 16px; max-width: 34ch; font-size: 12px; line-height: 1.5; }
+    h2 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.35;
+    }
+    p {
+      margin: 8px auto 16px;
+      max-width: 34ch;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+  }
+}
+
+// Visible checkboxes share a gradual fill while keeping their native semantics.
+@mixin checkbox-control {
+  appearance: none;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  flex-shrink: 0;
+  border: 1px solid $color-muted;
+  border-radius: 4px;
+  background: $color-white;
+  color: $color-white;
+  cursor: pointer;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease;
+  &::after {
+    content: '';
+    width: 9px;
+    height: 5px;
+    border: solid currentColor;
+    border-width: 0 0 2px 2px;
+    transform: translateY(-1px) rotate(-45deg);
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+    transition:
+      opacity 140ms ease,
+      clip-path 200ms ease;
+  }
+  &:checked {
+    background: $color-accent;
+    border-color: $color-accent;
+    &::after {
+      opacity: 1;
+      clip-path: inset(0);
+    }
+  }
+  &[aria-invalid='true'] {
+    border-color: $color-input-error-border;
+    background: $color-input-error-background;
+  }
+  &:focus-visible {
+    outline: 2px solid $color-focus;
+    outline-offset: 3px;
+  }
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+    &::after {
+      transition: none;
+    }
+  }
+  @media (forced-colors: active) {
+    border-color: ButtonText;
+    &:checked {
+      forced-color-adjust: none;
+      background: Highlight;
+      border-color: Highlight;
+      color: HighlightText;
+    }
   }
 }

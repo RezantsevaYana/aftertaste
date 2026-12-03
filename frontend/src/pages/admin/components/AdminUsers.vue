@@ -58,16 +58,27 @@
               >
             </td>
             <td role="cell" data-label="Действие" data-actions>
-              <BaseButton
-                v-if="item.role !== 'admin'"
-                variant="text"
-                size="compact"
-                :disabled="loading || !!target"
-                @click="openStatus(item)"
-                >{{
-                  item.blockedAt ? 'Восстановить доступ' : 'Заблокировать'
-                }}</BaseButton
-              ><span v-else class="admin-muted">Защищённый аккаунт</span>
+              <div v-if="item.role !== 'admin'" class="admin-user-actions">
+                <BaseButton
+                  variant="text"
+                  size="compact"
+                  :disabled="loading || !!target || !!deleting"
+                  @click="openStatus(item)"
+                  >{{
+                    item.blockedAt ? 'Восстановить доступ' : 'Заблокировать'
+                  }}</BaseButton
+                >
+                <IconButton
+                  icon="lucide:trash-2"
+                  :label="`Удалить аккаунт @${item.handle}`"
+                  size="compact"
+                  tone="danger"
+                  :tooltip="true"
+                  :disabled="loading || !!target || !!deleting"
+                  @click="deleting = item"
+                />
+              </div>
+              <span v-else class="admin-muted">Защищённый аккаунт</span>
             </td>
           </tr>
           <tr role="row" v-if="!loading && !rows.length">
@@ -98,6 +109,12 @@
       @close="target = undefined"
       @confirm="confirmStatus"
     />
+    <AdminDeleteUserModal
+      v-if="deleting"
+      :user="deleting"
+      @close="deleting = undefined"
+      @deleted="userDeleted"
+    />
     <BaseToast v-if="toast" :message="toast" @close="toast = ''" />
   </section>
 </template>
@@ -106,6 +123,7 @@ import { computed, ref } from 'vue'
 import { adminUsers, setUserBlocked, type AdminUser } from '@/api/admin'
 import {
   BaseButton,
+  IconButton,
   BaseInput,
   BaseSelect,
   BaseToast,
@@ -113,6 +131,7 @@ import {
 } from '@/shared/ui'
 import { dismissModal } from '@/shared/lib/modal'
 import { useAdminList } from '@/pages/admin/composables/useAdminList'
+import AdminDeleteUserModal from '@/pages/admin/components/AdminDeleteUserModal.vue'
 import AdminPagination from '@/pages/admin/components/AdminPagination.vue'
 const emit = defineEmits<{
   changed: []
@@ -147,6 +166,7 @@ const stateOptions = [
   { value: 'admin', label: 'Администраторы' },
 ]
 const target = ref<AdminUser>()
+const deleting = ref<AdminUser>()
 const saving = ref(false),
   mutationError = ref(''),
   toast = ref('')
@@ -157,6 +177,12 @@ const confirmationMessage = computed(
       ? `«${target.value.handle}» снова сможет войти в аккаунт. Старые сессии останутся закрытыми.`
       : `«${target.value?.handle}» потеряет доступ, все сессии будут закрыты. Записи пользователя сохранятся.`),
 )
+async function userDeleted() {
+  toast.value = 'Аккаунт и его данные удалены'
+  if (rows.value.length === 1 && page.value > 1) page.value--
+  else await refresh()
+  emit('changed')
+}
 function openStatus(user: AdminUser) {
   mutationError.value = ''
   target.value = user
