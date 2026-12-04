@@ -16,7 +16,14 @@
     display: flex;
     flex-wrap: wrap;
     gap: 12px 18px;
-    a {
+    button {
+      padding: 0;
+      border: 0;
+      background: transparent;
+      font: inherit;
+      cursor: pointer;
+    }
+    a, button {
       color: inherit;
       text-underline-offset: 3px;
       &:hover {

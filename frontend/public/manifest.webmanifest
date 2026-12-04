@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "Aftertaste — коллекция впечатлений",
+  "short_name": "Aftertaste",
+  "description": "Твои книги, фильмы, музыка и впечатления в одной коллекции.",
+  "lang": "ru",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#4f1718",
+  "icons": [
+    { "src": "/pwa/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/pwa/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/pwa/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

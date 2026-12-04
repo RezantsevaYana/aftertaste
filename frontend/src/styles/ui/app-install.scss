@@ -1,0 +1,91 @@
+@use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
+
+.install-offer {
+  position: fixed;
+  z-index: 55;
+  right: 5%;
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  width: min(360px, 90%);
+  padding: 18px;
+  border: 1px solid $color-border;
+  border-radius: 12px;
+  background: $color-white;
+  color: $color-text;
+
+  .install-offer__heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-right: 28px;
+    img { flex-shrink: 0; }
+    h2 { margin: 0; font-size: 15px; font-weight: 600; line-height: 1.4; }
+  }
+  .install-offer__close { position: absolute; top: 8px; right: 8px; }
+  p { margin: 10px 0 12px; color: $color-muted; font-size: 13px; line-height: 1.5; }
+  .install-offer__actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+  @include respond-below('mobile') {
+    padding: 14px;
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    .install-offer__heading h2 { font-size: 14px; }
+    p { margin: 8px 0 10px; font-size: 12px; }
+  }
+}
+
+.install-guide {
+  font-size: 14px;
+  line-height: 1.5;
+  .install-guide__intro { margin: 0; color: $color-muted; font-size: 13px; }
+  .install-guide__platforms {
+    display: inline-flex;
+    gap: 2px;
+    padding: 2px;
+    margin: 14px 0 0;
+    border-radius: 9px;
+    background: $color-soft;
+    button {
+      min-height: 32px;
+      padding: 5px 12px;
+      border: 1px solid transparent;
+      border-radius: 7px;
+      background: transparent;
+      color: $color-text;
+      font-size: 12px;
+      &[aria-pressed='true'] { background: $color-white; border-color: $color-border; color: $color-accent; }
+      &:focus-visible { outline: 2px solid $color-focus; outline-offset: 2px; }
+    }
+  }
+  .install-guide__browser { margin: 14px 0 0; font-size: 12px; color: $color-muted; }
+  .install-guide__steps {
+    list-style: none;
+    padding: 0;
+    margin: 12px 0 16px;
+    counter-reset: install-step;
+    li {
+      display: flex;
+      gap: 10px;
+      margin-top: 12px;
+      counter-increment: install-step;
+      &::before {
+        content: counter(install-step);
+        display: grid;
+        place-items: center;
+        flex: 0 0 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: $color-soft;
+        color: $color-accent;
+        font-size: 11px;
+      }
+    }
+  }
+  .install-guide__note { margin: 0; color: $color-muted; font-size: 12px; }
+  .install-guide__error { margin: 12px 0 0; color: $color-danger; font-size: 12px; }
+
+  @include respond-below('mobile') { font-size: 13px; }
+}
+
+.install-guide-actions {
+  @include modal-actions;
+}

@@ -111,6 +111,7 @@
     @close="closeEntryLink"
     @owned="linkedEntryOpen = false"
   />
+  <AppInstall :enabled="auth.ready && !resetToken && !onboardingVisible" />
   <ConfirmationModal
     v-if="logoutConfirmation"
     title="Выйти из аккаунта?"
@@ -143,6 +144,7 @@ import BaseButton from '@/shared/ui/buttons/BaseButton.vue'
 import type { EntryStatus } from '@/entities/entry'
 import { usePreferencesStore } from '@/stores/preferences'
 import { transitionView } from '@/shared/lib/view-transition'
+import { AppInstall } from '@/features/app-install'
 import { EntryLinkDialog } from '@/features/entry-sharing'
 import { clearEntryLink } from '@/shared/lib/entry-link'
 

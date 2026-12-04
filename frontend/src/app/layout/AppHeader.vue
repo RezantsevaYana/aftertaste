@@ -29,6 +29,7 @@
                   <button type="button" @click="close(); emit('navigate', 'people')"><BaseIcon icon="lucide:users-round" />Люди</button>
                   <button type="button" @click="close(); emit('navigate', 'recommendations')"><BaseIcon icon="lucide:bell" />Уведомления</button>
                   <button type="button" @click="openProfile(close)"><BaseIcon icon="lucide:user-round" />Личный кабинет</button>
+                  <button v-if="pwa.available" type="button" @click="close(); pwa.openGuide()"><BaseIcon icon="lucide:download" />Установить приложение</button>
                   <button type="button" class="account-logout" :disabled="auth.loading" @click="signOut(close)"><BaseIcon icon="lucide:log-out" />Выйти</button>
                 </nav>
               </div>
@@ -44,6 +45,7 @@
 </template>
 
 <script setup lang="ts">
+import { usePwaStore } from '@/stores/pwa'
 import { vSlidingTabs } from '@/shared/directives/sliding-tabs'
 import { useSocialStore } from '@/stores/social'
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
@@ -65,6 +67,7 @@ const emit = defineEmits<{
   logout: []
   compact: [value: boolean]
 }>()
+const pwa = usePwaStore()
 const social = useSocialStore()
 const auth = useAuthStore()
 const compact = ref(false)

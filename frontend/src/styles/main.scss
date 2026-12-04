@@ -206,3 +206,9 @@ small {
   button[aria-current='page'],
   button[aria-current='step'] { border-bottom-color: transparent; }
 }
+
+// Global overlay coordination: show one first-visit notice at a time.
+body:has(.cookie-banner),
+body:has(dialog[open]) {
+  .install-offer { display: none; }
+}

@@ -1,6 +1,11 @@
 // Lucide icons, ISC license (see LUCIDE-LICENSE.txt). Source: @iconify-json/lucide.
 // Bundled UI icons do not depend on a network request.
 const accountIcons: Record<string, { width: number; height: number; body: string }> = {
+  "lucide:download": {
+    width: 24,
+    height: 24,
+    body: '<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></g>',
+  },
   "lucide:eye": {
     "width": 24,
     "height": 24,

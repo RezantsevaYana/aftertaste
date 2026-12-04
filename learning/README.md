@@ -17,6 +17,8 @@
 - [Backend](backend.md) — HTTP API, NestJS, dependency injection, Prisma,
   миграции PostgreSQL и вопросы с ответами для собеседования.
 
+- [PWA](pwa.md) — установка, определение устройства и режим отдельного приложения.
+
 ## Как ведём конспекты
 
 - Каждой теме или технологии — отдельный Markdown-файл с именем в kebab-case.
