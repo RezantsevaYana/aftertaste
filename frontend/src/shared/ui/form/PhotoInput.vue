@@ -5,7 +5,7 @@
       <div class="photo-upload" :class="{ 'photo-upload--invalid': error }" :aria-busy="busy">
         <label class="photo-upload__label">
           <span>{{ busy ? 'Читаем фото…' : '＋ Добавить фото' }}</span>
-          <small>Можно несколько · JPG, PNG, WebP · до 2 МБ каждое</small>
+          <small>До 6 фото · JPG, PNG, WebP · до 2 МБ каждое</small>
           <input
             type="file"
             multiple
@@ -87,6 +87,11 @@ async function selectPhotos(event: Event) {
     !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024,
   )) {
     error.value = 'Каждое фото должно быть JPG, PNG или WebP до 2 МБ.'
+    input.value = ''
+    return
+  }
+  if (photos.value.length + files.length > 6) {
+    error.value = 'Можно добавить до 6 фотографий. Удали лишние или выбери меньше файлов.'
     input.value = ''
     return
   }

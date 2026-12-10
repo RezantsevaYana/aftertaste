@@ -1,3 +1,5 @@
+import { validEntryImageFields } from '../media/image-data.js';
+
 export const contentTypes = ['book', 'film', 'series', 'theatre', 'song', 'album', 'exhibition', 'concert', 'podcast', 'lecture', 'custom'] as const;
 export const theatreGenres = ['theatre', 'opera', 'ballet', 'musical', 'other'] as const;
 
@@ -45,9 +47,7 @@ export function validateEntry(value: unknown): value is Entry {
       isDate(entry.date) && entry.dateStart <= entry.date);
   const dateValid = entry.date === undefined ||
     (isDate(entry.date) && entry.date.slice(0, 7) === entry.month);
-  const photosValid = entry.photos === undefined ||
-    (Array.isArray(entry.photos) && entry.photos.every((photo) =>
-      typeof photo === 'string' && photo.length > 0));
+  const photosValid = validEntryImageFields(entry);
   return typeof entry.id === 'string' && entry.id.length > 0 &&
     (entry.type === 'custom'
       ? typeof entry.customCategoryId === 'string' && /^[a-f0-9-]{36}$/i.test(entry.customCategoryId)
@@ -62,7 +62,6 @@ export function validateEntry(value: unknown): value is Entry {
       : typeof entry.month === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(entry.month) &&
         Number.isInteger(entry.rating) && Number(entry.rating) >= 1 && Number(entry.rating) <= 10) &&
     dateValid && dateStartValid && photosValid &&
-    (entry.photo === undefined || typeof entry.photo === 'string') &&
     (entry.primaryPhotoIndex === undefined ||
       (Array.isArray(entry.photos) && Number.isInteger(entry.primaryPhotoIndex) &&
        Number(entry.primaryPhotoIndex) >= 0 && Number(entry.primaryPhotoIndex) < entry.photos.length)) &&

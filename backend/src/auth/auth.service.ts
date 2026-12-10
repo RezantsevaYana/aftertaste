@@ -1,3 +1,4 @@
+import { assertImageData } from '../media/image-data.js';
 import { validateLegalAcceptance } from '../legal/documents.js';
 import { BadRequestException, ConflictException, Injectable, OnModuleInit, UnauthorizedException } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
@@ -44,6 +45,7 @@ export class AuthService implements OnModuleInit {
   async register(body: unknown): Promise<AuthUser> {
     const { email, password } = this.credentials(body);
     const profile = validateProfile(body);
+    if (profile.avatar) await assertImageData(profile.avatar);
     const handle = validateHandle((body as Record<string, unknown>).handle);
     const acceptances = validateLegalAcceptance(body);
     const passwordHash = await hashPassword(password);
@@ -69,6 +71,7 @@ export class AuthService implements OnModuleInit {
 
   async updateProfile(userId: string, body: unknown): Promise<AuthUser> {
     const profile = validateProfile(body);
+    if (profile.avatar) await assertImageData(profile.avatar);
     const handleValue = (body as Record<string, unknown>).handle;
     const handle = handleValue === undefined ? undefined : validateHandle(handleValue);
     try { return await this.prisma.user.update({ where: { id: userId }, data: { ...profile, ...(handle ? { handle } : {}) }, select: userSelect }); }

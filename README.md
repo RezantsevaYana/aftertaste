@@ -155,7 +155,8 @@ npm run dev
 
 Команда поднимает Vite и NestJS; адрес сайта Vite покажет в терминале (обычно
 `http://localhost:5173`). Остановка через `Ctrl+C` завершает оба процесса.
-Нужен Node.js версии 22.18+ или 24.12+.
+Для полного стека нужен Node.js 22.22.3+ (ветка 22) или 24.15+ (ветка 24).
+Если установлен nvm: `nvm install 24`, затем `nvm use 24`. Docker использует Node 24.
 
 Только фронтенд или backend можно запустить командами `npm run dev:frontend` и
 `npm run dev:backend` из папки `frontend`. `npm run type-check` проверяет типы,

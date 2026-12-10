@@ -1,28 +1,24 @@
+import { readSmtpConfig } from './smtp-config.js';
 import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import nodemailer from 'nodemailer';
 
 @Injectable()
 export class MailerService {
-  assertConfigured() {
-    if (!process.env.SMTP_HOST || !process.env.SMTP_FROM) throw new ServiceUnavailableException('Отправка писем пока недоступна. Попробуй позже.');
+  private configuration() {
+    try { return readSmtpConfig(); }
+    catch { throw new ServiceUnavailableException('Отправка писем пока недоступна. Попробуй позже.'); }
   }
 
+  assertConfigured() { this.configuration(); }
+
   async sendPasswordReset(email: string, token: string) {
-    this.assertConfigured();
+    const config = this.configuration();
     const origin = process.env.PUBLIC_APP_URL ?? process.env.FRONTEND_ORIGIN?.split(',')[0] ?? 'http://localhost:8080';
     const url = new URL('/', origin);
     url.hash = new URLSearchParams({ resetToken: token }).toString();
-    const transport = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port: Number(process.env.SMTP_PORT ?? 587),
-      secure: process.env.SMTP_SECURE === 'true',
-      requireTLS: process.env.SMTP_REQUIRE_TLS === 'true',
-      ...(process.env.SMTP_USER ? { auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASSWORD } } : {}),
-      connectionTimeout: 5000, greetingTimeout: 5000, socketTimeout: 10000,
-      disableFileAccess: true, disableUrlAccess: true,
-    });
+    const transport = nodemailer.createTransport(config.options);
     await transport.sendMail({
-      from: process.env.SMTP_FROM,
+      from: config.from,
       to: email,
       subject: 'Восстановление пароля в Aftertaste',
       text: `Чтобы задать новый пароль, открой ссылку: ${url.href}\n\nСсылка действует 30 минут и используется один раз. Если ты не запрашивала смену пароля, проигнорируй письмо.`,

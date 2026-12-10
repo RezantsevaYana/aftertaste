@@ -30,20 +30,18 @@ services:
       TRUST_PROXY: "true"
       DATABASE_URL: postgresql://${POSTGRES_USER:-aftertaste}:${POSTGRES_PASSWORD:-aftertaste-local}@database:5432/${POSTGRES_DB:-aftertaste}?schema=public
       PUBLIC_APP_URL: ${PUBLIC_APP_URL:-http://localhost:8080}
-      SMTP_HOST: ${SMTP_HOST:-mailpit}
-      SMTP_PORT: ${SMTP_PORT:-1025}
-      SMTP_FROM: ${SMTP_FROM:-Aftertaste <no-reply@aftertaste.local>}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_FROM: ${SMTP_FROM:-}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-      SMTP_SECURE: ${SMTP_SECURE:-false}
-      SMTP_REQUIRE_TLS: ${SMTP_REQUIRE_TLS:-false}
+      SMTP_SECURE: ${SMTP_SECURE:-true}
+      SMTP_REQUIRE_TLS: ${SMTP_REQUIRE_TLS:-true}
     volumes:
       - aftertaste-data:/app/data
     depends_on:
       database:
         condition: service_healthy
-      mailpit:
-        condition: service_started
     restart: unless-stopped
 
   frontend:
@@ -72,6 +70,7 @@ services:
     restart: unless-stopped
 
   mailpit:
+    profiles: [mailpit]
     image: axllent/mailpit:v1.27.4
     container_name: ${DOCKER_NAME:-aftertaste}_mailpit
     ports:

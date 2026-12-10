@@ -11,7 +11,7 @@
       <BaseButton type="submit" :loading="busy" loading-label="Отправляем…" :disabled="cooldown > 0">{{ cooldown ? `Повторить через ${cooldown} с` : 'Отправить ссылку' }}</BaseButton>
     </form>
     <div v-else-if="stage === 'sent'" class="recovery-result" role="status">
-      <p>Ссылка для восстановления придёт на <strong>{{ form.email }}</strong>. Ссылка действует 30 минут.</p>
+      <p>Если аккаунт с почтой <strong>{{ form.email }}</strong> существует, мы отправим ссылку. Она действует 30 минут.</p>
       <p>Проверь папку «Спам», если письмо не появится во входящих.</p>
       <BaseButton :loading="busy" loading-label="Отправляем…" :disabled="cooldown > 0" @click="sendLink">{{ cooldown ? `Повторить через ${cooldown} с` : 'Отправить ещё раз' }}</BaseButton>
       <BaseButton variant="secondary" :disabled="busy" @click="changeEmail">Изменить адрес</BaseButton>

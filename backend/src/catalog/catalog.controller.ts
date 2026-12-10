@@ -1,3 +1,4 @@
+import { assertEntryImages } from '../media/image-data.js';
 import { AuthGuard, type AuthRequest } from '../auth/auth.guard.js';
 import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Param, Post, Put, Query, Req, UseGuards } from '@nestjs/common';
 import { CatalogService } from './catalog.service.js';
@@ -28,22 +29,25 @@ export class CatalogController {
   findOne(@Req() request: AuthRequest, @Param('id') id: string) { return this.catalogService.findOne(request.user.id, id); }
 
   @Post()
-  create(@Req() request: AuthRequest, @Body() body: unknown): Promise<Entry> {
+  async create(@Req() request: AuthRequest, @Body() body: unknown): Promise<Entry> {
     if (!validateEntry(body)) throw new BadRequestException('Некорректные данные записи');
+    await assertEntryImages(body);
     return this.catalogService.create(body, request.user.id);
   }
 
   @Post('import')
-  import(@Req() request: AuthRequest, @Body() body: unknown): Promise<Entry[]> {
-    if (!Array.isArray(body) || !body.every(validateEntry)) {
+  async import(@Req() request: AuthRequest, @Body() body: unknown): Promise<Entry[]> {
+    if (!Array.isArray(body) || body.length > 100 || !body.every(validateEntry)) {
       throw new BadRequestException('Некорректные данные каталога');
     }
+    for (const entry of body) await assertEntryImages(entry);
     return this.catalogService.import(body, request.user.id);
   }
 
   @Put(':id')
-  update(@Req() request: AuthRequest, @Param('id') id: string, @Body() body: unknown): Promise<Entry> {
+  async update(@Req() request: AuthRequest, @Param('id') id: string, @Body() body: unknown): Promise<Entry> {
     if (!validateEntry(body)) throw new BadRequestException('Некорректные данные записи');
+    await assertEntryImages(body);
     return this.catalogService.update(id, body, request.user.id);
   }
 

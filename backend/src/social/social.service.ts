@@ -1,3 +1,4 @@
+import { assertEntryImages } from '../media/image-data.js';
 import { validateEntry } from '../catalog/entry.js';
 import { entryCreateData } from '../catalog/entry-data.js';
 import {
@@ -592,6 +593,8 @@ export class SocialService {
       }));
   }
   async handleCompanionInvitation(userId: string, id: string, body?: unknown) {
+    // Decode before opening a database transaction; retries must not repeat image work.
+    if (body !== undefined) await assertEntryImages(body);
     return this.transaction(async (tx) => {
       const row = await tx.recommendation.findFirst({
         where: { id, recipientId: userId, kind: 'companion' },

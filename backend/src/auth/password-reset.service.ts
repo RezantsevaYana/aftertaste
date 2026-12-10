@@ -1,4 +1,4 @@
-import { BadRequestException, GoneException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { BadRequestException, GoneException, Injectable, Logger } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { hashPassword } from './password.js';
@@ -18,10 +18,15 @@ export class PasswordResetService {
     const { email } = body as Record<string, unknown>;
     if (typeof email !== 'string' || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) throw new BadRequestException('Укажи корректный email');
     const address = email.trim().toLowerCase();
-    const user = await this.prisma.user.findUnique({ where: { email: address }, select: { id: true } });
-    if (!user) throw new NotFoundException('Аккаунт с такой почтой не найден. Проверь адрес или зарегистрируйся.');
+    // Configuration errors must not depend on whether this email is registered.
     this.mailer.assertConfigured();
-    void this.deliver(user.id, address).catch(() => this.logger.error('Не удалось обработать восстановление пароля'));
+    // Neither the response nor its timing waits for an account lookup or SMTP delivery.
+    void this.deliverToAddress(address).catch(() => this.logger.error('Не удалось обработать восстановление пароля'));
+  }
+
+  private async deliverToAddress(address: string) {
+    const user = await this.prisma.user.findUnique({ where: { email: address }, select: { id: true } });
+    if (user) await this.deliver(user.id, address);
   }
 
   private async deliver(userId: string, email: string) {

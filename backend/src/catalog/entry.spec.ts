@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { validateEntry, type Entry } from './entry.js';
 
+const photo = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==';
+
 const legacy: Entry = {
   id: 'existing-book', type: 'book', title: 'Книга', rating: 8,
   review: 'Заметка', month: '2026-10',
@@ -36,8 +38,8 @@ describe('catalog entry states', () => {
     expect(validateEntry({ ...legacy, ...patch })).toBe(false);
   });
   it('preserves photo and primary-photo validation for plans', () => {
-    expect(validateEntry({ ...plan, photos: ['photo-one', 'photo-two'], primaryPhotoIndex: 1 })).toBe(true);
-    expect(validateEntry({ ...plan, photos: ['photo-one'], primaryPhotoIndex: 1 })).toBe(false);
+    expect(validateEntry({ ...plan, photos: [photo, photo], primaryPhotoIndex: 1 })).toBe(true);
+    expect(validateEntry({ ...plan, photos: [photo], primaryPhotoIndex: 1 })).toBe(false);
   });
 });
 
@@ -92,5 +94,25 @@ describe('songs and albums', () => {
   });
   it('preserves the existing album category', () => {
     expect(validateEntry({ ...legacy, type: 'album', artist: 'Radiohead' })).toBe(true);
+  });
+});
+
+
+describe('Entry image limits', () => {
+  it('accepts legacy embedded photos and the current list', () => {
+    expect(validateEntry({ ...legacy, photo })).toBe(true);
+    expect(validateEntry({ ...legacy, photos: [photo], primaryPhotoIndex: 0 })).toBe(true);
+  });
+  it('rejects a photo exceeding the encoded size limit', () => {
+    expect(validateEntry({ ...legacy, photo: 'x'.repeat(3_000_000) })).toBe(false);
+  });
+  it.each([
+    { photo: 'https://example.invalid/track.png' },
+    { photos: ['data:text/html;base64,PGgxPk9LPC9oMT4='] },
+    { photos: ['not-an-image'] },
+    { photos: Array(7).fill(photo) },
+  ])('rejects invalid photo data: %j', patch => {
+    expect(validateEntry({ ...legacy, ...patch })).toBe(false);
+    expect(validateEntry({ ...plan, ...patch })).toBe(false);
   });
 });

@@ -29,6 +29,10 @@ Backend (from `backend/`):
 - `npm run test:e2e` — `test/app.e2e-spec.ts` via Supertest (uses `vitest.config.e2e.ts`).
 - `npm run test -- src/account/account.service.spec.ts` — run a single spec.
 - `npm run lint` — `oxlint --type-aware` over `src/` and `test/`.
+- `npm run admin:grant -- <email>` — promote an existing, unblocked account to `admin` (writes `AdminAuditLog`). See `docs/ADMIN.md`.
+- `npm run smtp:check` — verify SMTP settings. See `docs/SMTP.md`.
+
+HTTP integration scripts live in `backend/test/*.integration.mjs`. They are plain Node scripts, not Vitest. They hit a running local backend, refuse non-localhost URLs, and clean up the rows they create. Run them with `node test/<name>.integration.mjs` from `backend/` (with `DATABASE_URL` set), or inside the container: `docker compose exec -T backend node --input-type=module < backend/test/<name>.integration.mjs`. Each feature doc (`docs/ADMIN.md`, `LEGAL_AND_COOKIES.md`, `SECURITY_REVIEW.md`, …) gives the exact command.
 
 Full stack via Docker (from repo root): `docker compose up --build`. Frontend on http://localhost:8080, Adminer on http://localhost:8081, Mailpit SMTP on 127.0.0.1:1026 and web UI on http://localhost:8026. `docker compose down -v` wipes the `aftertaste-db` and `aftertaste-data` volumes.
 
@@ -42,12 +46,17 @@ Browser → Vite dev server (or nginx in Docker) → NestJS (`/api/*`) → Prism
 
 `src/main.ts` bootstraps `AppModule` with: 20 MB JSON body limit (kept in sync with `deploy/nginx.conf`), `trust proxy` from `TRUST_PROXY=true`, custom middleware `requestSecurity` + `authRateLimit`, and CORS limited to `FRONTEND_ORIGIN` (comma-separated). Prisma access is centralized in `PrismaModule` / `PrismaService`.
 
-Feature modules in `src/`:
+There is a single Nest `AppModule` (`src/app.module.ts`). Every controller and provider is registered there directly, so a new controller or service has to be added to that file. Relative imports use the `.js` suffix (ESM).
+
+Feature folders in `src/`:
 
 - `auth/` — registration, login, sessions, password reset (SHA-256 hashed tokens, Nodemailer via `MailerService`), profile, `AuthGuard` that resolves the session cookie on every request.
 - `account/` — per-user category settings (`CategorySetting`), custom categories (`CustomCategory`), privacy toggles (`plansVisible`, review visibility).
 - `catalog/` — CRUD for `Entry` (books, films, series, theatre, music, exhibitions, podcasts, lectures, custom). Behind `AuthGuard` and scoped to `userId`.
 - `social/` — friendships, follows, recommendations. See `docs/SOCIAL.md`.
+- `admin/` — admin panel API behind `AdminGuard` (checks `role === 'admin'` and not blocked). See `docs/ADMIN.md`.
+- `legal/` — legal documents and consents (registration agreements, cookies). See `docs/LEGAL_AND_COOKIES.md`.
+- `media/image-data.ts` — the only gate for uploaded images. Images arrive as base64 `data:` URLs (JPEG/PNG/WebP only, ≤2 MB, ≤6 photos per entry) and are validated with `sharp`. Both `catalog/entry.ts` and `auth/profile.ts` use it, and new image fields must go through it too.
 
 Every mutating `/api/*` request requires the header `X-Aftertaste-Request: 1` (CSRF belt-and-braces; the frontend sets it in `api/http.ts`).
 

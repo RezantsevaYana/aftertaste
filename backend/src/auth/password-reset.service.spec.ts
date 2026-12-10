@@ -31,14 +31,26 @@ describe('Password recovery', () => {
     expect(stored.userId).toBe('owner');
   });
 
-  it('returns 404 for unknown accounts without creating a token or sending mail', async () => {
-    const first = setup(); first.prisma.user.findUnique.mockResolvedValue(null);
-    await expect(first.service.request({ email: 'nobody@example.com' })).rejects.toMatchObject({
-      status: 404,
-      message: 'Аккаунт с такой почтой не найден. Проверь адрес или зарегистрируйся.',
-    });
-    expect(first.prisma.passwordReset.create).not.toHaveBeenCalled();
-    expect(first.mailer.sendPasswordReset).not.toHaveBeenCalled();
+  it('accepts unknown accounts without creating a token or sending mail', async () => {
+    const { prisma, mailer, service } = setup();
+    prisma.user.findUnique.mockResolvedValue(null);
+    await expect(service.request({ email: 'nobody@example.com' })).resolves.toBeUndefined();
+    await vi.waitFor(() => expect(prisma.user.findUnique).toHaveBeenCalledOnce());
+    expect(prisma.passwordReset.create).not.toHaveBeenCalled();
+    expect(mailer.sendPasswordReset).not.toHaveBeenCalled();
+  });
+
+  it('returns without awaiting an account lookup, for either kind of email', async () => {
+    const { prisma, service } = setup();
+    prisma.user.findUnique.mockReturnValue(new Promise(() => {}));
+    await expect(service.request({ email: 'person@example.com' })).resolves.toBeUndefined();
+  });
+
+  it('reports the same SMTP configuration error before any account lookup', async () => {
+    const { prisma, mailer, service } = setup();
+    mailer.assertConfigured.mockImplementation(() => { throw new Error('SMTP unavailable'); });
+    await expect(service.request({ email: 'person@example.com' })).rejects.toThrow('SMTP unavailable');
+    expect(prisma.user.findUnique).not.toHaveBeenCalled();
   });
 
   it('does not resend during cooldown', async () => {
