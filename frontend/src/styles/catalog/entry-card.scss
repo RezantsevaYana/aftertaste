@@ -1,30 +1,43 @@
 @use '@/styles/variables' as *;
 @use '@/styles/mixins' as *;
 
+// Строка записи: обложка, категория, название с пунктиром до оценки «N/10».
 .entry-card {
   position: relative;
   scroll-margin-block-start: 160px;
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  gap: 20px;
   min-width: 0;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  border: 1px solid $color-border;
+  margin: 0 -14px;
+  padding: 16px 14px;
   border-radius: $radius-control;
-  background: $color-white;
   color: $color-text;
-  transition: border-color 180ms ease;
+  transition: background-color 200ms ease;
+
+  // Разделитель рисуем отдельной линией, чтобы скругление подсветки оставалось чистым.
+  &::after {
+    content: '';
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 0;
+    height: 1px;
+    background: $color-border;
+    transition: opacity 200ms ease;
+  }
 
   @media (hover: hover) {
     &:hover {
-      border-color: $color-input-focus-border;
+      background: $color-hover;
+
+      &::after { opacity: 0; }
     }
   }
 
   &:has(.entry-open:focus-visible) {
     outline: 3px solid $color-focus;
-    outline-offset: 3px;
+    outline-offset: 2px;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -32,75 +45,73 @@
   }
 
   @include respond-below('tablet') {
-    flex-direction: row;
-    align-items: center;
-    gap: 12px;
-    padding: 10px;
-    overflow: visible;
-  }
+    gap: 14px;
+    margin: 0 -12px;
+    padding: 12px;
 
-  @include respond-below('mobile') {
-    gap: 10px;
-    padding: 9px;
+    &::after {
+      left: 12px;
+      right: 12px;
+    }
   }
 
   .entry-photo {
     display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 3 / 2;
+    flex: none;
+    width: 112px;
+    height: 76px;
+    overflow: hidden;
+    border-radius: 6px;
     object-fit: cover;
     background: $color-cover-paper;
+    transition: opacity 200ms ease;
 
     :deep(.entry-photo-fallback) { width: 100%; height: 100%; }
 
     @include respond-below('tablet') {
-      width: 68px;
-      height: 68px;
-      aspect-ratio: auto;
-      border-radius: 6px;
-      flex-shrink: 0;
-    }
-
-    @include respond-below('mobile') {
-      width: 60px;
-      height: 60px;
+      width: 72px;
+      height: 56px;
     }
   }
 
-  .entry-caption {
+  .entry-body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .entry-kind {
+    margin: 0;
+    overflow: hidden;
+    @include kicker(11px);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+
+    @include respond-below('mobile') { font-size: 10px; }
+  }
+
+  .entry-line {
     display: flex;
-    flex: 1;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 12px;
-    padding: 13px 15px 15px;
-    min-width: 0;
-
-    @include respond-below('tablet') {
-      align-items: center;
-      padding: 0;
-    }
-  }
-
-  .entry-content {
-    flex: 1;
-    min-width: 0;
+    align-items: baseline;
+    gap: 10px;
+    margin-top: 4px;
   }
 
   .entry-title {
+    min-width: 0;
     margin: 0;
-    font: 500 18px/1.4 $font-body;
-    letter-spacing: -0.2px;
-    overflow-wrap: anywhere;
+    overflow: hidden;
+    font: 600 26px/1.12 $font-display;
+    white-space: nowrap;
+    text-overflow: ellipsis;
 
-    @include respond-below('tablet') {
-      font-size: 15px;
-    }
+    @include respond-below('tablet') { font-size: 21px; }
+  }
 
-    @include respond-below('mobile') {
-      font-size: 14px;
-    }
+  .entry-leader {
+    flex: 1;
+    min-width: 24px;
+    border-bottom: 2px dotted $color-leader;
+    transform: translateY(-4px);
   }
 
   .entry-open {
@@ -109,11 +120,10 @@
     background: transparent;
     color: inherit;
     font: inherit;
-    letter-spacing: inherit;
     text-align: left;
-    overflow-wrap: anywhere;
 
-    &::after {
+    // Вся строка — область нажатия.
+    &::before {
       content: '';
       position: absolute;
       inset: 0;
@@ -125,127 +135,174 @@
     }
   }
 
-  .entry-meta {
+  .entry-by {
     margin: 4px 0 0;
+    overflow: hidden;
     color: $color-muted;
-    font-size: 11px;
-    line-height: 1.5;
-    overflow-wrap: anywhere;
+    font-size: 14px;
+    line-height: 1.4;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+
+    @include respond-below('tablet') { font-size: 13px; }
   }
 
-  .entry-complete {
-    position: relative;
-    z-index: 1;
-    margin-top: 10px;
+  .entry-source {
+    margin: 2px 0 0;
+    color: $color-accent;
+    font-size: 13px;
+    line-height: 1.4;
+
+    @include respond-below('tablet') { font-size: 12px; }
   }
 
   .entry-score {
-    display: inline-flex;
-    align-items: baseline;
-    flex-shrink: 0;
-    gap: 2px;
-    color: $color-accent;
-    font-size: 24px;
-    font-weight: 500;
-    line-height: 1.2;
-    font-variant-numeric: tabular-nums;
+    flex: none;
+    color: $color-text;
+    font: 600 46px/1 $font-display;
+    font-variant-numeric: lining-nums;
     white-space: nowrap;
 
-    > span {
-      font-size: $font-size-label;
-      font-weight: 400;
+    small {
+      color: $color-muted;
+      font: italic 500 20px $font-display;
     }
 
     @include respond-below('tablet') {
-      font-size: 21px;
-    }
+      font-size: 32px;
 
-    @include respond-below('mobile') {
-      font-size: 20px;
+      small { font-size: 15px; }
     }
   }
 
-  .entry-sticker {
-    position: absolute;
+  // Правая колонка: оценка вверху, действие внизу — на уровне строки с автором.
+  .entry-aside {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 10px;
+    align-self: stretch;
+  }
+
+  &--actionable .entry-aside { justify-content: space-between; }
+  &--plan .entry-aside { justify-content: flex-end; }
+
+  .entry-action {
+    position: relative;
     z-index: 1;
-    top: 18px;
-    left: 16px;
-    padding: 8px 10px;
-    border: 1px solid $color-accent;
-    border-radius: 6px;
-    background: $color-rating-favorite-paper;
-    box-shadow: 0 4px 9px rgba($color-text, 0.13);
-    font: 25px/1 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif;
-    transform: rotate(-7deg);
-    pointer-events: none;
-
-    @include respond-below('tablet') {
-      top: -10px;
-      left: 12px;
-      padding: 5px 8px;
-      font-size: 22px;
-      transform: rotate(-4deg);
-    }
+    display: flex;
+    gap: 8px;
   }
 
-  &--favorite,
-  &--low {
-    border-width: 2px;
+  // 10/10 — сплошная бордовая карточка с белым текстом: любимое видно сразу.
+  &--favorite {
+    background: $color-accent;
+    color: $color-white;
 
-    .entry-caption {
-      min-height: 115px;
-      align-items: center;
+    &::after { opacity: 0; }
 
-      @include respond-below('tablet') { min-height: 0; }
-    }
+    .entry-kind { color: rgba($color-white, 0.7); }
+    .entry-title { color: $color-white; }
+    .entry-leader { border-bottom-color: rgba($color-white, 0.35); }
+    .entry-by { color: rgba($color-white, 0.78); }
+    .entry-source { color: $color-white; }
+    .entry-photo { box-shadow: 0 0 0 1px rgba($color-white, 0.25); }
 
     .entry-score {
-      font-size: 42px;
-      letter-spacing: -1px;
+      color: $color-white;
+      font-style: italic;
 
-      > span { font-size: 12px; letter-spacing: 0; }
-
-      @include respond-below('tablet') {
-        font-size: 32px;
-
-        > span { font-size: $font-size-label; }
-      }
+      small { color: rgba($color-white, 0.7); }
     }
 
-    @include respond-below('tablet') {
-      min-height: 88px;
-      margin-top: 8px;
-      padding: 10px 9px;
+    // Действие на бордо — светлая кнопка, иначе сливается с фоном.
+    .entry-action :deep(.button) {
+      border-color: $color-white;
+      background: $color-white;
+      color: $color-accent;
+      &:hover:not(:disabled) { border-color: $color-accent-soft; background: $color-accent-soft; }
     }
+
+    @media (hover: hover) {
+      &:hover { background: $color-accent-hover; }
+    }
+
+    &:has(.entry-open:focus-visible) { outline-color: $color-text; }
   }
 
-  &--favorite {
-    border-color: $color-accent;
-    background: $color-accent;
+  // Соседняя строка не рисует разделитель над бордовой карточкой (телефон).
+  &:has(+ .entry-card--favorite)::after { opacity: 0; }
 
-    .entry-caption { background: $color-accent; color: $color-white; }
-    .entry-meta { color: $color-rating-favorite-muted; }
-    .entry-score { color: $color-white; }
-  }
-
+  // 1/10 — приглушённая строка; при наведении обложка возвращается.
   &--low {
-    border-color: $color-rating-low;
-    background: $color-rating-low-surface;
+    .entry-title,
+    .entry-score,
+    .entry-score small { color: $color-faint; }
 
-    .entry-score { color: $color-rating-low; }
-    .entry-meta { color: $color-rating-low; }
+    .entry-score { font-style: italic; }
+    .entry-photo { opacity: 0.5; }
 
-    .entry-sticker {
-      left: auto;
-      right: 16px;
-      border-color: $color-rating-low;
-      background: $color-rating-low;
-      transform: rotate(8deg);
+    @media (hover: hover) {
+      &:hover .entry-photo { opacity: 1; }
+    }
+  }
 
-      @include respond-below('tablet') {
-        right: 12px;
-        transform: rotate(5deg);
+  // Пунктир ведёт к оценке; у плана оценки нет — пунктир не рисуем.
+  &--plan .entry-leader { display: none; }
+
+  // На телефоне действие уходит под текст отдельной строкой, оценка остаётся справа.
+  &--actionable {
+    @include respond-below('tablet') {
+      flex-wrap: wrap;
+      row-gap: 8px;
+
+      .entry-aside { display: contents; }
+      .entry-action {
+        order: 3;
+        width: 100%;
+        padding-left: 86px;
       }
+    }
+  }
+
+  // Десктоп: каждая запись — отдельная белая карточка с рамкой (вариант B).
+  @include respond-above('tablet') {
+    margin: 0;
+    padding: 14px 18px 14px 14px;
+    border: 1px solid $color-frame;
+    background: $color-white;
+    transition: border-color 200ms ease, box-shadow 200ms ease, transform 200ms ease;
+
+    &::after { display: none; }
+
+    @media (hover: hover) {
+      &:hover {
+        background: $color-white;
+        border-color: $color-input-focus-border;
+        box-shadow: 0 10px 24px rgba($color-text, 0.08);
+        transform: translateY(-1px);
+      }
+    }
+
+    // Действие — в правом нижнем углу карточки: название с пунктиром идёт во всю
+    // ширину, оценка (если есть) остаётся сверху справа.
+    &.entry-card--actionable {
+      .entry-aside { justify-content: flex-start; }
+      .entry-action { position: absolute; right: 18px; bottom: 14px; }
+      .entry-by, .entry-source { padding-right: 210px; }
+    }
+    &.entry-card--actionable:not(.entry-card--plan) { min-height: 128px; }
+    // У плана правая колонка пустая — не оставляем под неё зазор.
+    &.entry-card--plan .entry-aside { margin-left: -20px; }
+
+    &.entry-card--favorite { border-color: $color-accent; background: $color-accent; }
+    &.entry-card--favorite:hover { border-color: $color-accent-hover; background: $color-accent-hover; box-shadow: 0 12px 28px rgba($color-accent, 0.28); }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+      &:hover { transform: none; }
     }
   }
 }

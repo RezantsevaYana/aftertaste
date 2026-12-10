@@ -2,10 +2,24 @@
 @use './mixins' as *;
 
 @font-face {
-  font-family: 'Onest';
-  src: url('/fonts/onest-variable.ttf') format('truetype');
+  font-family: 'Golos Text';
+  src: url('/fonts/golos-text-variable.ttf') format('truetype');
   font-style: normal;
-  font-weight: 100 900;
+  font-weight: 400 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  src: url('/fonts/cormorant-garamond-variable.ttf') format('truetype');
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Cormorant Garamond';
+  src: url('/fonts/cormorant-garamond-italic-variable.ttf') format('truetype');
+  font-style: italic;
+  font-weight: 300 700;
   font-display: swap;
 }
 
@@ -68,12 +82,12 @@ body { margin: 0; }
   --dp-text-color: #{$color-text};
   --dp-primary-color: #{$color-accent};
   --dp-primary-text-color: #{$color-white};
-  --dp-hover-color: #{$color-accent-soft};
+  --dp-hover-color: #{$color-hover};
   --dp-hover-text-color: #{$color-text};
   --dp-hover-icon-color: #{$color-accent};
   --dp-secondary-color: #{$color-muted};
   --dp-icon-color: #{$color-muted};
-  --dp-border-color: #{$color-border};
+  --dp-border-color: #{$color-frame};
   --dp-menu-border-color: #{$color-border};
   --dp-border-color-hover: #{$color-input-focus-border};
   --dp-border-color-focus: #{$color-input-focus-border};
@@ -211,4 +225,32 @@ small {
 body:has(.cookie-banner),
 body:has(dialog[open]) {
   .install-offer { display: none; }
+}
+
+// Текст только для скринридеров.
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+// Общие анимации появления. Ключевые кадры глобальные, чтобы ими пользовались
+// и scoped-стили компонентов (миксины `appear` и `pop-in`).
+@keyframes ui-appear {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes ui-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes ui-pop {
+  from { opacity: 0; transform: translateY(-4px) scale(0.97); }
+  to { opacity: 1; transform: none; }
 }

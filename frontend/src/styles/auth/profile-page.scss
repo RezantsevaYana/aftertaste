@@ -2,30 +2,18 @@
 @use '@/styles/mixins' as *;
 
 .profile-page {
-  --profile-sidebar-width: 220px;
+  --profile-sidebar-width: 260px;
   position: relative;
   display: grid;
   grid-template-columns: var(--profile-sidebar-width) minmax(0, 1fr);
-  gap: 54px;
+  gap: 64px;
   width: 100%;
   min-width: 0;
   margin: 0;
-  padding-block: 20px 24px;
+  padding-block: 44px 80px;
 
-  @include respond-below('laptop') { --profile-sidebar-width: 185px; gap: 32px; }
+  @include respond-below('laptop') { --profile-sidebar-width: 210px; gap: 36px; }
   @include respond-below('tablet') { display: block; padding-top: 16px; }
-
-  &::before {
-    content: '';
-    position: absolute;
-    top: 20px;
-    bottom: 0;
-    left: calc(var(--profile-sidebar-width) - 1px);
-    width: 1px;
-    background: $color-border;
-    pointer-events: none;
-    @include respond-below('tablet') { display: none; }
-  }
 
   .profile-sidebar {
     position: sticky;
@@ -35,7 +23,6 @@
     max-height: calc(100dvh - 40px - var(--sticky-header-height, 0px));
     min-height: 0;
     overflow-y: auto;
-    padding-right: 24px;
 
     @include respond-below('tablet') { display: none; }
   }
@@ -43,35 +30,39 @@
   .profile-identity {
     display: flex;
     align-items: center;
-    gap: 12px;
-    margin-bottom: 28px;
+    gap: 14px;
     overflow-wrap: anywhere;
 
-    strong { font-size: 13px; font-weight: 500; }
-    small { display: block; margin-top: 4px; font-size: $font-size-meta; color: $color-muted; }
+    :deep(.user-avatar) { width: 48px; height: 48px; font-size: 16px; }
+    strong { display: block; font-size: 15px; font-weight: 600; }
+    small { display: block; color: $color-muted; font-size: 13px; }
   }
 
+  // Меню разделов: активный пункт — белая плашка с рамкой и бордовым текстом.
   .profile-navigation {
     display: grid;
-    gap: 3px;
+    gap: 2px;
+    margin-top: 26px;
 
     button {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
       min-height: 44px;
       width: 100%;
-      padding: 12px;
-      border: 0;
-      border-radius: 8px;
+      padding: 0 12px;
+      border: 1px solid transparent;
+      border-radius: $radius-control;
       background: transparent;
-      color: $color-muted;
-      font-size: 13px;
+      color: $color-text;
+      font-size: 15px;
+      font-weight: 500;
       text-align: left;
+      transition: background-color 180ms ease;
 
-      &[aria-current] { background: $color-accent-soft; color: $color-accent; font-weight: 500; }
-      &:hover { color: $color-accent; }
-      :deep(svg) { width: 17px; height: 17px; }
+      :deep(svg) { width: 18px; height: 18px; color: $color-muted; }
+      &:hover { background: $color-hover; }
+      &[aria-current] { background: $color-white; border-color: $color-frame; color: $color-accent; :deep(svg) { color: $color-accent; } }
     }
   }
 
@@ -79,20 +70,20 @@
     display: flex;
     align-items: center;
     gap: 10px;
-    width: 100%;
-    min-height: 44px;
-    margin-top: 8px;
-    padding: 12px;
+    width: max-content;
+    min-height: 38px;
+    margin-top: 14px;
+    padding: 0;
     border: 0;
     background: transparent;
-    color: $color-accent;
-    font-size: 13px;
+    color: $color-muted;
+    font-size: 14px;
+    font-weight: 500;
     text-align: left;
+    transition: color 180ms ease;
 
-    border-radius: 8px;
-    transition: background-color 180ms ease, color 180ms ease;
-    &:hover { color: $color-accent-hover; background: $color-accent-soft; }
-    :deep(svg) { width: 17px; height: 17px; }
+    &:hover { color: $color-accent; }
+    :deep(svg) { width: 16px; height: 16px; }
   }
 
   .profile-main {
@@ -104,13 +95,15 @@
   }
 
   .profile-panel {
+    > * { @include appear(300ms); }
+    @include panel;
     min-width: 0;
     min-height: 0;
     width: 100%;
 
     :deep(.profile-form),
     :deep(.password-form) {
-      width: 50%;
+      max-width: 560px;
       @include respond-below('tablet') { width: 100%; }
     }
   }
@@ -118,7 +111,7 @@
   .profile-page-heading {
     @include page-heading;
     flex-shrink: 0;
-    margin-bottom: 24px;
+    margin-bottom: 26px;
 
     h1:focus { outline: none; }
     @include respond-below('tablet') { margin-bottom: 18px; }
@@ -133,8 +126,7 @@
   }
 
   .profile-collection-action {
-    display: grid;
-    margin-top: 24px;
+    margin-top: 22px;
   }
 
   .profile-mobile-collection-action {
@@ -143,4 +135,4 @@
   }
 }
 
-.profile-onboarding { margin-top: 20px; }
+.profile-onboarding { margin-top: 14px; }

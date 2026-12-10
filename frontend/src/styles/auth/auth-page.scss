@@ -1,150 +1,130 @@
 @use '@/styles/variables' as *;
 @use '@/styles/mixins' as *;
 
+// Вход и регистрация: слева бордовая колонка-история, продолжающая шапку,
+// справа форма на бумаге со скруглённым внутренним углом.
 .auth-page {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 64px;
-  max-width: 1000px;
+  flex: 1;
   width: 100%;
   min-height: 0;
-  margin: 0 auto;
-  padding-block: 0;
+  background: $color-header-background;
   view-transition-name: page-content;
 
-  @include respond-below('laptop') {
-    gap: 36px;
-  }
   @include respond-below('tablet') {
     display: block;
-    max-width: 420px;
-    min-height: 0;
-    margin: 0 auto;
-    padding-block: 12px;
+    background: $color-background;
   }
 
   .auth-story {
     display: flex;
     flex-direction: column;
-    justify-content: flex-start;
-    gap: 24px;
-    align-self: center;
-    color: $color-accent;
-    padding-block: 12px;
+    justify-content: space-between;
+    gap: 40px;
+    padding: 56px 64px 44px max(64px, 5vw);
+    background: $color-header-background;
+    color: $color-white;
 
-    @include respond-below('tablet') {
-      display: none;
-    }
+    @include respond-below('laptop') { padding: 44px 36px 36px; }
+    @include respond-below('tablet') { display: none; }
 
     h2 {
-      max-width: 9ch;
-      font-size: clamp(36px, 6dvh, 52px);
-      font-weight: 500;
-      line-height: 1.15;
-      letter-spacing: -1px;
-      margin: 0 0 16px;
+      margin: 0;
+      font: 600 64px/1 $font-display;
 
-      @include respond-below('laptop') {
-        font-size: clamp(36px, 6dvh, 48px);
-      }
+      em { font-weight: 500; }
+
+      @include respond-below('laptop') { font-size: 50px; }
     }
 
     p {
-      max-width: 28ch;
-      font-size: 13px;
-      line-height: 1.6;
-      color: $color-muted;
-      margin: 0;
+      max-width: 420px;
+      margin: 18px 0 0;
+      color: $color-header-muted;
+      font-size: 17px;
+      line-height: 1.5;
     }
   }
 
   .auth-story-covers {
     display: flex;
     align-items: flex-end;
-    gap: 12px;
-    max-width: 350px;
-    margin-top: 0;
+    gap: 14px;
 
     img {
-      width: 46%;
-      height: clamp(90px, 18dvh, 160px);
+      width: 220px;
+      max-width: 48%;
+      height: auto;
+      aspect-ratio: 3 / 2;
       object-fit: cover;
-      border-radius: 7px;
+      border: 3px solid $color-white;
+      border-radius: $radius-control;
 
-      &:nth-child(2) {
-        height: clamp(72px, 14dvh, 128px);
-        margin-bottom: 16px;
-      }
+      &:nth-child(2) { width: 170px; }
     }
   }
 
   .auth-story-caption {
     display: flex;
     align-items: center;
-    gap: 9px;
-    margin-top: 16px;
-    font-size: 11px;
-    color: $color-muted;
+    gap: 10px;
+    margin-top: 20px;
+    color: $color-header-muted;
+    font-size: 14px;
 
-    img {
-      border-radius: 50%;
-    }
+    img { border-radius: 50%; }
   }
 
   .auth-content {
-    width: 100%;
-    max-width: 370px;
-    align-self: center;
-    justify-self: center;
-    padding-block: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    padding: 64px 96px;
+    border-top-left-radius: $radius-control;
+    background: $color-background;
+
+    > * { width: 100%; max-width: 420px; }
+
+    @include respond-below('laptop') { padding: 48px 40px; }
 
     @include respond-below('tablet') {
-      max-width: none;
-      padding: 0;
+      padding: 26px 5% 32px;
+      border-radius: 0;
+
+      > * { max-width: none; }
     }
   }
 
   .auth-intro {
-    margin-bottom: $space-form-section;
+    margin-bottom: 24px;
 
-    h1 {
-      @include form-title;
-    }
+    h1 { @include form-title; }
 
     p {
+      margin: 12px 0 0;
       color: $color-muted;
-      font-size: 13px;
-      line-height: 1.7;
-      margin: 0;
+      font-size: 17px;
+      line-height: 1.5;
 
-      @include respond-below('tablet') {
-        display: none;
-      }
-    }
-  }
-
-  &--profile .auth-intro p {
-    @include respond-below('tablet') {
-      display: block;
+      @include respond-below('tablet') { font-size: 15px; }
     }
   }
 
   .auth-steps {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px 20px;
+    gap: 8px 18px;
     list-style: none;
     padding: 0;
-    margin: 16px 0 0;
-    font-size: 11px;
+    margin: 18px 0 0;
     color: $color-muted;
-
-    @include respond-below('tablet') {
-      margin-top: 12px;
-    }
+    font-size: 14px;
 
     li {
       transition: color 180ms ease;
+
       &[aria-current='step'] {
         color: $color-accent;
         font-weight: 600;
@@ -157,40 +137,52 @@
     width: max-content;
     max-width: 100%;
     min-height: 32px;
-    margin-block: -8px -4px;
-    padding: 2px 0;
+    margin-block: -6px -2px;
+    padding: 0 4px;
     border: 0;
+    border-radius: $radius-button;
     background: transparent;
     color: $color-accent;
-    font-size: 12px;
+    font-size: 15px;
+    font-weight: 600;
     text-align: left;
-    text-decoration: underline;
-    text-underline-offset: 4px;
+
+    &:hover { background: $color-hover; }
   }
 
   .auth-form {
     @include form-stack;
+    gap: 14px;
+
+    > :deep(.button--primary) { width: 100%; }
   }
+
   .auth-name-row {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: $space-form-gap;
-  }
-  .auth-error {
-    color: $color-danger;
-    font-size: 13px;
-    line-height: 1.5;
-    margin: 0 0 8px;
+    gap: 12px;
   }
 
+  .auth-error {
+    margin: 0 0 8px;
+    color: $color-danger;
+    font-size: 14px;
+    line-height: 1.5;
+  }
+
+  // «Ещё нет аккаунта?» — строка под линией, кнопка справа.
   .auth-switch {
     display: flex;
     align-items: center;
-    justify-content: center;
+    justify-content: space-between;
     flex-wrap: wrap;
-    gap: 8px 12px;
-    font-size: 12px;
+    gap: 12px;
+    margin-top: 8px;
+    padding-top: 18px;
+    border-top: 1px solid $color-border;
     color: $color-muted;
-    margin-top: 4px;
+    font-size: 14px;
+
+    :deep(.button) { min-height: 38px; padding: 0 14px; font-size: 14px; }
   }
 }

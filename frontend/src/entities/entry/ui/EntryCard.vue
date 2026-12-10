@@ -1,6 +1,5 @@
 <template>
   <article :id="`entry-${entry.id}`" class="entry-card" :class="cardClasses">
-    <span v-if="ratingSticker" class="entry-sticker" role="img" :aria-label="ratingSticker.label">{{ ratingSticker.emoji }}</span>
     <LazyImage
       v-if="coverPhoto"
       class="entry-photo"
@@ -8,8 +7,9 @@
       :alt="entry.title"
     ><template #fallback><EntryImage class="entry-photo-fallback" :type="entry.type" /></template></LazyImage>
     <EntryImage v-else class="entry-photo" :type="entry.type" />
-    <div class="entry-caption">
-      <div class="entry-content">
+    <div class="entry-body">
+      <p class="entry-kind">{{ kindLabel }}</p>
+      <div class="entry-line">
         <h3 class="entry-title">
           <button
             type="button"
@@ -19,22 +19,25 @@
             @click="emit('open', entry)"
           >{{ entry.title }}</button>
         </h3>
-        <p class="entry-meta">{{ entryDescription }}</p>
-        <p v-if="sourceLabel" class="entry-meta entry-source">{{ sourceLabel }}</p>
-        <p v-if="plannedDateLabel" class="entry-meta">{{ plannedDateLabel }}</p>
-        <div v-if="isPlan && !readonly" class="entry-complete">
-          <BaseButton size="dense" variant="secondary" :aria-label="completionActionLabel" @click="emit('complete', entry)"><BaseIcon icon="lucide:check" />Завершить и оценить</BaseButton>
-        </div>
+        <span class="entry-leader" aria-hidden="true"></span>
       </div>
-      <span v-if="!isPlan" class="entry-score" :aria-label="ratingLabel">
-        {{ entry.rating }}<span>/ {{ RATING_MAX }}</span>
-      </span>
+      <p v-if="creatorLabel" class="entry-by">{{ creatorLabel }}</p>
+      <p v-if="plannedDateLabel" class="entry-by">{{ plannedDateLabel }}</p>
+      <p v-if="sourceLabel" class="entry-source">{{ sourceLabel }}</p>
+    </div>
+    <!-- Справа: оценка сверху, действие (завершить план, взять в планы) — внизу. -->
+    <div v-if="!isPlan || hasAction" class="entry-aside">
+      <span v-if="!isPlan" class="entry-score" :aria-label="ratingLabel">{{ entry.rating }}<small aria-hidden="true">/{{ RATING_MAX }}</small></span>
+      <div v-if="hasAction" class="entry-action">
+        <BaseButton v-if="isPlan && !readonly" size="dense" :aria-label="completionActionLabel" @click="emit('complete', entry)"><BaseIcon icon="lucide:check" />Завершить и оценить</BaseButton>
+        <slot name="actions" />
+      </div>
     </div>
   </article>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useSlots } from 'vue'
 import { getPrimaryPhoto } from '@/entities/entry/model/photos'
 import EntryImage from '@/entities/entry/ui/EntryImage.vue'
 import type { Entry } from '@/entities/entry/model/entry'
@@ -57,20 +60,22 @@ const isPlan = computed(() => isPlannedEntry(props.entry))
 const completionActionLabel = computed(() => `Завершить и оценить «${props.entry.title}»`)
 const plannedDateLabel = computed(() => props.entry.plannedDate && isPlan.value ? formatDate(props.entry.plannedDate) : '')
 const coverPhoto = computed(() => getPrimaryPhoto(props.entry))
+const slots = useSlots()
+const hasAction = computed(() => (isPlan.value && !props.readonly) || !!slots.actions)
+// 10/10 — бордовая рамка, 1/10 — приглушённая карточка.
 const cardClasses = computed(() => ({
+  'entry-card--actionable': hasAction.value,
   'entry-card--favorite': props.entry.rating === RATING_MAX,
   'entry-card--low': props.entry.rating === 1,
+  'entry-card--plan': isPlan.value,
 }))
-const ratingSticker = computed(() => {
-  if (props.entry.rating === RATING_MAX) return { emoji: '❤️', label: 'В самое сердце' }
-  if (props.entry.rating === 1) return { emoji: '💩', label: 'Совсем не понравилось' }
-  return undefined
-})
 const ratingLabel = computed(() => `Оценка ${props.entry.rating} из ${RATING_MAX}`)
-const entryDescription = computed(() => {
-  const typeLabel = getEntryCategoryLabel(props.entry)
+// Верхняя строка: категория и жанр («Книга · Роман»).
+const kindLabel = computed(() => [getEntryCategoryLabel(props.entry), props.entry.genre].filter(Boolean).join(' · '))
+// Под названием: автор, исполнитель или режиссёр; если их нет — площадка.
+const creatorLabel = computed(() => {
   const creator = props.entry.type === 'book' ? props.entry.author : isMusicType(props.entry.type) ? props.entry.artist : props.entry.director
-  return [creator, typeLabel, props.entry.genre].filter(Boolean).join(' · ')
+  return creator || props.entry.venue || ''
 })
 </script>
 

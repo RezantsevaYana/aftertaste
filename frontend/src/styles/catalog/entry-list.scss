@@ -2,113 +2,39 @@
 @use '@/styles/mixins' as *;
 
 .month-group {
-  margin-bottom: 28px;
+  margin-bottom: 8px;
+  @include appear(320ms);
 
-  & + & {
-    border-top: 1px solid $color-border;
-    padding-top: 28px;
+  .month-heading { @include month-heading; }
 
-    @include respond-below('tablet') {
-      padding-top: 14px;
-    }
-  }
-
-  @include respond-below('tablet') {
-    margin-bottom: 14px;
-  }
-
-  .month-heading {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 0 0 16px;
-
-    @include respond-below('mobile') {
-      padding-left: 0;
-    }
-
-    @include respond-below('tablet') { padding-bottom: 8px; }
-
-    h2 {
-      margin: 0;
-      font-size: 22px;
-      font-weight: 500;
-      text-transform: capitalize;
-      color: $color-text;
-
-      @include respond-below('tablet') {
-        font-size: 20px;
-      }
-    }
-
-    > span {
-      font-size: 11px;
-      color: $color-muted;
-    }
-  }
-
+  // Две колонки карточек на широких экранах, одна — до 1024px.
   .entry-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 22px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    // Десктоп — сетка карточек; на телефоне строки идут вплотную с разделителями.
+    gap: 12px 16px;
+    @include respond-below('tablet') { gap: 0; }
+    // Строки проявляются по очереди — первые восемь, дальше без задержки.
+    @include stagger-children(8, 35ms);
 
-    @include respond-above('desktop') {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-
-    @include respond-below('tablet') {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
+    @include respond-below('laptop') { grid-template-columns: minmax(0, 1fr); }
   }
 }
 
 .empty-state {
-  padding: 64px 20px;
-  text-align: center;
-
-  @include respond-below('tablet') {
-    padding: 32px 12px;
-  }
-
-  h2 {
-    font: 500 24px/1.4 $font-body;
-  }
-
-  p {
-    font-size: 14px;
-    line-height: 1.7;
-    color: $color-muted;
-    margin-bottom: 24px;
-  }
-
-  @include mobile-empty-state;
+  @include empty-state;
 }
 
 .empty-state--welcome {
-  padding: 48px 16px;
 
   .empty-state-categories {
     display: flex;
     justify-content: center;
     gap: 22px;
     margin-bottom: 24px;
-    color: $color-accent;
+    color: $color-faint;
     font-size: 26px;
   }
-
-  h2 {
-    margin: 0 0 10px;
-    font-size: 26px;
-  }
-
-  p {
-    max-width: 340px;
-    margin: 0 auto 24px;
-  }
-
-  @include mobile-empty-state;
   .empty-state-categories {
     @include respond-below('tablet') { gap: 16px; margin-bottom: 14px; font-size: 20px; }
   }

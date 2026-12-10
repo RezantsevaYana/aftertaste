@@ -42,7 +42,7 @@ describe('Separate, versioned legal confirmations', () => {
     expect(result).toHaveLength(2);
     expect(
       result.find((row) => row.documentKey === 'consent')?.documentText,
-    ).toContain('Ивлева Яна Николаевна');
+    ).toContain('владельцу сервиса Aftertaste');
     expect(result.every((row) => row.documentText !== 'forged')).toBe(true);
   });
   it('hashes the exact published text and keeps cookie information separate', () => {

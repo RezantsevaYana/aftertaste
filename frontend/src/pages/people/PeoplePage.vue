@@ -23,7 +23,7 @@
         <section class="person-profile"><UserAvatar :avatar="collection.person.avatar" :first-name="collection.person.firstName" :last-name="collection.person.lastName" size="large" /><div><h1>{{ personName(collection.person) }}</h1><p>@{{ collection.person.handle }}</p></div><PersonActions :person="collection.person" allow-remove :busy="busy" :loading-action="busyPersonId === collection.person.id ? busyAction : ''" @action="act(collection.person, $event)" /></section>
         <nav v-sliding-tabs class="social-tabs" aria-label="Коллекция пользователя"><button type="button" :aria-current="shelf === 'done' ? 'page' : undefined" @click="shelf = 'done'">Впечатления</button><button v-if="collection.canViewPlans" type="button" :aria-current="shelf === 'plan' ? 'page' : undefined" @click="shelf = 'plan'">Планы</button></nav>
         <p v-if="!collection.canViewPlans" class="public-privacy">Планы доступны друзьям, если владелец разрешил их просмотр. Оценки впечатлений доступны всем.</p>
-        <div class="public-entry-grid"><div v-for="entry in visibleEntries" :key="entry.id" class="public-entry"><EntryCard :entry="entry" readonly @open="selectedEntry = entry" /><BaseButton size="compact" variant="secondary" :loading="copyingId === entry.id" :disabled="busy || copiedIds.has(entry.id)" @click="copy(entry)">{{ copiedIds.has(entry.id) ? 'Уже в твоей коллекции' : 'Добавить в планы' }}</BaseButton></div></div>
+        <div class="public-entry-grid"><EntryCard v-for="entry in visibleEntries" :key="entry.id" :entry="entry" readonly @open="selectedEntry = entry"><template #actions><BaseButton size="dense" :variant="copiedIds.has(entry.id) ? 'secondary' : 'primary'" :loading="copyingId === entry.id" :disabled="busy || copiedIds.has(entry.id)" @click="copy(entry)"><BaseIcon :icon="copiedIds.has(entry.id) ? 'lucide:check' : 'lucide:plus'" />{{ copiedIds.has(entry.id) ? 'Уже в коллекции' : 'В мои планы' }}</BaseButton></template></EntryCard></div>
         <div v-if="!visibleEntries.length" class="social-empty"><h2>Здесь пока нет записей</h2></div>
       </template>
     </template>
@@ -37,7 +37,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { findPeople, loadPerson, requestFriend, acceptFriend, removeFriend, setFollowing, copyToPlans, type PersonCollection, type RemoteEntry } from '@/api/social'
 import { personName, type SocialPerson } from '@/entities/person'
 import { EntryCard, EntryListSkeleton } from '@/entities/entry'
-import { BaseButton, BaseInput, BaseToast, VinylLoader } from '@/shared/ui'
+import { BaseButton, BaseIcon, BaseInput, BaseToast, VinylLoader } from '@/shared/ui'
 import UserAvatar from '@/shared/ui/avatar/UserAvatar.vue'
 import PersonActions from '@/pages/people/components/PersonActions.vue'
 import { SharedEntryDetails } from '@/features/entry-sharing'

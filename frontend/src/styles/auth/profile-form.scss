@@ -11,8 +11,8 @@
     margin: 0 0 8px;
     overflow-wrap: anywhere;
 
-    span { color: $color-muted; font-size: 12px; }
-    p { font-size: 14px; margin: 6px 0 0; }
+    span { color: $color-muted; font-size: 13px; }
+    p { font-size: 15px; margin: 2px 0 0; }
   }
 
   .profile-save-row {
@@ -24,7 +24,9 @@
 
     @include respond-below('tablet') { display: grid; gap: $space-form-gap; margin-top: 0; }
 
-    small { color: $color-muted; font-size: 11px; line-height: 1.5; }
+    gap: 16px;
+
+    small { color: $color-muted; font-size: 13px; line-height: 1.45; }
   }
 
   .profile-error { color: $color-danger; font-size: 13px; line-height: 1.5; margin: 0 0 8px; }

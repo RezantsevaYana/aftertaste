@@ -1,7 +1,7 @@
 <template>
   <section class="intro">
     <div class="intro-copy">
-      <h1>Моя коллекция</h1>
+      <h1>Моя <em>коллекция</em></h1>
       <p class="intro-description">
         То, что осталось со мной. И то, что ещё впереди.
       </p>
@@ -10,7 +10,12 @@
       <BaseButton class="add-vinyl" size="compact" :disabled="isLoading || loadError" @click="addEntry"><img class="add-record" src="/brand/vinyl-mark-drawn-v2.svg" alt="" /> {{ addButtonLabel }}</BaseButton>
     </div>
   </section>
-  <CatalogSections :model-value="activeSection" :sections="sections" @update:model-value="changeSection" />
+  <div class="catalog-head">
+    <CatalogSections :model-value="activeSection" :sections="sections" @update:model-value="changeSection" />
+    <div class="desktop-filters">
+      <CatalogFilters v-model:search="search" v-model:date="dateFilter" v-model:year="yearFilter" :year-options="yearOptions" id-prefix="catalog" />
+    </div>
+  </div>
   <section ref="catalogViewport" class="catalog-section" aria-label="Каталог">
     <div ref="controlsSentinel" class="catalog-controls-sentinel" aria-hidden="true" />
     <div class="catalog-controls" :class="{ 'catalog-controls--stuck': controlsStuck }">
@@ -36,9 +41,6 @@
       </div>
     </div>
     <div class="catalog-search-panel">
-      <div class="desktop-filters">
-        <CatalogFilters v-model:search="search" v-model:date="dateFilter" v-model:year="yearFilter" :year-options="yearOptions" id-prefix="catalog" />
-      </div>
       <div class="mobile-search-row">
         <BaseInput id="mobile-catalog-search" v-model="search" label="Поиск по названию" type="search" />
         <BaseButton :size="controlsStuck ? 'dense' : 'compact'" variant="secondary" :aria-pressed="hasDateFilters" aria-haspopup="dialog" @click="filtersOpen = true">
@@ -48,11 +50,11 @@
     </div>
     </div>
       <div v-if="!loadError || visibleEntries.length" class="catalog-results">
-        <p role="status">{{ catalogResultsLabel }}</p>
+        <p role="status"><span v-if="isLoading || isRefreshing" class="catalog-results__skeleton"><BaseSkeleton /><span class="visually-hidden">{{ catalogResultsLabel }}</span></span><template v-else>{{ catalogResultsLabel }}</template></p>
         <BaseButton class="catalog-reset" :class="{ 'catalog-reset--hidden': !hasFilters }" :disabled="!hasFilters" variant="text" rotate-icon @click="resetFilters"><BaseIcon icon="lucide:rotate-ccw" /> Сбросить</BaseButton>
       </div>
     <PlanPickerBanner v-if="activeSection === 'plan'" :disabled="isLoading || loadError" @open="pickerOpen = true" />
-    <EntryListSkeleton v-if="isLoading" :count="pageSize" />
+    <EntryListSkeleton v-if="isLoading || (isRefreshing && !loadError)" :count="pageSize" />
     <div v-else-if="loadError && !visibleEntries.length" class="catalog-status">
       <p role="alert">Не удалось загрузить каталог. Проверь подключение и попробуй снова.</p>
       <BaseButton @click="reload">Попробовать снова</BaseButton>
@@ -143,7 +145,7 @@ import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { EntryListSkeleton, getTypeForCategory } from '@/entities/entry'
 import { usePreferencesStore } from '@/stores/preferences'
 import type { EntryStatus } from '@/entities/entry'
-import { BaseButton, BaseIcon, BaseInput, BaseModal, NotificationModal, ConfirmationModal, BaseToast, IconButton } from '@/shared/ui'
+import { BaseButton, BaseIcon, BaseInput, BaseModal, BaseSkeleton, NotificationModal, ConfirmationModal, BaseToast, IconButton } from '@/shared/ui'
 import CatalogSections from '@/pages/catalog/components/CatalogSections.vue'
 import CatalogFilters from '@/pages/catalog/components/CatalogFilters.vue'
 import EntryList from '@/pages/catalog/components/EntryList.vue'

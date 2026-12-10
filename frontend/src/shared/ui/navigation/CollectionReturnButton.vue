@@ -1,7 +1,7 @@
 <template>
-  <BaseButton class="collection-return-button" @click="emit('click')">
+  <BaseButton class="collection-return-button" variant="primary" size="compact" @click="emit('click')">
     <span class="collection-return-button__arrow" aria-hidden="true"><BaseIcon icon="lucide:arrow-left" /></span>
-    К коллекции
+    Моя коллекция
   </BaseButton>
 </template>
 

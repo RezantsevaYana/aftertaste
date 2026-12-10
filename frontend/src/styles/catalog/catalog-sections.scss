@@ -1,6 +1,10 @@
+@use '@/styles/variables' as *;
 @use '@/styles/mixins' as *;
 
+// Вкладки разделов стоят в строке с поиском; общая линия рисуется у .catalog-head.
 .catalog-sections {
   @include section-tabs;
-  @include respond-below('tablet') { margin-bottom: 8px; }
+  margin-bottom: 0;
+  border-bottom: 0;
+
 }

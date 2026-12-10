@@ -1,7 +1,15 @@
 <template>
-  <button type="button" class="selection-tag" :aria-pressed="selected" :disabled="disabled" @click="emit('toggle')">
+  <button
+    type="button"
+    class="selection-tag"
+    :class="{ 'selection-tag--add': add }"
+    :aria-pressed="add ? undefined : selected"
+    :disabled="disabled"
+    @click="emit('toggle')"
+  >
+    <BaseIcon v-if="add" icon="lucide:plus" />
     <slot />
-    <span class="selection-tag__mark" aria-hidden="true"><BaseIcon icon="lucide:plus" /></span>
+    <span v-if="!add" class="selection-tag__mark" aria-hidden="true"><BaseIcon icon="lucide:plus" /></span>
   </button>
 </template>
 
@@ -9,8 +17,10 @@
 import BaseIcon from '@/shared/ui/icons/BaseIcon.vue'
 
 defineProps<{
-  selected: boolean
+  selected?: boolean
   disabled?: boolean
+  /** Пунктирный тег «+ Своя …»: не переключается, а открывает создание. */
+  add?: boolean
 }>()
 const emit = defineEmits<{
   toggle: []

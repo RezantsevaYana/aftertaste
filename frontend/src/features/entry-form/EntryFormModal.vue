@@ -30,77 +30,82 @@
           label="Тип контента"
           :options="categoryOptions"
         />
-        <BaseSelect
-          v-if="isMusic"
-          id="entry-music-format"
-          v-model="draft.type"
-          :error="fieldErrors.type"
-          label="Формат"
-          :options="musicFormats"
-        />
-        <BaseInput
-          v-if="isMusic"
-          id="entry-artist"
-          v-model="draft.artist"
-          :error="fieldErrors.artist"
-          label="Исполнитель"
-          placeholder="Имя исполнителя или название группы"
-          :required="!isPlan"
-          maxlength="200"
-        />
-        <BaseInput
-          id="entry-title"
-          v-model="draft.title"
-          :error="fieldErrors.title"
-          :label="titleField.label"
-          :placeholder="titleField.placeholder"
-          required
-          maxlength="200"
-        />
-        <BaseInput
-          v-if="hasDirector"
-          id="entry-director"
-          v-model="draft.director"
-          :error="fieldErrors.director"
-          label="Режиссёр"
-          maxlength="200"
-        />
-        <BaseInput
-          v-if="draft.type === 'book'"
-          id="entry-author"
-          v-model="draft.author"
-          :error="fieldErrors.author"
-          label="Автор"
-          maxlength="200"
-        />
-        <BaseSelect
-          v-if="hasGenre"
-          id="entry-genre"
-          v-model="draft.genre"
-          :error="fieldErrors.genre"
-          label="Жанр"
-          :options="genreOptions"
-          allow-custom
-          clearable
-          maxlength="200"
-        />
-        <template v-if="draft.type === 'theatre'">
+        <!-- Поля категории сменяются плавно через прозрачность. -->
+        <Transition name="entry-fields" mode="out-in">
+          <div :key="category" class="entry-form__category-fields">
           <BaseSelect
-            id="entry-theatre-genre"
-            v-model="theatreGenre"
-            :error="fieldErrors.theatreGenre"
-            label="Жанр"
-            :options="theatreGenreOptions"
+            v-if="isMusic"
+            id="entry-music-format"
+            v-model="draft.type"
+            :error="fieldErrors.type"
+            label="Формат"
+            :options="musicFormats"
           />
           <BaseInput
-            id="entry-venue"
-            v-model="draft.venue"
-            :error="fieldErrors.venue"
-            label="Место просмотра"
-            placeholder="Название театра или площадки"
+            v-if="isMusic"
+            id="entry-artist"
+            v-model="draft.artist"
+            :error="fieldErrors.artist"
+            label="Исполнитель"
+            placeholder="Имя исполнителя или название группы"
+            :required="!isPlan"
             maxlength="200"
           />
-        </template>
+          <BaseInput
+            id="entry-title"
+            v-model="draft.title"
+            :error="fieldErrors.title"
+            :label="titleField.label"
+            :placeholder="titleField.placeholder"
+            required
+            maxlength="200"
+          />
+          <BaseInput
+            v-if="hasDirector"
+            id="entry-director"
+            v-model="draft.director"
+            :error="fieldErrors.director"
+            label="Режиссёр"
+            maxlength="200"
+          />
+          <BaseInput
+            v-if="draft.type === 'book'"
+            id="entry-author"
+            v-model="draft.author"
+            :error="fieldErrors.author"
+            label="Автор"
+            maxlength="200"
+          />
+          <BaseSelect
+            v-if="hasGenre"
+            id="entry-genre"
+            v-model="draft.genre"
+            :error="fieldErrors.genre"
+            label="Жанр"
+            :options="genreOptions"
+            allow-custom
+            clearable
+            maxlength="200"
+          />
+          <template v-if="draft.type === 'theatre'">
+            <BaseSelect
+              id="entry-theatre-genre"
+              v-model="theatreGenre"
+              :error="fieldErrors.theatreGenre"
+              label="Жанр"
+              :options="theatreGenreOptions"
+            />
+            <BaseInput
+              id="entry-venue"
+              v-model="draft.venue"
+              :error="fieldErrors.venue"
+              label="Место просмотра"
+              placeholder="Название театра или площадки"
+              maxlength="200"
+            />
+          </template>
+          </div>
+        </Transition>
         <RatingInput
           v-if="!isPlan"
           :error="fieldErrors.rating"

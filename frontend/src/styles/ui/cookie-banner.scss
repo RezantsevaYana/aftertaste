@@ -11,15 +11,16 @@
   gap: 18px;
   width: 90%;
   max-width: 560px;
-  padding: 16px;
-  border: 1px solid $color-border;
-  border-radius: 12px;
+  padding: 16px 18px;
+  border: 1px solid $color-frame;
+  border-radius: $radius-control;
   background: $color-white;
+  box-shadow: 0 10px 30px rgba($color-text, 0.1);
   color: $color-text;
   p {
     margin: 0;
-    font-size: 13px;
-    line-height: 1.6;
+    font-size: 14px;
+    line-height: 1.5;
   }
   a {
     color: $color-accent;

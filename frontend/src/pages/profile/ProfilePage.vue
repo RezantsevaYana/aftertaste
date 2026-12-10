@@ -23,14 +23,12 @@
         <button v-for="item in tabs" :key="item.id" type="button" :aria-current="tab === item.id ? 'page' : undefined" @click="selectTab(item.id)">{{ item.mobileLabel }}</button>
       </nav>
       <div class="profile-panel">
-        <template v-if="tab === 'profile'">
-          <ProfileForm ref="profileForm" />
-          <div class="profile-onboarding"><BaseButton variant="text" @click="emit('onboarding')"><BaseIcon icon="lucide:circle-help" />Знакомство с Aftertaste</BaseButton></div>
-        </template>
+        <ProfileForm v-if="tab === 'profile'" ref="profileForm" />
         <PasswordChangeForm v-else-if="tab === 'security'" ref="passwordForm" />
         <CategoriesSettings v-else-if="tab === 'categories'" ref="categoriesForm" />
         <PrivacySettings v-else ref="privacyForm" />
       </div>
+      <div v-if="tab === 'profile'" class="profile-onboarding"><BaseButton variant="text" size="compact" @click="emit('onboarding')"><BaseIcon icon="lucide:circle-help" />Знакомство с Aftertaste</BaseButton></div>
     </div>
   </section>
 </template>

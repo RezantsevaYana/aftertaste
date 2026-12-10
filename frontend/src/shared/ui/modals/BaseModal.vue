@@ -6,7 +6,7 @@
       ref="dialog"
       :id="dialogId"
       class="modal"
-      :class="{ 'modal--dragging': dragging, 'modal--closing': closing, 'modal--compact': compact }"
+      :class="{ 'modal--dragging': dragging, 'modal--closing': closing, 'modal--compact': compact, 'modal--wide': wide }"
       :style="style"
       :aria-labelledby="titleId"
       @cancel.prevent="requestClose"
@@ -57,6 +57,8 @@ const props = defineProps<{
   title: string
   eyebrow?: string
   compact?: boolean
+  /** Широкая карточка (680px) — просмотр записи. */
+  wide?: boolean
   beforeClose?: () => boolean
 }>()
 const emit = defineEmits<{

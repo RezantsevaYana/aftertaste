@@ -2,24 +2,26 @@
 @use '@/styles/mixins' as *;
 
 .modal {
-  --modal-header-padding: 28px 34px 20px;
-  --modal-content-padding: 24px 28px;
-  --modal-content-margin: 10px 6px;
-  --modal-footer-padding: 16px 34px 24px;
+  --modal-header-padding: 24px 28px 18px;
+  --modal-content-padding: 22px 28px;
+  --modal-content-margin: 0;
+  --modal-footer-padding: 16px 28px 22px;
 
+  // Подтверждения и короткие диалоги.
   &--compact {
-    --modal-header-padding: 20px 28px;
-    --modal-content-padding: 20px 22px;
-    --modal-content-margin: 0 6px;
-    --modal-footer-padding: 14px 28px 18px;
+    --modal-header-padding: 22px 24px 14px;
+    --modal-content-padding: 18px 24px;
+    --modal-footer-padding: 14px 24px 20px;
   }
-  border: 1px solid $color-border;
-  border-radius: $radius-panel;
+  border: 0;
+  border-radius: 16px;
   background: $color-modal-background;
   color: $color-text;
   padding: 0;
   overflow: hidden;
-  width: min(540px, calc(100% - 32px));
+  width: min(560px, calc(100% - 32px));
+
+  &--wide { width: min(680px, calc(100% - 32px)); }
   max-height: calc(100dvh - 48px);
   box-shadow: $shadow-modal;
 
@@ -82,20 +84,17 @@
       }
     }
 
+    // Шапка нижнего листа: заголовок и линия под ним.
     @include respond-below('mobile') {
-      margin-bottom: $space-form-section;
-      gap: 12px;
-      padding: 2px 16px 0;
-      border-bottom: 0;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px 10px;
     }
 
+    // Надзаголовок — мелкие заглавные, как категория в строке записи.
     .eyebrow {
-      font-size: $font-size-label;
-      margin-bottom: 10px;
-
-      @include respond-below('tablet') {
-        margin-bottom: 6px;
-      }
+      margin: 0 0 4px;
+      @include kicker(11px);
     }
   }
 
@@ -125,12 +124,12 @@
   }
 
   h2 {
-    font: 600 28px/1.25 $font-display;
+    font: 600 28px/1.1 $font-display;
     margin: 0;
     overflow-wrap: anywhere;
 
-    @include respond-below('tablet') {
-      font-size: 22px;
+    @include respond-below('mobile') {
+      font-size: 24px;
     }
   }
 
@@ -145,8 +144,8 @@
       span {
         width: 36px;
         height: 4px;
-        border-radius: 4px;
-        background: $color-border;
+        border-radius: 2px;
+        background: $color-frame;
       }
     }
   }
@@ -213,7 +212,7 @@
       min-height: 0;
       overflow-y: visible;
       overscroll-behavior-y: contain;
-      padding: 2px 16px 14px;
+      padding: 14px 16px;
       margin: 0;
     }
 
@@ -242,11 +241,12 @@
       }
     }
 
+    // На телефоне действия друг под другом во всю ширину, без линии сверху.
     @include respond-below('mobile') {
-      padding: 10px 16px max(10px, env(safe-area-inset-bottom, 0px));
+      padding: 4px 16px max(20px, env(safe-area-inset-bottom, 0px));
+      border-top: 0;
 
       :deep(.modal__actions) {
-        flex-wrap: nowrap;
         gap: 8px;
       }
     }

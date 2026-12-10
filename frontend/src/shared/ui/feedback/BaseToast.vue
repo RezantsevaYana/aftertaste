@@ -6,12 +6,14 @@
         ref="toast"
         popover="manual"
         class="toast"
+        :class="status && `toast--${status}`"
         @pointerenter="hovered = true"
         @pointerleave="hovered = false"
         @focusin="focused = true"
         @focusout="onFocusOut"
         @keydown.esc.stop="dismiss"
       >
+        <span class="toast__icon" aria-hidden="true"><BaseIcon :icon="status === 'error' ? 'lucide:exclamation' : 'lucide:check'" /></span>
         <div class="toast__message" :role="status === 'error' ? 'alert' : 'status'" aria-atomic="true">
           <strong v-if="title">{{ title }}</strong>
           <p>{{ message }}</p>
@@ -27,6 +29,7 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, useSlots, watch } from 'vue'
 import IconButton from '@/shared/ui/buttons/IconButton.vue'
+import BaseIcon from '@/shared/ui/icons/BaseIcon.vue'
 
 const props = defineProps<{
   message: string

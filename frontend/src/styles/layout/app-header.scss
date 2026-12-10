@@ -4,10 +4,10 @@
 .site-header-shell {
   position: relative;
   flex-shrink: 0;
-  height: 65px;
+  height: 64px;
   z-index: 40;
-  @include respond-below('tablet') { height: 59px; }
-  &--sticky { @include respond-below('tablet') { height: 106px; } }
+  @include respond-below('tablet') { height: 58px; }
+  &--sticky { @include respond-below('tablet') { height: 105px; } }
   &--sticky { position: sticky; top: 0; }
 }
 
@@ -16,7 +16,6 @@
   inset: 0 0 auto;
   background: $color-header-background;
   color: $color-header-text;
-  border-bottom: 1px solid $color-accent-hover;
 
   .header-content {
     @include container;
@@ -34,18 +33,16 @@
     display: inline-flex;
     align-items: center;
     gap: 10px;
-    font-size: 25px;
+    font: 600 28px/1.1 $font-display;
     transition: font-size 260ms ease, gap 260ms ease, margin 260ms ease;
-    font-weight: 500;
-    line-height: 1.2;
-    letter-spacing: -0.45px;
+    letter-spacing: 0.01em;
 
     &:focus-visible {
       outline-color: $color-header-text;
     }
 
     @include respond-below('tablet') {
-      font-size: 23px;
+      font-size: 25px;
       margin-block: 7px;
     }
 
@@ -96,18 +93,20 @@
       border-bottom: 2px solid transparent;
       background: transparent;
       color: $color-header-muted;
-      font-size: 13px;
+      font-size: 15px;
+      font-weight: 500;
       cursor: pointer;
       white-space: nowrap;
       &[aria-current='page'] { color: $color-header-text; }
       &:hover { color: $color-header-text; }
       &:focus-visible { outline: 2px solid $color-header-text; outline-offset: 3px; }
-      @include respond-below('mobile') { font-size: 11px; gap: 5px; }
+      @include respond-below('mobile') { font-size: 13px; gap: 5px; }
     }
-    .header-counter { min-width: 20px; padding: 0 5px; border-radius: 5px; background: $color-header-text; color: $color-accent; font-size: $font-size-label; text-align: center; }
+    // Счётчик уведомлений — белая плашка; на телефоне поменьше и приподнята.
+    .header-counter { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 6px; background: $color-header-text; color: $color-accent; font: 600 12px/1 $font-body; @include respond-below('tablet') { position: relative; top: -8px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 5px; font-size: 10px; } }
     @include respond-below('laptop') { gap: 22px; }
-    @include respond-below('tablet') { order: 3; width: 100%; justify-content: space-between; gap: 12px; border-top: 1px solid rgba($color-white,.15); margin-left: 0; padding-top: 2px; button { font-size: 12px; } }
-    @include respond-below('mobile') { gap: 9px; button { font-size: 11px; } }
+    @include respond-below('tablet') { order: 3; width: 100%; justify-content: space-between; gap: 12px; border-top: 1px solid rgba($color-white,.15); margin-left: 0; padding-top: 2px; button { font-size: 14px; } }
+    @include respond-below('mobile') { gap: 9px; button { font-size: 13px; } }
   }
 
   .header-account {
@@ -117,9 +116,74 @@
     @include respond-below('tablet') { order: 2; margin-left: auto; margin-block: 7px; }
 
 
-    @include respond-below('mobile') { max-width: 120px; }
 
-    :deep(.user-avatar) { background: rgba($color-white, 0.13); color: $color-header-text; }
+    // Вариант В из макета: аватар ведёт в личный кабинет, белый значок-стрелка
+    // в углу аватара открывает меню аккаунта.
+    display: flex;
+    align-items: center;
+
+    :deep(.user-avatar) {
+      width: 36px;
+      height: 36px;
+      border: 1px solid rgba($color-white, 0.55);
+      background: transparent;
+      color: $color-header-text;
+      transition: box-shadow 200ms ease;
+      &::after { display: none; }
+      @include respond-below('tablet') { width: 34px; height: 34px; }
+    }
+
+    .account-avatar {
+      display: block;
+      padding: 0;
+      border: 0;
+      border-radius: 50%;
+      background: transparent;
+      cursor: pointer;
+      &:hover :deep(.user-avatar) { box-shadow: 0 0 0 3px rgba($color-white, 0.25); }
+      &:focus-visible { outline: 2px solid $color-white; outline-offset: 3px; }
+      &[aria-current='page'] :deep(.user-avatar) { box-shadow: 0 0 0 2px $color-accent, 0 0 0 3px $color-white; }
+    }
+
+    // Значок сидит на правом нижнем крае аватара; область нажатия больше самого кружка.
+    :deep(.dropdown) {
+      position: absolute;
+      right: -3px;
+      bottom: -3px;
+    }
+
+    :deep(.dropdown-trigger) {
+      position: relative;
+      min-height: 0;
+      padding: 0;
+      border-radius: 50%;
+      &::before { content: ''; position: absolute; inset: -8px; }
+      &:focus-visible { outline: 2px solid $color-white; outline-offset: 2px; }
+    }
+
+    .account-chevron {
+      display: grid;
+      place-items: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: $color-white;
+      color: $color-accent;
+      box-shadow: 0 0 0 2px $color-accent;
+      font-size: 12px;
+      :deep(svg) { width: 12px; height: 12px; transition: transform 200ms ease; }
+      @include respond-below('tablet') { width: 16px; height: 16px; }
+    }
+
+    :deep(.dropdown-trigger[aria-expanded='true']) .account-chevron :deep(svg) { transform: rotate(180deg); }
+    &:has(.dropdown-trigger[aria-expanded='true']) :deep(.user-avatar) { background: $color-white; color: $color-accent; border-color: $color-white; }
+
+    :deep(.dropdown-panel) { top: calc(100% + 12px); right: -3px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      :deep(.user-avatar),
+      .account-chevron :deep(svg) { transition: none; }
+    }
 
     .account-name {
       min-width: 0;
@@ -129,18 +193,18 @@
     }
 
     .account-identity {
-      padding: 8px 10px 14px;
+      padding: 10px 12px 12px;
       margin-bottom: 6px;
       border-bottom: 1px solid $color-border;
       overflow-wrap: anywhere;
 
-      strong { display: block; font-size: 13px; font-weight: 500; }
-      small { display: block; margin-top: 4px; color: $color-muted; font-size: 11px; }
+      strong { display: block; font-size: 15px; font-weight: 600; }
+      small { display: block; margin-top: 2px; color: $color-muted; font-size: 13px; }
     }
 
     .account-menu {
       nav { display: grid; }
-      .account-logout { color: $color-accent; }
+      .account-logout { color: $color-danger; :deep(svg) { color: $color-danger; } }
     }
 
     .account-error {
@@ -188,7 +252,7 @@
   }
 
   .header-note {
-    font-size: 11px;
+    font-size: 14px;
     color: $color-header-muted;
 
     @include respond-below('mobile') {

@@ -3,31 +3,33 @@
 @use "@/styles/mixins" as *;
 .people-page {
   padding-top: 0;
-  .people-back { padding-top: 22px; }
+  .people-back { padding-top: 28px; }
   .people-search {
-    max-width: 560px;
+    max-width: 520px;
+    margin: 20px 0 8px;
   }
   .people-list {
     width: 100%;
+    @include stagger-children(10, 35ms);
   }
   .person-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 25px;
-    padding: 24px 0;
+    gap: 16px;
+    padding: 16px 0;
     border-bottom: 1px solid $color-border;
     @include respond-below("tablet") {
       align-items: start;
       flex-direction: column;
-      gap: 17px;
-      padding: 21px 0;
+      gap: 12px;
+      padding: 14px 0;
     }
   }
   .person-identity {
     display: inline-flex;
     align-items: center;
-    gap: 15px;
+    gap: 14px;
     min-width: 0;
     padding: 0;
     border: 0;
@@ -41,12 +43,12 @@
     strong {
       display: block;
       font-size: 15px;
-      font-weight: 500;
+      font-weight: 600;
     }
     small {
       display: block;
       color: $color-muted;
-      font-size: 12px;
+      font-size: 13px;
       overflow-wrap: anywhere;
     }
     &:focus-visible {
@@ -57,22 +59,21 @@
   .person-profile {
     display: flex;
     align-items: center;
-    gap: 24px;
-    padding: 25px 0 28px;
+    gap: 22px;
+    padding: 26px 0;
     > div:not(.person-actions) {
       flex: 1;
       min-width: 0;
     }
     h1 {
-      font-size: 34px;
-      font-weight: 500;
       margin: 0;
+      font: 600 56px/1 $font-display;
       overflow-wrap: anywhere;
     }
     p {
       color: $color-muted;
-      font-size: 13px;
-      margin: 6px 0 0;
+      font-size: 15px;
+      margin: 4px 0 0;
       overflow-wrap: anywhere;
     }
     :deep(.person-actions) {
@@ -88,32 +89,26 @@
     @include respond-below("tablet") {
       gap: 18px;
       h1 {
-        font-size: 25px;
+        font-size: 36px;
       }
     }
   }
   .public-privacy {
     color: $color-muted;
-    font-size: 12px;
-    margin: 0 0 24px;
+    font-size: 14px;
+    margin: 0 0 16px;
   }
+  // Чужая коллекция — те же строки, что в каталоге, под каждой кнопка «в планы».
   .public-entry-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 22px;
-    @include respond-above("desktop") {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-    @include respond-below("tablet") {
-      display: flex;
-      flex-direction: column;
-      gap: 24px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px 16px;
+    margin-top: 10px;
+    @include respond-below('tablet') { gap: 0; }
+    @include stagger-children(8, 35ms);
+    @include respond-below("laptop") {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
-  .public-entry {
-    min-width: 0;
-    display: grid;
-    grid-template-rows: 1fr auto;
-    gap: 10px;
-  }
+
 }

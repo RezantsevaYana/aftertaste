@@ -13,10 +13,12 @@
           <button type="button" :aria-current="activePage === 'recommendations' ? 'page' : undefined" @click="emit('navigate', 'recommendations')">Уведомления<span v-if="social.count" class="header-counter">{{ social.count }}</span></button>
         </nav>
         <div class="header-account">
+          <button type="button" class="account-avatar" :aria-current="activePage === 'profile' ? 'page' : undefined" aria-label="Личный кабинет" @click="emit('profile')">
+            <UserAvatar :avatar="auth.user.avatar" :first-name="auth.user.firstName" :last-name="auth.user.lastName" />
+          </button>
           <BaseDropdown :label="accountMenuLabel" :disabled="auth.loading">
             <template #trigger>
-              <UserAvatar :avatar="auth.user.avatar" :first-name="auth.user.firstName" :last-name="auth.user.lastName" />
-
+              <span class="account-chevron" aria-hidden="true"><BaseIcon icon="lucide:chevron-down" /></span>
             </template>
             <template #default="{ close }">
               <div class="account-menu">

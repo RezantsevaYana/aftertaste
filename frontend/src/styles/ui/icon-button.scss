@@ -16,17 +16,15 @@
   &--compact,
   &--dense {
     flex-shrink: 0;
-    border: 1px solid $color-border;
+    border: 1px solid $color-frame;
     border-radius: $radius-button;
-    background: transparent;
-    color: $color-muted;
+    background: $color-white;
+    color: $color-text;
   }
 
   &--compact {
-    width: 40px;
-    height: 40px;
-
-    @include respond-below('mobile') { width: 38px; height: 38px; }
+    width: 38px;
+    height: 38px;
   }
 
   &--dense { width: 32px; height: 32px; }
@@ -44,8 +42,8 @@
   }
 
   :deep(.base-icon) {
-    width: 15px;
-    height: 15px;
+    width: 16px;
+    height: 16px;
   }
 
   @media (hover: hover) {
@@ -55,7 +53,7 @@
     }
 
     &--compact:hover:not(:disabled),
-    &--dense:hover:not(:disabled) { background: $color-soft; }
+    &--dense:hover:not(:disabled) { background: $color-hover; }
   }
 
   @media (prefers-reduced-motion: reduce) {

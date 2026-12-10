@@ -1,33 +1,40 @@
 // Цвета интерфейса: меняй тему здесь.
 $color-white: #ffffff;
-$color-text: #28282b;
-$color-background: #ffffff;
-$color-accent: #4f1718;
-$color-accent-hover: #3b1011;
-$color-highlight: #4f1718;
-$color-highlight-hover: #3b1011;
-$color-border: #e1dcda;
+$color-text: #26201e;
+$color-background: #f7f2ec;
+$color-accent: #5c1a24;
+$color-accent-hover: #3e0f17;
+$color-highlight: #5c1a24;
+$color-highlight-hover: #3e0f17;
+$color-border: #e4ddd5;
+// Рамки полей, кнопок и карточек — чуть темнее линий-разделителей.
+$color-frame: #d6cdc4;
 $color-celebration-highlight: #e98936;
-$color-scrollbar-thumb: #c9c3c1;
-$color-scrollbar-thumb-hover: #a69b98;
+$color-scrollbar-thumb: #cfc6bd;
+$color-scrollbar-thumb-hover: #9a918a;
 $color-scrollbar-track: transparent;
-$color-focus: #4f1718;
-$color-input-focus-border: #9e7778;
-$color-input-focus-ring: #4f171812;
+$color-focus: #5c1a24;
+$color-input-focus-border: #8f7f78;
+$color-input-focus-ring: #5c1a2412;
 $color-input-error-ring: #a04f4012;
 $color-surface: $color-background;
 $color-input-background: $color-white;
 $color-modal-background: $color-white;
 $color-header-background: $color-accent;
 $color-header-text: $color-white;
-$color-header-muted: rgba($color-white, 0.78);
-$color-cover-paper: #f9f7f3;
-$color-muted: #756b6c;
-$color-subtle: #756b6c;
-$color-soft: #f7f4f3;
-$color-skeleton: #eeeae8;
-$color-skeleton-highlight: #faf8f7;
-$color-accent-soft: #f5eeee;
+$color-header-muted: rgba(255, 255, 255, 0.72);
+$color-cover-paper: #f7f2ec;
+$color-muted: #716863;
+$color-subtle: #716863;
+$color-faint: #a0978f;
+$color-soft: #eee8e0;
+// Наведение на строки и пункты меню — тёплый серо-бежевый, без розового.
+$color-hover: #efeae3;
+// Пунктир между названием и оценкой в строке записи.
+$color-leader: #cbc1b7;
+$color-skeleton: #ece6de;
+$color-skeleton-highlight: #f6f1ec;
+$color-accent-soft: #eadcd5;
 $color-danger: #a04f40;
 $color-input-error-background: #fff8f7;
 $color-input-error-border: #c8877c;
@@ -47,26 +54,27 @@ $color-cover-wine-light: #99514e;
 $color-cover-background: $color-forest;
 $color-cover-text: $color-background;
 $color-score-background: $color-highlight;
-$color-card-shadow: #2020240c;
-$color-modal-shadow: #20202426;
+$color-card-shadow: #26201e0f;
+$color-modal-shadow: #26201e29;
 $color-vinyl: #202023;
 $color-vinyl-groove: #ffffff12;
 $color-vinyl-shine: #505055;
-$color-backdrop: #20202459;
+$color-backdrop: #26201e6b;
 
 $shadow-offset: 0 4px 14px $color-card-shadow;
 $shadow-card: 0 10px 24px $color-card-shadow;
 $shadow-modal: 0 24px 80px $color-modal-shadow;
 $radius-button: 9px;
-$radius-control: 12px;
+$radius-control: 9px;
 $radius-panel: 20px;
 
-$font-body: 'Onest', Arial, sans-serif;
-$font-display: $font-body;
+$font-body: 'Golos Text', Arial, sans-serif;
+// Заголовки, названия записей, оценки и месяцы.
+$font-display: 'Cormorant Garamond', Georgia, serif;
 
 // Общие роли текста и ритма интерфейса.
-$font-size-page-title: 42px;
-$font-size-page-title-mobile: 32px;
+$font-size-page-title: 64px;
+$font-size-page-title-mobile: 40px;
 $font-size-body: 14px;
 $font-size-meta: 12px;
 $font-size-label: 11px;

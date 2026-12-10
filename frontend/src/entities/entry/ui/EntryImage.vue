@@ -13,18 +13,19 @@ const props = defineProps<{
   type: ContentType
 }>()
 
+// Абстрактные рисунки в духе русского авангарда; своих нет у концертов, подкастов и лекций.
 const coverImages: Record<ContentType, string> = {
-  book: '/category-covers/joyful-v1/book.jpg',
-  film: '/category-covers/joyful-v1/film.jpg',
-  series: '/category-covers/joyful-v1/series.jpg',
-  theatre: '/category-covers/joyful-v1/theatre.jpg',
-  exhibition: '/category-covers/joyful-v1/exhibition.jpg',
-  song: '/category-covers/joyful-v1/album.jpg',
-  album: '/category-covers/joyful-v1/album.jpg',
-  concert: '/category-covers/joyful-v1/concert.jpg',
-  podcast: '/category-covers/joyful-v1/podcast.jpg',
-  lecture: '/category-covers/joyful-v1/lecture.jpg',
-  custom: '/category-covers/joyful-v1/exhibition.jpg',
+  book: '/category-covers/avant-garde-v1/book.jpg',
+  film: '/category-covers/avant-garde-v1/film.jpg',
+  series: '/category-covers/avant-garde-v1/series.jpg',
+  theatre: '/category-covers/avant-garde-v1/theatre.jpg',
+  exhibition: '/category-covers/avant-garde-v1/exhibition.jpg',
+  song: '/category-covers/avant-garde-v1/album.jpg',
+  album: '/category-covers/avant-garde-v1/album.jpg',
+  concert: '/category-covers/avant-garde-v1/album.jpg',
+  podcast: '/category-covers/avant-garde-v1/album.jpg',
+  lecture: '/category-covers/avant-garde-v1/exhibition.jpg',
+  custom: '/category-covers/avant-garde-v1/exhibition.jpg',
 }
 
 const coverImage = computed(() => coverImages[props.type])

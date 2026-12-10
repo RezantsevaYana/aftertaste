@@ -1,11 +1,9 @@
 @use '@/styles/variables' as *;
 @use '@/styles/mixins' as *;
+// Приглашение из «С кем» — белая панель: кто отметил, о какой записи, действия.
 .companion-invitation {
-  padding: 22px 0;
-  border-bottom: 1px solid $color-border;
-  &:first-child {
-    padding-top: 0;
-  }
+  @include panel;
+  margin-top: 24px;
   .invitation-person {
     display: inline-flex;
     gap: 10px;
@@ -15,18 +13,18 @@
     background: transparent;
     color: $color-text;
     text-align: left;
-    font-size: 14px;
-    font-weight: 500;
+    font-size: 15px;
+    font-weight: 600;
     &:focus-visible {
       outline: 2px solid $color-focus;
       outline-offset: 4px;
     }
   }
   .invitation-message {
-    margin: 12px 0 18px;
-    font-size: 13px;
-    line-height: 1.6;
-    color: $color-muted;
+    margin: 12px 0 16px;
+    font-size: 15px;
+    line-height: 1.55;
+    color: $color-text;
     max-width: 60ch;
   }
   .invitation-work {
@@ -34,8 +32,8 @@
     align-items: center;
     gap: 16px;
     :deep(.entry-image) {
-      width: 64px;
-      height: 85px;
+      width: 112px;
+      height: 76px;
       border-radius: 6px;
       flex-shrink: 0;
     }
@@ -44,26 +42,24 @@
     }
     h2 {
       margin: 0;
-      font-size: 20px;
-      font-weight: 600;
-      line-height: 1.35;
+      font: 600 26px/1.1 $font-display;
       overflow-wrap: anywhere;
     }
     p {
-      margin: 6px 0 0;
+      margin: 2px 0 0;
       font-size: 13px;
       color: $color-muted;
     }
     @include respond-below('mobile') {
       h2 {
-        font-size: 17px;
+        font-size: 22px;
       }
     }
   }
   .invitation-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 8px;
     margin-top: 18px;
   }
   .invitation-error {

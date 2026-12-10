@@ -9,23 +9,39 @@
   margin: 0;
   right: 5vw;
   bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: start;
   width: max-content;
-  max-width: min(420px, 90vw);
-  padding: 16px 48px 18px 18px;
+  max-width: min(400px, 90vw);
+  padding: 14px 44px 16px 14px;
   overflow: hidden;
-  border: 1px solid $color-accent-hover;
+  border: 0;
   border-radius: $radius-control;
-  background: $color-accent;
-  box-shadow: $shadow-modal;
+  background: $color-text;
+  box-shadow: 0 10px 30px rgba($color-text, 0.2);
   color: $color-white;
 
+  // Успех — светлый значок на чернильном; ошибка — тёмно-бордовый фон с заголовком.
+  .toast__icon {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    margin-top: -1px;
+    border-radius: 50%;
+    background: rgba($color-white, 0.14);
+    font-size: 13px;
+  }
+
+  &--success .toast__icon { background: $color-accent-soft; color: $color-accent; }
+  &--error { background: $color-accent-hover; }
+  &--error .toast__icon { background: $color-white; color: $color-accent-hover; }
+
   .toast__message {
-    flex: 1 1 100%;
-    strong { display: block; margin-bottom: 6px; font-size: 14px; font-weight: 600; }
+    min-width: 0;
+    strong { display: block; margin-bottom: 2px; font-size: 14px; font-weight: 600; }
   }
 
   p {
@@ -36,6 +52,8 @@
   }
 
   .toast__actions {
+    grid-column: 2;
+    margin-top: 10px;
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
@@ -49,10 +67,10 @@
 
   .toast__close {
     position: absolute;
-    top: 10px;
-    right: 10px;
+    top: 8px;
+    right: 8px;
     background: transparent;
-    color: $color-white;
+    color: rgba($color-white, 0.7);
     &:hover { background: rgba($color-white, 0.12); color: $color-white; }
     &:focus-visible { outline-color: $color-white; }
   }
@@ -60,8 +78,8 @@
   .toast__progress {
     position: absolute;
     inset: auto 0 0;
-    height: 3px;
-    background: rgba($color-white, 0.8);
+    height: 2px;
+    background: rgba($color-white, 0.4);
     transform-origin: left;
   }
 

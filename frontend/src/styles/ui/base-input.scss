@@ -5,16 +5,24 @@
 .field {
   &:has(.password-toggle) input { padding-right: 48px; }
 
+  // «Глаз» пароля — внутри поля: без своей рамки и круглого фона, фокус —
+  // аккуратная рамка по внутреннему краю, не выходит за границы инпута.
   :deep(.password-toggle) {
     position: absolute;
-    right: 0;
-    top: 0;
-    width: 44px;
-    height: 100%;
+    right: 4px;
+    top: 50%;
+    width: 40px;
+    height: 40px;
+    min-height: 0;
+    border: 0;
+    border-radius: 7px;
     color: $color-muted;
     background: transparent;
+    box-shadow: none;
+    transform: translateY(-50%);
 
-    &:focus-visible { outline-offset: -4px; }
+    &:hover:not(:disabled) { background: $color-hover; color: $color-text; border: 0; }
+    &:focus-visible { outline: 2px solid $color-focus; outline-offset: -2px; }
   }
 
   &.field--floating input[type='search'] {

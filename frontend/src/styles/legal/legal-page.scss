@@ -1,113 +1,180 @@
 @use '@/styles/variables' as *;
 @use '@/styles/mixins' as *;
+
+// Документы живут в той же системе, что и сервис: бордовая шапка, меню слева
+// (как в личном кабинете) и текст в белой панели с книжной типографикой.
 .legal-page {
+  display: flex;
+  flex-direction: column;
   min-height: 100dvh;
   color: $color-text;
-  background: $color-white;
-  .legal-header {
+  background: $color-background;
+  font-family: $font-body;
+}
+
+.legal-header {
+  background: $color-header-background;
+  color: $color-header-text;
+
+  &__inner {
     @include container;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 20px;
-    padding-block: 20px;
-    border-bottom: 1px solid $color-border;
-    a {
-      color: $color-accent;
-      font-size: 12px;
-      text-underline-offset: 3px;
-    }
-    .legal-brand {
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      font-size: 22px;
-      font-weight: 600;
-      text-decoration: none;
-    }
-    @include respond-below('mobile') {
-      gap: 12px;
-      .legal-brand {
-        font-size: 18px;
-      }
-      a {
-        font-size: 11px;
-      }
-    }
+    min-height: 64px;
+    @include respond-below('tablet') { min-height: 58px; }
   }
-  .legal-document {
-    width: 90%;
-    max-width: 74ch;
-    margin: 38px auto 48px;
-    h1 {
-      margin: 0;
-      font-size: 34px;
-      line-height: 1.25;
-      font-weight: 600;
-      overflow-wrap: anywhere;
-    }
-    h2 {
-      margin: 0 0 10px;
-      font-size: 20px;
-      font-weight: 600;
-      line-height: 1.4;
-    }
-    p {
-      font-size: 14px;
-      line-height: 1.8;
-      margin: 0 0 14px;
-      overflow-wrap: anywhere;
-    }
-    section {
-      margin-top: 30px;
-    }
-    .legal-version {
-      margin-top: 12px;
-      color: $color-muted;
-      font-size: 12px;
-    }
-    .legal-draft {
-      margin-top: 22px;
-      padding: 14px;
-      border-radius: 9px;
-      background: $color-soft;
-      color: $color-muted;
-      font-size: 12px;
-    }
-    .legal-contact {
-      margin-top: 30px;
-      a {
-        color: $color-accent;
-      }
-    }
-    @include respond-below('mobile') {
-      margin-top: 26px;
-      h1 {
-        font-size: 27px;
-      }
-      h2 {
-        font-size: 18px;
-      }
-      p {
-        font-size: 13px;
-      }
-    }
-  }
-  .legal-navigation {
-    @include container;
+
+  a { color: inherit; text-decoration: none; }
+
+  .legal-brand {
     display: flex;
-    flex-wrap: wrap;
-    gap: 14px 22px;
-    border-top: 1px solid $color-border;
-    padding-block: 22px;
-    a {
-      font-size: 12px;
-      color: $color-muted;
-      text-underline-offset: 3px;
-      &[aria-current='page'] {
-        color: $color-accent;
-        font-weight: 600;
-      }
-    }
+    align-items: center;
+    gap: 10px;
+    font: 600 28px/1 $font-display;
+    @include respond-below('mobile') { font-size: 24px; }
   }
+
+  .legal-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 0 14px;
+    border: 1px solid rgba($color-white, 0.4);
+    border-radius: $radius-button;
+    font-size: 14px;
+    font-weight: 600;
+    transition: background-color 200ms ease, border-color 200ms ease;
+    &:hover { background: rgba($color-white, 0.1); border-color: rgba($color-white, 0.7); }
+    &:focus-visible { outline: 2px solid $color-white; outline-offset: 2px; }
+    @include respond-below('mobile') { padding: 0 10px; font-size: 13px; }
+  }
+}
+
+.legal-layout {
+  @include container;
+  display: grid;
+  grid-template-columns: 260px minmax(0, 1fr);
+  align-items: start;
+  gap: 64px;
+  flex: 1;
+  padding-block: 44px 64px;
+
+  @include respond-below('laptop') { gap: 32px; grid-template-columns: 220px minmax(0, 1fr); }
+  @include respond-below('tablet') { display: block; padding-block: 12px 40px; }
+}
+
+.legal-navigation {
+  position: sticky;
+  top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  &__title { @include kicker; margin: 0 0 10px 14px; }
+
+  a {
+    padding: 11px 14px;
+    border: 1px solid transparent;
+    border-radius: $radius-control;
+    color: $color-muted;
+    font-size: 15px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: background-color 180ms ease, color 180ms ease;
+    &:hover { background: $color-hover; color: $color-text; }
+    &[aria-current='page'] { border-color: $color-frame; background: $color-white; color: $color-accent; font-weight: 600; }
+  }
+
+  // На телефоне — горизонтальная лента документов над текстом.
+  @include respond-below('tablet') {
+    position: static;
+    flex-direction: row;
+    gap: 6px;
+    margin: 0 -5vw 12px;
+    padding: 4px 5vw;
+    overflow-x: auto;
+    scrollbar-width: none;
+    &::-webkit-scrollbar { display: none; }
+    &__title { display: none; }
+    a { flex-shrink: 0; padding: 8px 12px; font-size: 14px; white-space: nowrap; }
+  }
+}
+
+.legal-document {
+  @include panel;
+  min-width: 0;
+  max-width: 820px;
+  padding: 44px 56px 48px;
+  animation: legal-in 320ms ease both;
+
+  @include respond-below('laptop') { padding: 32px; }
+  @include respond-below('tablet') { padding: 24px 18px 28px; }
+  @media (prefers-reduced-motion: reduce) { animation: none; }
+
+  h1 {
+    margin: 8px 0 0;
+    font: 600 52px/1 $font-display;
+    overflow-wrap: anywhere;
+    @include respond-below('tablet') { font-size: 36px; }
+  }
+
+  h2 {
+    margin: 0 0 10px;
+    font: 600 26px/1.15 $font-display;
+    @include respond-below('tablet') { font-size: 22px; }
+  }
+
+  p {
+    margin: 0 0 12px;
+    font-size: 15px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+    @include respond-below('tablet') { font-size: 14px; }
+  }
+
+  section {
+    margin-top: 28px;
+    padding-top: 24px;
+    border-top: 1px solid $color-border;
+  }
+
+  .legal-version { @include kicker; margin: 0; }
+
+  .legal-draft {
+    margin: 22px 0 0;
+    padding: 14px 16px;
+    border-radius: $radius-control;
+    background: $color-soft;
+    color: $color-muted;
+    font-size: 14px;
+    line-height: 1.55;
+  }
+
+  .legal-contact {
+    margin: 28px 0 0;
+    padding-top: 20px;
+    border-top: 1px solid $color-border;
+    color: $color-muted;
+    a { color: $color-accent; font-weight: 600; text-underline-offset: 3px; }
+  }
+
+  .legal-error h1 { font-size: 36px; }
+  .legal-error p { margin-top: 10px; color: $color-muted; }
+}
+
+.legal-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  &__title { width: 60%; height: 48px; }
+  &__meta { width: 24%; height: 14px; margin-bottom: 18px; }
+  &__line { width: 100%; height: 14px; &:nth-child(3n) { width: 82%; } }
+}
+
+@keyframes legal-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
 }

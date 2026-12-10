@@ -3,7 +3,9 @@
     ref="modal"
     :before-close="() => !savingVisibility"
     :title="entry.title"
+    :eyebrow="entryTypeLabel"
     compact
+    wide
     @close="emit('close')"
     >
     <template #header-actions>
@@ -13,38 +15,20 @@
     <template #title>
       <span class="detail-title">
         <span>{{ entry.title }}</span>
-        <span v-if="!isPlan" class="detail-rating" :aria-label="`Оценка ${entry.rating} из ${RATING_MAX}`">
-          <b class="detail-rating-value">{{ entry.rating }}</b><small>/ {{ RATING_MAX }}</small>
-        </span>
+        <span v-if="!isPlan" class="detail-rating" :class="{ 'detail-rating--favorite': entry.rating === RATING_MAX, 'detail-rating--low': entry.rating === 1 }" :aria-label="`Оценка ${entry.rating} из ${RATING_MAX}`">{{ entry.rating }}<small aria-hidden="true">/{{ RATING_MAX }}</small></span>
       </span>
     </template>
     <div class="detail-meta">
       <span class="detail-tag"><BaseIcon icon="lucide:tag" />{{ entryTypeLabel }}</span>
       <span class="detail-tag"><BaseIcon icon="lucide:calendar-days" />{{ entryDate }}</span>
     </div>
-    <dl v-if="entry.author || entry.director || entry.genre" class="detail-fields">
+    <dl v-if="entry.author || entry.director || entry.genre || entry.artist || entry.theatreGenre || entry.venue" class="detail-fields">
       <div v-if="entry.type === 'book' && entry.author"><dt>Автор</dt><dd>{{ entry.author }}</dd></div>
+      <div v-if="isMusicType(entry.type) && entry.artist"><dt>Исполнитель</dt><dd>{{ entry.artist }}</dd></div>
       <div v-if="entry.director"><dt>Режиссёр</dt><dd>{{ entry.director }}</dd></div>
       <div v-if="entry.genre"><dt>Жанр</dt><dd>{{ entry.genre }}</dd></div>
-    </dl>
-    <dl v-if="isMusicType(entry.type) && entry.artist" class="detail-fields">
-      <div>
-        <dt>Исполнитель</dt>
-        <dd>{{ entry.artist }}</dd>
-      </div>
-    </dl>
-    <dl
-      v-if="entry.type === 'theatre' && (entry.theatreGenre || entry.venue)"
-      class="detail-fields"
-    >
-      <div v-if="entry.theatreGenre">
-        <dt>Жанр</dt>
-        <dd>{{ theatreGenreLabel }}</dd>
-      </div>
-      <div v-if="entry.venue">
-        <dt>Место просмотра</dt>
-        <dd>{{ entry.venue }}</dd>
-      </div>
+      <div v-if="entry.type === 'theatre' && entry.theatreGenre"><dt>Жанр</dt><dd>{{ theatreGenreLabel }}</dd></div>
+      <div v-if="entry.type === 'theatre' && entry.venue"><dt>Место просмотра</dt><dd>{{ entry.venue }}</dd></div>
     </dl>
     <PhotoGallery v-if="photos.length" :photos="photos" :label="entry.title" />
     <section class="detail-section">

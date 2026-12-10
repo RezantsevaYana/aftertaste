@@ -1,5 +1,10 @@
 // Lucide icons, ISC license; bundled locally to avoid third-party requests.
 export const localIcons = {
+  "lucide:exclamation": {
+    "width": 24,
+    "height": 24,
+    "body": "<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-width=\"2.5\" d=\"M12 5v9m0 5h.01\"/>"
+  },
   "lucide:arrow-left": {
     "width": 24,
     "height": 24,

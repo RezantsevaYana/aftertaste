@@ -2,16 +2,16 @@
 @use "@/styles/mixins" as *;
 .social-heading {
   @include page-heading;
-  margin: 25px 0 23px;
+  margin: 44px 0 22px;
 
-  @include respond-below('tablet') { margin: 20px 0 18px; }
+  @include respond-below('tablet') { margin: 18px 0 14px; }
 }
 
 .social-tabs { @include section-tabs; }
 
 .social-error {
   color: $color-danger;
-  font-size: 13px;
+  font-size: 14px;
   overflow-wrap: anywhere;
   button {
     font: inherit;
@@ -36,17 +36,5 @@
   }
 }
 .social-empty {
-  padding: 50px 0 65px;
-  text-align: center;
-  h2 {
-    font-size: 24px;
-    font-weight: 500;
-  }
-  p {
-    margin: 12px auto 22px;
-    color: $color-muted;
-    max-width: 45ch;
-    font-size: 13px;
-  }
-  @include mobile-empty-state;
+  @include empty-state;
 }

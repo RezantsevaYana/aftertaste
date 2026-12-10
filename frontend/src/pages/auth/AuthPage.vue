@@ -6,7 +6,7 @@
   >
     <aside class="auth-story" aria-hidden="true">
       <div>
-        <h2>Своя коллекция.<br />Свои впечатления.</h2>
+        <h2>Своя коллекция.<br /><em>Свои впечатления.</em></h2>
         <p>
           Для всего, что хочется запомнить: книг, фильмов, музыки и встреч с
           искусством.
@@ -15,13 +15,13 @@
       <div>
         <div class="auth-story-covers">
           <img
-            src="/category-covers/joyful-v1/book.jpg"
+            src="/category-covers/avant-garde-v1/book.jpg"
             alt=""
             width="161"
             height="190"
           />
           <img
-            src="/category-covers/joyful-v1/album.jpg"
+            src="/category-covers/avant-garde-v1/album.jpg"
             alt=""
             width="161"
             height="155"

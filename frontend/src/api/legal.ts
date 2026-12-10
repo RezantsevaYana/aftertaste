@@ -8,6 +8,8 @@ export interface LegalMetadata {
   url: string
 }
 export interface LegalDocument extends LegalMetadata {
+  /** Адрес для обращений из LEGAL_CONTACT_EMAIL; пустой, если не задан. */
+  contactEmail: string
   text: string
   sections: { title: string; paragraphs: string[] }[]
 }

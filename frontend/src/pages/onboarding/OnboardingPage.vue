@@ -9,7 +9,7 @@
     <div class="onboarding-stage" :class="{ 'onboarding-stage--single': step === 1 || step === 3 }">
       <template v-if="step === 0">
         <div class="onboarding-story">
-          <h1 id="onboarding-title" ref="heading" tabindex="-1">Всё, что хочется запомнить</h1>
+          <h1 id="onboarding-title" ref="heading" tabindex="-1">Всё, что хочется <em>запомнить</em></h1>
           <p class="lead">Книги, фильмы, музыка — твои планы и впечатления в одном месте.</p>
           <nav v-sliding-tabs class="onboarding-tabs" aria-label="Пример записи">
             <button v-for="item in sections" :key="item.value" type="button" :aria-current="section === item.value ? 'page' : undefined" @click="section = item.value">{{ item.label }}</button>
@@ -23,13 +23,20 @@
         <p class="lead">Выбери категории для своей коллекции.</p>
         <div class="category-options" role="group" aria-label="Часто используемые категории" :aria-describedby="categoryError ? 'onboarding-category-error' : undefined">
           <SelectionTag v-for="category in offeredCategories" :key="category.key" :selected="selected.includes(category.key)" :disabled="blocked" @toggle="toggleCategory(category.key)">{{ category.name }}</SelectionTag>
+          <SelectionTag v-for="category in customCategories" :key="category.key" :selected="category.enabled" :disabled="blocked || preferences.saving" @toggle="toggleCustomCategory(category)">{{ category.name }}</SelectionTag>
+          <SelectionTag v-if="!customOpen" add :disabled="blocked" @toggle="openCustomCategory">Своя категория</SelectionTag>
         </div>
-        <div class="category-feedback" :class="{ 'category-feedback--error': categoryError }"><p role="status">Выбрано: {{ selected.length }}</p><p v-if="categoryError" id="onboarding-category-error" role="alert">{{ categoryError }}</p></div>
-        <aside class="categories-later"><strong>Можно изменить позже</strong><p>В личном кабинете можно включать категории и создавать свои.</p></aside>
+        <form v-if="customOpen" class="custom-category" novalidate @submit.prevent="addCustomCategory">
+          <BaseInput id="onboarding-custom-category" v-model="customName" label="Название своей категории" :error="customError" :disabled="customSaving" autocomplete="off" />
+          <BaseButton type="submit" :loading="customSaving" loading-label="Добавляем…">Добавить</BaseButton>
+          <IconButton icon="lucide:x" label="Отменить" size="compact" :disabled="customSaving" @click="closeCustomCategory" />
+        </form>
+        <div class="category-feedback" :class="{ 'category-feedback--error': categoryError }"><p role="status">Выбрано: {{ selectedCount }}</p><p v-if="categoryError" id="onboarding-category-error" role="alert">{{ categoryError }}</p></div>
+        <aside class="categories-later"><strong>Не нашлось нужного?</strong><p>Добавь свою категорию — например, настолки или комиксы. Потом её можно переименовать или удалить в личном кабинете.</p></aside>
       </div>
       <template v-else-if="step === 2">
         <div class="onboarding-story">
-          <h1 id="onboarding-title" ref="heading" tabindex="-1">Делись с друзьями</h1>
+          <h1 id="onboarding-title" ref="heading" tabindex="-1">Делись с <em>друзьями</em></h1>
           <p class="lead">Советуй понравившееся и сохраняй рекомендации.</p>
           <p class="explanation">Смотрели вместе? Отметь друга в «С кем» — он сможет добавить свою оценку.</p>
           
@@ -69,6 +76,11 @@ import { EntryImage, getTypeForCategory, type Entry, type EntryDraft, type Catal
 import BaseButton from '@/shared/ui/buttons/BaseButton.vue'
 import SelectionTag from '@/shared/ui/buttons/SelectionTag.vue'
 import BaseIcon from '@/shared/ui/icons/BaseIcon.vue'
+import BaseInput from '@/shared/ui/form/BaseInput.vue'
+import IconButton from '@/shared/ui/buttons/IconButton.vue'
+import useVuelidate from '@vuelidate/core'
+import { required, maxLength } from '@vuelidate/validators'
+import type { AccountCategory } from '@/api/account'
 import UserAvatar from '@/shared/ui/avatar/UserAvatar.vue'
 import { vSlidingTabs } from '@/shared/directives/sliding-tabs'
 import { usePreferencesStore } from '@/stores/preferences'
@@ -97,6 +109,48 @@ const attemptedCategories = ref(false)
 const offeredCategories = computed(() => preferences.categories.filter(category => !category.custom))
 const selected = ref<CatalogCategory[]>(props.replay ? offeredCategories.value.filter(category => category.enabled).map(category => category.key) : [])
 const categoriesSaved = ref(false)
+// Свои категории создаются сразу на сервере и включены; выбор переключает их отдельно.
+const customCategories = computed(() => preferences.categories.filter(category => category.custom))
+const selectedCount = computed(() => selected.value.length + customCategories.value.filter(category => category.enabled).length)
+const customOpen = ref(false)
+const customName = ref('')
+const customSaving = ref(false)
+const customAttempted = ref(false)
+const customServerError = ref('')
+const customV$ = useVuelidate({ name: { required, maxLength: maxLength(60) } }, { name: customName })
+const customError = computed(() => customServerError.value || (customAttempted.value && customV$.value.name.$invalid ? 'Укажи название, до 60 символов' : ''))
+async function openCustomCategory() {
+  if (blocked.value) return
+  customOpen.value = true
+  await nextTick()
+  document.getElementById('onboarding-custom-category')?.focus()
+}
+function closeCustomCategory() {
+  customOpen.value = false
+  customName.value = ''
+  customAttempted.value = false
+  customServerError.value = ''
+  customV$.value.$reset()
+}
+async function addCustomCategory() {
+  if (customSaving.value || preferences.saving) return
+  customAttempted.value = true
+  customServerError.value = ''
+  if (!await customV$.value.$validate()) { document.getElementById('onboarding-custom-category')?.focus(); return }
+  customSaving.value = true
+  try {
+    await preferences.addCategory(customName.value.trim())
+    closeCustomCategory()
+    categoryError.value = ''
+  } catch (cause) {
+    customServerError.value = cause instanceof Error ? cause.message : 'Не удалось добавить категорию'
+  } finally { customSaving.value = false }
+}
+async function toggleCustomCategory(category: AccountCategory) {
+  if (blocked.value) return
+  try { await preferences.setCategoryEnabled(category.key, !category.enabled) }
+  catch { categoryError.value = 'Не удалось сохранить выбор. Попробуй снова.' }
+}
 const formOpen = ref(false)
 const formStatus = ref<EntryStatus>('done')
 const formSaving = ref(false)
@@ -119,7 +173,7 @@ async function saveFirstEntry(draft: EntryDraft) {
     formError.value = `${cause instanceof Error ? cause.message : 'Не удалось сохранить запись.'} Заполненные поля остались в форме.`
   } finally { formSaving.value = false }
 }
-const blocked = computed(() => moving.value || saving.value || props.finishing || formSaving.value || formOpen.value)
+const blocked = computed(() => moving.value || saving.value || props.finishing || formSaving.value || formOpen.value || customSaving.value)
 const sections: { value: EntryStatus; label: string }[] = [{ value: 'done', label: 'Впечатления' }, { value: 'plan', label: 'Планы' }]
 const sectionDescription = computed(() => section.value === 'done' ? 'Ставь оценки, оставляй отзывы и фото — чтобы вспомнить, как это было.' : 'Сохраняй то, до чего хочется добраться. Когда придёт время, выбирай из своих планов.')
 const skipLabel = computed(() => step.value === 1 ? 'Настрою позже' : 'Сразу в коллекцию')
@@ -152,14 +206,15 @@ function toggleCategory(key: CatalogCategory) {
   if (blocked.value) return
   selected.value = selected.value.includes(key) ? selected.value.filter(value => value !== key) : [...selected.value, key]
   categoriesSaved.value = false
-  categoryError.value = attemptedCategories.value && !selected.value.length ? 'Выбери категорию или настрой позже.' : ''
+  categoryError.value = attemptedCategories.value && !selectedCount.value ? 'Выбери категорию или настрой позже.' : ''
 }
 async function next() {
   if (blocked.value) return
   if (step.value === 1) {
     attemptedCategories.value = true
-    if (!selected.value.length) { categoryError.value = 'Выбери категорию или настрой позже.'; return }
-    if (!categoriesSaved.value) {
+    if (!selectedCount.value) { categoryError.value = 'Выбери категорию или настрой позже.'; return }
+    // Встроенные категории сохраняются списком; если выбраны только свои — список не трогаем.
+    if (!categoriesSaved.value && selected.value.length) {
       saving.value = true
       categoryError.value = ''
       try { await preferences.saveCategorySelection(selected.value); categoriesSaved.value = true }

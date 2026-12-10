@@ -24,18 +24,11 @@
 
     > .base-icon {
       position: absolute;
-      right: 12px;
-      top: 15px;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
       color: $color-muted;
-
-      @include respond-below('tablet') {
-        right: 10px;
-        top: 13px;
-      }
-
-      @include respond-below('mobile') {
-        top: 12px;
-      }
+      pointer-events: none;
     }
 
     > span {
@@ -66,12 +59,12 @@
     white-space: nowrap;
 
     &:hover {
-      background: $color-soft;
+      background: $color-hover;
     }
 
     &.is-active {
-      background: $color-accent-soft;
-      color: $color-accent;
+      background: $color-accent;
+      color: $color-white;
     }
 
     &:focus-visible {

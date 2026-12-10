@@ -2,123 +2,145 @@
 @use '@/styles/mixins' as *;
 @include modal-actions;
 
+// Карточка записи: крупное название с засечками и оценка «N/10» рядом — как в строке каталога.
 .detail-title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 14px;
+  display: inline;
+  font-size: 36px;
+  line-height: 1.05;
 
-  > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+  @include respond-below('mobile') { font-size: 28px; }
+
+  > span:first-child { overflow-wrap: anywhere; }
 
   .detail-rating {
-    display: inline-flex;
-    align-items: baseline;
-    gap: 4px;
-    flex-shrink: 0;
-    padding: 6px 8px;
-    border-radius: 9px;
-    background: $color-accent;
-    color: $color-white;
-    font-size: 22px;
-    font-weight: 600;
-    line-height: 1;
-    letter-spacing: -0.5px;
+    margin-left: 10px;
+    color: $color-text;
+    font: 600 30px/1 $font-display;
+    font-variant-numeric: lining-nums;
+    white-space: nowrap;
 
-    .detail-rating-value {
-      color: $color-white;
-      font: 700 22px/1 $font-body;
-      font-variant-numeric: lining-nums tabular-nums;
-      letter-spacing: -0.02em;
+    small {
+      color: $color-muted;
+      font: italic 500 15px $font-display;
     }
-    small { color: $color-white; font-size: 10px; font-weight: 400; letter-spacing: 0; }
 
-    @include respond-below('mobile') {
-      font-size: 22px;
-      .detail-rating-value { font-size: 22px; }
+    &--favorite {
+      color: $color-accent;
+      font-style: italic;
+
+      small { color: $color-accent; }
     }
+
+    &--low {
+      color: $color-faint;
+      font-style: italic;
+
+      small { color: $color-faint; }
+    }
+
+    @include respond-below('mobile') { font-size: 24px; }
   }
 }
 
 .detail-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 10px;
+  gap: 8px;
 
   .detail-tag {
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 5px 9px;
-    border: 1px solid $color-border;
-    border-radius: 7px;
-    background: $color-accent-soft;
+    min-height: 30px;
+    padding: 0 10px;
+    border-radius: $radius-control;
+    background: $color-soft;
     color: $color-text;
-    font-size: 11px;
-    line-height: 1.4;
+    font-size: 13px;
 
-    :deep(svg) { width: 13px; height: 13px; color: $color-accent; flex-shrink: 0; }
+    :deep(svg) { width: 16px; height: 16px; color: $color-accent; flex-shrink: 0; }
   }
 }
 
 .detail-fields {
   display: grid;
-  gap: 8px;
-  margin: 0 0 10px;
-  font-size: 14px;
-  line-height: 1.5;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 18px 0 0;
+  font-size: 15px;
+  line-height: 1.45;
 
   dt {
-    color: $color-subtle;
+    color: $color-muted;
     font-size: 12px;
   }
 
   dd {
-    margin: 4px 0 0;
+    margin: 2px 0 0;
+    font-weight: 500;
     overflow-wrap: anywhere;
   }
 
-  @include respond-below('tablet') {
-    gap: 8px;
-    margin-bottom: 10px;
+  @include respond-below('mobile') { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+:deep(.photo-gallery) { margin-top: 18px; }
+
+// Разделы карточки: подпись мелкими заглавными над линией.
+@mixin detail-block {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid $color-border;
+
+  h3 {
+    margin: 0 0 8px;
+    @include kicker;
+  }
+
+  @include respond-below('mobile') {
+    margin-top: 16px;
+    padding-top: 14px;
   }
 }
 
 .detail-section {
-  border-top: 1px solid $color-border;
-  padding-top: 10px;
-  margin-top: 10px;
+  @include detail-block;
 
-  h3 { margin: 0 0 6px; font-size: 14px; font-weight: 600; }
   .detail-review {
-    font-size: 14px;
-    line-height: 1.6;
+    margin: 0;
+    font: 500 20px/1.4 $font-display;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-    margin: 0;
   }
+
   .detail-visibility {
-    margin-top: 12px;
-    p { font-size: 11px; line-height: 1.5; color: $color-muted; margin: 6px 0 0; }
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 16px;
+    align-items: center;
+    margin-top: 16px;
+
+    p { margin: 0; color: $color-muted; font-size: 13px; line-height: 1.45; }
+
+    @include respond-below('mobile') {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
+    }
   }
 }
 
 .detail-social {
-  border-top: 1px solid $color-border;
-  padding-top: 10px;
-  margin-top: 10px;
+  @include detail-block;
 
   .detail-social-heading {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 6px;
-
-    h3 { font-size: 14px; font-weight: 600; margin: 0; }
+    gap: 20px;
   }
-  p { margin: 0 0 4px; font-size: 13px; overflow-wrap: anywhere; }
-  small { display: block; color: $color-muted; font-size: 11px; }
+
+  p { margin: 0; font-size: 15px; overflow-wrap: anywhere; }
+  small { display: block; margin-top: 2px; color: $color-muted; font-size: 13px; line-height: 1.45; }
 }
 
 .detail-share {
@@ -126,5 +148,5 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 16px;
 }

@@ -108,12 +108,26 @@
   .field .select-trigger,
   .field textarea {
     width: 100%;
-    border: 1px solid $color-border;
+    border: 1px solid $color-frame;
     border-radius: $radius-control;
-    padding: 12px;
+    padding: 12px 14px;
     background: $color-input-background;
-    color: $color-book-text;
-    min-height: 44px;
+    color: $color-text;
+    font-size: 15px;
+    min-height: 50px;
+  }
+
+  // Автозаполнение браузера не красит поле в голубой: оставляем белый фон и чернила.
+  .field input:-webkit-autofill,
+  .field input:-webkit-autofill:hover,
+  .field input:-webkit-autofill:focus {
+    -webkit-text-fill-color: $color-text;
+    caret-color: $color-accent;
+    box-shadow: 0 0 0 1000px $color-input-background inset;
+    transition: background-color 9999s ease-out 0s;
+  }
+  .field input:-webkit-autofill:focus {
+    box-shadow: 0 0 0 1000px $color-input-background inset, 0 0 0 4px $color-input-focus-ring;
   }
 
   .field--invalid input,
@@ -126,7 +140,7 @@
 
   .field textarea {
     resize: vertical;
-    line-height: 1.7;
+    line-height: 1.5;
   }
 
   // Размер текста предотвращает автоматическое приближение полей в iOS.
@@ -148,9 +162,9 @@
     select,
     .select-trigger,
     textarea {
-      min-height: 44px;
-      padding: 17px 12px 5px;
-      line-height: 20px;
+      min-height: 50px;
+      padding: 21px 14px 5px;
+      line-height: 22px;
       transition:
         border-color 0.15s,
         box-shadow 0.15s;
@@ -158,31 +172,25 @@
       &:focus {
         outline: none;
         border-color: $color-input-focus-border;
-        box-shadow: 0 0 0 2px $color-input-focus-ring;
+        box-shadow: 0 0 0 4px $color-input-focus-ring;
       }
 
+      // На телефоне поля чуть ниже — как в нижних листах прототипа.
       @include respond-below('tablet') {
-        min-height: 40px;
-        padding: 15px 10px 5px;
-        line-height: 18px;
-      }
-
-      @include respond-below('mobile') {
-        min-height: 38px;
-        padding-top: 14px;
-        padding-bottom: 4px;
+        min-height: 48px;
+        padding: 20px 13px 4px;
       }
     }
 
     .field__label {
       position: absolute;
-      top: 12px;
-      left: 12px;
-      right: 30px;
+      top: 14px;
+      left: 15px;
+      right: 36px;
       color: $color-muted;
-      font-size: 13px;
+      font-size: 15px;
       font-weight: 400;
-      line-height: 20px;
+      line-height: 22px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -192,13 +200,8 @@
         font-size 0.15s;
 
       @include respond-below('tablet') {
-        top: 10px;
-        left: 10px;
-        line-height: 18px;
-      }
-
-      @include respond-below('mobile') {
-        top: 9px;
+        top: 13px;
+        left: 14px;
       }
     }
 
@@ -227,13 +230,12 @@
       )
       .field__label,
     .field__control:has(input:autofill) .field__label {
-      top: 5px;
-      font-size: $font-size-label;
-      line-height: 12px;
+      top: 7px;
+      font-size: 11px;
+      line-height: 13px;
 
       @include respond-below('tablet') {
-        top: 3px;
-        line-height: 11px;
+        top: 6px;
       }
     }
 
@@ -247,13 +249,11 @@
     }
 
     textarea {
-      @include respond-below('tablet') {
-        height: 90px;
-        min-height: 76px;
-      }
+      min-height: 104px;
+      padding-top: 25px;
 
-      @include respond-below('mobile') {
-        min-height: 76px;
+      @include respond-below('tablet') {
+        min-height: 96px;
       }
     }
   }
@@ -264,7 +264,7 @@
     .select-trigger:focus,
     textarea:focus {
       border-color: $color-input-error-border;
-      box-shadow: 0 0 0 2px $color-input-error-ring;
+      box-shadow: 0 0 0 4px $color-input-error-ring;
     }
   }
 }
@@ -318,6 +318,10 @@
     @include respond-below('mobile') {
       flex-direction: column;
       align-items: stretch;
+      gap: 8px;
+
+      :deep(.button) { width: 100%; }
+      :deep(.button--text) { min-height: 32px; }
     }
   }
 }
@@ -325,13 +329,19 @@
 @mixin page-heading {
   h1 {
     margin: 0;
-    font: 500 #{$font-size-page-title}/ 1.2 $font-body;
-    letter-spacing: -0.9px;
+    font: 600 #{$font-size-page-title}/ 0.98 $font-display;
+    letter-spacing: -0.01em;
     overflow-wrap: anywhere;
+
+    // Акцентное слово заголовка — бордовый курсив: «Моя <em>коллекция</em>».
+    em {
+      color: $color-accent;
+      font-style: italic;
+      font-weight: 500;
+    }
 
     @include respond-below('tablet') {
       font-size: $font-size-page-title-mobile;
-      letter-spacing: -0.7px;
     }
   }
 
@@ -339,75 +349,152 @@
     margin: 12px 0 0;
     max-width: 65ch;
     color: $color-muted;
-    font-size: $font-size-body;
-    line-height: 1.6;
+    font-size: 17px;
+    line-height: 1.5;
 
     @include respond-below('tablet') {
-      font-size: 13px;
+      font-size: 14px;
     }
   }
 }
 
+// Заголовок раздела внутри панели: с засечками, под ним пояснение.
 @mixin section-heading {
-  border-bottom: 1px solid $color-border;
-  padding-bottom: $space-form-gap;
-  margin-bottom: $space-form-section;
+  margin-bottom: 22px;
 
   h2 {
-    margin: 0 0 8px;
-    font-size: 23px;
-    font-weight: 600;
-    line-height: 1.3;
+    margin: 0;
+    font: 600 28px/1.1 $font-display;
 
     @include respond-below('tablet') {
-      font-size: 20px;
+      font-size: 26px;
     }
   }
 
   p {
-    margin: 0;
+    margin: 4px 0 0;
     color: $color-muted;
-    font-size: 13px;
-    line-height: 1.6;
+    font-size: 14px;
+    line-height: 1.45;
   }
 
   @include respond-below('tablet') {
-    padding-bottom: $space-form-gap;
-    margin-bottom: $space-form-section;
+    margin-bottom: 18px;
+  }
+}
+
+// Белая панель с рамкой — содержимое раздела кабинета.
+@mixin panel {
+  padding: 32px 36px;
+  border: 1px solid $color-frame;
+  border-radius: $radius-control;
+  background: $color-white;
+
+  @include respond-below('tablet') {
+    padding: 20px 16px;
+  }
+}
+
+// Тег выбора: белый с рамкой, выбранный — сплошной бордовый с белым текстом.
+// Используется в SelectionTag, в выборе категорий и жанров «Выбрать за меня».
+@mixin chip($selected: '&[aria-pressed="true"]') {
+  min-height: 44px;
+  border: 1px solid $color-frame;
+  border-radius: $radius-control;
+  background: $color-white;
+  color: $color-text;
+  font-size: 15px;
+  font-weight: 500;
+  transition: background-color 200ms ease, color 200ms ease, border-color 200ms ease;
+
+  @media (hover: hover) {
+    &:hover { background: $color-hover; border-color: $color-input-focus-border; }
+  }
+
+  #{$selected} {
+    &,
+    &:hover { border-color: $color-accent; background: $color-accent; color: $color-white; }
+
+    small { color: $color-accent-soft; }
+  }
+
+  @include respond-below('tablet') { min-height: 40px; font-size: 14px; }
+  @media (prefers-reduced-motion: reduce) { transition: none; }
+}
+
+// Подпись мелкими заглавными: категория записи, надзаголовок модалки, название раздела.
+@mixin kicker($size: 12px) {
+  color: $color-muted;
+  font: 600 #{$size}/1.3 $font-body;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+// Заголовок группы записей: месяц с засечками и счётчик мелкими заглавными.
+@mixin month-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin: 40px 0 16px;
+
+  @include respond-below('tablet') { margin: 22px 0 10px; }
+
+  h2 {
+    margin: 0;
+    color: $color-text;
+    font: 600 44px/1 $font-display;
+    font-variant-numeric: lining-nums;
+
+    &::first-letter { text-transform: uppercase; }
+
+    @include respond-below('tablet') { font-size: 32px; }
+  }
+
+  > span {
+    @include kicker;
+    white-space: nowrap;
   }
 }
 
 @mixin section-tabs {
   display: flex;
-  gap: 24px;
+  gap: 30px;
   margin-bottom: 20px;
   border-bottom: 1px solid $color-border;
+  // Прокрутка остаётся для узких экранов, но без видимой полосы.
   overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
 
   button {
     display: inline-flex;
     flex-shrink: 0;
-    align-items: center;
-    gap: 8px;
+    align-items: baseline;
+    gap: 7px;
     min-height: 44px;
-    padding: 10px 0 12px;
+    padding: 12px 0 13px;
     border: 0;
     border-bottom: 2px solid transparent;
     background: transparent;
     color: $color-muted;
-    font-size: $font-size-body;
+    font-size: 17px;
     font-weight: 500;
     white-space: nowrap;
+    transition: color 160ms ease;
 
+    // Счётчик рядом с названием — бордовый.
     span {
-      font-size: $font-size-meta;
-      font-weight: 400;
+      color: $color-accent;
+      font-size: inherit;
+      font-weight: 500;
     }
     &[aria-current='page'] {
-      color: $color-accent;
+      color: $color-text;
+      font-weight: 600;
     }
     &:hover {
-      color: $color-accent;
+      color: $color-text;
     }
     &:focus-visible {
       outline: 2px solid $color-focus;
@@ -415,13 +502,15 @@
     }
 
     @include respond-below('tablet') {
-      font-size: 13px;
+      min-height: 40px;
+      padding: 8px 0 11px;
+      font-size: 15px;
     }
   }
 
   @include respond-below('tablet') {
-    gap: 20px;
-    margin-bottom: 16px;
+    gap: 22px;
+    margin-bottom: 14px;
   }
 }
 
@@ -432,31 +521,41 @@
   gap: $space-form-gap;
 }
 
+// Заголовок формы входа, регистрации и восстановления — крупный с засечками.
 @mixin form-title {
-  margin: 0 0 $space-form-related;
-  font-size: 32px;
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.6px;
+  margin: 0;
+  font: 600 60px/0.98 $font-display;
+  letter-spacing: -0.01em;
 
   @include respond-below('tablet') {
-    font-size: 26px;
+    font-size: 42px;
   }
 }
 
 // Компактные пустые состояния каталога и социальных разделов.
+// Пустое состояние: плотный центрированный блок без лишних отступов.
+@mixin empty-state {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 48px 0 56px;
+  text-align: center;
+  h2 { margin: 0; font: 600 32px/1.1 $font-display; }
+  p { margin: 10px auto 20px; max-width: 42ch; color: $color-muted; font-size: 15px; line-height: 1.5; }
+  @include mobile-empty-state;
+}
+
 @mixin mobile-empty-state {
   @include respond-below('tablet') {
-    padding: 24px 0;
+    padding: 28px 0 32px;
     h2 {
       margin: 0;
-      font-size: 18px;
-      line-height: 1.35;
+      font-size: 26px;
+      line-height: 1.15;
     }
     p {
       margin: 8px auto 16px;
       max-width: 34ch;
-      font-size: 12px;
+      font-size: 14px;
       line-height: 1.5;
     }
   }
@@ -467,12 +566,12 @@
   appearance: none;
   display: inline-grid;
   place-items: center;
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   padding: 0;
   flex-shrink: 0;
-  border: 1px solid $color-muted;
-  border-radius: 4px;
+  border: 1px solid $color-frame;
+  border-radius: 5px;
   background: $color-white;
   color: $color-white;
   cursor: pointer;
@@ -527,4 +626,24 @@
       color: HighlightText;
     }
   }
+}
+
+// Плавное появление блока снизу; $stagger — сколько первых детей появляются по очереди.
+@mixin appear($duration: 360ms, $delay: 0ms) {
+  animation: ui-appear $duration cubic-bezier(0.22, 1, 0.36, 1) $delay both;
+  @media (prefers-reduced-motion: reduce) { animation: none; }
+}
+
+@mixin stagger-children($count: 8, $step: 40ms, $duration: 360ms) {
+  > * { @include appear($duration); }
+  @for $i from 2 through $count {
+    > :nth-child(#{$i}) { animation-delay: ($i - 1) * $step; }
+  }
+}
+
+// Всплывающие панели и меню: лёгкое проявление с масштабом.
+@mixin pop-in($origin: top right) {
+  transform-origin: $origin;
+  animation: ui-pop 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  @media (prefers-reduced-motion: reduce) { animation: none; }
 }

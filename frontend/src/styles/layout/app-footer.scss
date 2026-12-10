@@ -1,21 +1,30 @@
 @use '@/styles/variables' as *;
 @use '@/styles/mixins' as *;
 
+// Линия футера идёт во всю ширину окна, как шапка; содержимое — по оси контейнера.
 .site-footer {
-  @include container;
-  padding: 32px 0 40px;
   margin-top: 40px;
-  display: flex;
-  justify-content: space-between;
-  gap: 20px;
   border-top: 1px solid $color-border;
   color: $color-muted;
-  font-size: 11px;
+  font-size: 14px;
+
+  @include respond-below('tablet') { margin-top: 24px; }
+}
+
+.site-footer__inner {
+  @include container;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 22px 0 30px;
+
+  > span { color: $color-text; font: italic 500 18px/1.2 $font-display; }
 
   nav {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px 18px;
+    gap: 10px 22px;
     button {
       padding: 0;
       border: 0;
@@ -25,21 +34,21 @@
     }
     a, button {
       color: inherit;
-      text-underline-offset: 3px;
-      &:hover {
-        color: $color-accent;
-      }
+      text-decoration: none;
+      transition: color 180ms ease;
+      &:hover { color: $color-accent; }
     }
   }
 
   @include respond-below('mobile') {
     flex-direction: column;
+    align-items: flex-start;
     gap: 10px;
+    font-size: 13px;
   }
 
   @include respond-below('tablet') {
-    margin-top: 24px;
     // Оставляем место для закреплённого действия каталога и домашнего индикатора.
-    padding: 20px 0 calc(80px + env(safe-area-inset-bottom, 0px));
+    padding: 20px 0 calc(84px + env(safe-area-inset-bottom, 0px));
   }
 }

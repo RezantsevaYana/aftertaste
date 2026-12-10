@@ -45,7 +45,7 @@
     grid-area: 1 / 1;
     min-width: 0;
     padding: 3px;
-    h3 { margin: 0; font-size: 20px; font-weight: 600; line-height: 1.35; letter-spacing: -.3px; &:focus { outline: none; } }
+    h3 { margin: 0; font: 600 26px/1.1 $font-display; &:focus { outline: none; } }
     @include respond-below('mobile') { h3 { font-size: 18px; } }
   }
   .picker-description { margin: 8px 0 18px; color: $color-muted; font-size: 12px; line-height: 1.5; }
@@ -57,7 +57,7 @@
     padding: 3px;
     border: 0;
   }
-  .picker-category-skeleton { width: 130px; height: 40px; border-radius: 22px; }
+  .picker-category-skeleton { width: 130px; height: 44px; border-radius: $radius-control; }
   .picker-category {
     position: relative;
     display: inline-flex;
@@ -65,23 +65,17 @@
     gap: 7px;
     min-width: 0;
     max-width: 100%;
-    min-height: 40px;
-    padding: 9px 13px;
-    border: 1px solid $color-border;
-    border-radius: 24px;
-    background: $color-soft;
+    @include chip('&--chosen');
+    padding: 8px 14px;
     cursor: pointer;
-    transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
     > :deep(.base-icon) { flex-shrink: 0; font-size: 16px; }
-    > span { display: flex; align-items: center; gap: 8px; min-width: 0; }
-    strong { display: block; font-size: 12px; font-weight: 500; line-height: 1.4; overflow-wrap: anywhere; }
-    small { display: block; color: $color-muted; font-size: 10px; white-space: nowrap; }
+    > span { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+    strong { display: block; font-size: inherit; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
+    small { display: block; color: $color-muted; font-size: 12px; white-space: nowrap; }
     .picker-category-check { display: none; }
     &:has(input:focus-visible) { outline: 2px solid $color-focus; outline-offset: 2px; }
-    &:hover:not(.picker-category--empty) { border-color: $color-input-focus-border; background: $color-accent-soft; }
-    &--chosen, &--chosen:hover:not(.picker-category--empty) { border-color: $color-accent; background: $color-accent; color: $color-white; small { color: $color-rating-favorite-muted; } }
-    &--empty { opacity: .5; cursor: default; }
-    @include respond-below('mobile') { padding: 8px 11px; min-height: 38px; }
+    &--empty { opacity: .5; cursor: default; &:hover { background: $color-white; border-color: $color-frame; } }
+    &--chosen small { color: $color-accent-soft; }
   }
   .picker-category input,
   .picker-genre input,
@@ -111,23 +105,18 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    min-height: 36px;
+    @include chip('&--chosen');
     max-width: 100%;
-    padding: 7px 10px;
-    border: 1px solid $color-border;
-    border-radius: 24px;
-    font-size: 12px;
+    padding: 6px 12px;
     cursor: pointer;
-    transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease;
     > span { overflow-wrap: anywhere; }
-    small { color: $color-muted; font-size: 10px; }
+    small { color: $color-muted; font-size: 12px; }
     &:has(input:focus-visible) { outline: 2px solid $color-focus; outline-offset: 2px; }
-    &:hover { border-color: $color-input-focus-border; }
-    &--chosen { border-color: $color-accent; background: $color-accent; color: $color-white; small { color: $color-rating-favorite-muted; } }
+    &--chosen small { color: $color-accent-soft; }
   }
 
-  .picker-matches { margin: 16px 0 4px; color: $color-muted; font-size: 12px; strong { color: $color-accent; font-weight: 600; } }
-  .picker-note { margin: 16px 0 0; color: $color-muted; font-size: 12px; line-height: 1.5; }
+  .picker-matches { margin: 16px 0 4px; color: $color-muted; font-size: 14px; strong { color: $color-accent; font-weight: 600; } }
+  .picker-note { margin: 16px 0 0; color: $color-muted; font-size: 13px; line-height: 1.5; }
   .picker-load-error,
   .picker-error { color: $color-danger; font-size: 12px; line-height: 1.5; }
   .picker-error { margin: 14px 0 0; }
@@ -147,8 +136,8 @@
   .picker-reel-slot { display: flex; align-items: center; justify-content: center; height: 56px; padding-inline: 12px; color: $color-accent; font-size: 18px; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .picker-result {
     text-align: center;
-    h3 { margin-top: 16px; font-size: 23px; overflow-wrap: anywhere; }
-    @include respond-below('mobile') { h3 { font-size: 21px; } }
+    h3 { margin-top: 16px; font: 600 32px/1.1 $font-display; overflow-wrap: anywhere; }
+    @include respond-below('mobile') { h3 { font-size: 28px; } }
   }
   .picker-result-art {
     position: relative;

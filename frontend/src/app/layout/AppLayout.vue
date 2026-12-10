@@ -4,7 +4,7 @@
     <main class="page">
       <slot />
     </main>
-    <AppFooter />
+    <AppFooter v-if="!authScreen" />
   </div>
 </template>
 

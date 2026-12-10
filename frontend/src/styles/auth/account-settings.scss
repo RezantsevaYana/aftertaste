@@ -3,16 +3,16 @@
 
 .account-settings {
   .settings-heading { @include section-heading; }
-  .settings-note { color: $color-muted; font-size: 12px; line-height: 1.7; margin: 0 0 $space-form-gap; }
-  h3 { margin: $space-form-section 0 $space-form-related; font-size: 16px; font-weight: 600; }
+  .settings-note { margin: 0 0 16px; padding: 14px 16px; border-radius: $radius-control; background: $color-soft; font-size: 14px; line-height: 1.5; }
+  h3 { margin: 26px 0 8px; @include kicker; }
   .category-row {
     display: flex;
     align-items: center;
-    gap: 14px;
-    padding-block: 12px;
+    gap: 16px;
+    padding-block: 14px;
     border-bottom: 1px solid $color-border;
   }
-  .category-symbol { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: $color-soft; color: $color-accent; flex-shrink: 0; }
+  .category-symbol { display: grid; place-items: center; width: 40px; height: 40px; border-radius: $radius-control; background: $color-soft; color: $color-accent; flex-shrink: 0; :deep(svg) { width: 18px; height: 18px; } }
   .category-info { flex: 1; min-width: 0; overflow-wrap: anywhere;
     .category-name { display: flex; align-items: center; gap: 8px;
       :deep(.icon-button) { flex-shrink: 0; }
@@ -26,11 +26,11 @@
         }
       }
     }
-    strong { font-size: 13px; font-weight: 500; }
-    small { display: block; margin-top: 4px; color: $color-muted; font-size: 11px; }
+    strong { font-size: 15px; font-weight: 600; }
+    small { display: block; color: $color-muted; font-size: 13px; }
   }
   .add-category {
-    p { color: $color-muted; font-size: 12px; line-height: 1.6; }
+    p { color: $color-muted; font-size: 14px; line-height: 1.5; }
   }
   .add-category-form {
     display: flex;
@@ -47,8 +47,9 @@
     gap: $space-form-gap;
     padding-block: $space-form-gap;
     border-bottom: 1px solid $color-border;
-    strong { font-size: 13px; font-weight: 500; overflow-wrap: anywhere; }
-    p { color: $color-muted; font-size: 12px; line-height: 1.6; margin: 6px 0 0; }
+    padding-block: 14px;
+    strong { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+    p { color: $color-muted; font-size: 13px; line-height: 1.45; margin: 2px 0 0; }
     &--select {
       :deep(.field) { width: 240px; flex-shrink: 0; }
       @include respond-below('tablet') { align-items: stretch; flex-direction: column; gap: $space-form-gap;
@@ -56,5 +57,5 @@
       }
     }
   }
-  .settings-error { color: $color-danger; font-size: 13px; line-height: 1.6; margin-top: $space-form-gap; }
+  .settings-error { color: $color-danger; font-size: 14px; line-height: 1.5; margin-top: $space-form-gap; }
 }

@@ -22,14 +22,14 @@
 }
 
 .intro {
-  padding: 25px 0 23px;
+  padding: 44px 0 28px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 24px;
 
   @include respond-below('tablet') {
-    padding: 8px 0;
+    padding: 18px 0 4px;
     flex-direction: column;
     align-items: flex-start;
     gap: 12px;
@@ -51,10 +51,14 @@
     @include respond-below('tablet') {
       position: fixed;
       z-index: 20;
+      // Как в макете: во всю ширину контейнера, над домашним индикатором.
+      left: max(5vw, env(safe-area-inset-left, 0px));
       right: max(5vw, env(safe-area-inset-right, 0px));
       bottom: max(12px, env(safe-area-inset-bottom, 0px));
-      box-shadow: $shadow-card;
       border-radius: $radius-button;
+      box-shadow: 0 10px 28px rgba($color-text, 0.22);
+
+      > :deep(.button) { width: 100%; min-height: 50px; }
     }
   }
 
@@ -63,13 +67,46 @@
   }
 
   @include page-heading;
-  h1 { @include respond-below('tablet') { font-size: 28px; line-height: 1.2; } }
   .intro-description { @include respond-below('tablet') { margin-top: 4px; line-height: 1.4; } }
 
   .intro-break {
     @include respond-below('tablet') {
       display: none;
     }
+  }
+}
+
+// Вкладки разделов слева, поиск и даты справа; сверху чернильная линия, снизу — светлая.
+.catalog-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  border-top: 1px solid $color-text;
+  border-bottom: 1px solid $color-border;
+
+  :deep(.catalog-sections) { padding-top: 20px; }
+
+  .desktop-filters {
+    flex: 0 1 720px;
+    min-width: 0;
+    padding: 20px 0 12px;
+
+    @include respond-below('tablet') { display: none; }
+  }
+
+  @include respond-below('laptop') {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+
+    .desktop-filters { flex-basis: auto; padding-top: 4px; }
+  }
+
+  @include respond-below('tablet') {
+    border-top: 0;
+
+    :deep(.catalog-sections) { padding-top: 0; }
   }
 }
 
@@ -142,7 +179,7 @@
   flex-direction: column;
   align-items: stretch;
   gap: 12px;
-  padding-block: 8px;
+  padding-block: 18px 4px;
   margin-bottom: 4px;
   transition: padding 180ms ease, margin-bottom 180ms ease;
 
@@ -154,10 +191,19 @@
     margin-bottom: 0;
   }
 
+  // Категории — тихие фильтры, как в макете: обычный вес, выбранная — чернильная,
+  // бордо остаётся за основными действиями.
   .filters {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+
+    > :deep(.button) { font-weight: 500; }
+    > :deep(.button--primary) {
+      border-color: $color-text;
+      background: $color-text;
+      &:hover:not(:disabled) { border-color: $color-text; background: $color-text; }
+    }
 
     @include respond-below('tablet') {
       flex-wrap: nowrap;
@@ -181,26 +227,26 @@
 }
 
 .catalog-search-panel {
+  display: none;
   padding-block: 8px;
-  border-top: 1px solid $color-border;
   background: $color-background;
   transition: padding 180ms ease;
 
   @media (prefers-reduced-motion: reduce) { transition: none; }
 
   @include respond-below('tablet') {
-    border-top: 0;
+    display: block;
     padding-block: 4px;
   }
 
-  .desktop-filters {
-    @include respond-below('tablet') {
-      display: none;
-    }
-  }
-
+  // Компактный поиск и «Фильтры» на телефоне — оба по 46px.
   .mobile-search-row {
     display: none;
+
+    :deep(input) { min-height: 46px; height: 46px; padding: 19px 12px 4px; }
+    :deep(.field--filled .field__label),
+    :deep(.field__control:focus-within .field__label) { top: 5px; font-size: 11px; transform: none; }
+    > :deep(.button) { min-height: 46px; }
 
     :deep(.field:not(.field--filled) .field__control:not(:focus-within) .field__label) {
       top: 50%;
@@ -248,6 +294,8 @@
 
   @include respond-below('tablet') { min-height: 32px; margin-bottom: 6px; }
 
+  .catalog-results__skeleton { display: block; width: 96px; :deep(.skeleton) { height: 14px; } }
+
   .catalog-reset {
     opacity: 1;
     visibility: visible;
@@ -267,6 +315,6 @@
   p {
     margin: 0;
     color: $color-muted;
-    font-size: 13px;
+    font-size: 14px;
   }
 }

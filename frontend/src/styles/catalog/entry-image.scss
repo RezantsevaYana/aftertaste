@@ -12,5 +12,5 @@
 
   }
 
-  :deep(.cover-illustration img) { object-fit: contain; }
+  :deep(.cover-illustration img) { object-fit: cover; }
 }

@@ -19,7 +19,7 @@
     .search-icon {
       position: absolute;
       z-index: 1;
-      left: 13px;
+      left: 15px;
       top: 50%;
       transform: translateY(-50%);
       width: 17px;
@@ -28,13 +28,13 @@
       pointer-events: none;
     }
 
-    :deep(input) { padding-left: 39px; }
-    :deep(.field__label) { left: 39px; }
+    :deep(input) { padding-left: 42px; }
+    :deep(.field__label) { left: 43px; }
   }
 
   .date-fields {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 100px;
+    grid-template-columns: minmax(0, 1fr) 130px;
     gap: 10px;
     min-width: 0;
 

@@ -27,19 +27,11 @@
 
   .select-chevron {
     position: absolute;
-    right: 12px;
-    top: 15px;
+    right: 16px;
+    top: 50%;
+    margin-top: -8px;
     color: $color-muted;
     pointer-events: none;
-
-    @include respond-below('tablet') {
-      right: 10px;
-      top: 13px;
-    }
-
-    @include respond-below('mobile') {
-      top: 12px;
-    }
   }
 
   .select-clear {
@@ -72,25 +64,25 @@
   position: fixed;
   z-index: 100;
   font-family: $font-body;
-  font-size: 13px;
-  max-height: 220px;
+  font-size: 15px;
+  max-height: 260px;
   overflow-y: auto;
   overscroll-behavior: contain;
   margin: 0;
   padding: 5px;
   list-style: none;
-  border: 1px solid $color-border;
+  border: 1px solid $color-frame;
   border-radius: $radius-control;
   background: $color-input-background;
-  box-shadow: $shadow-card;
+  box-shadow: 0 10px 30px rgba($color-text, 0.1);
 
   .select-option {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    min-height: 36px;
-    padding: 8px 10px;
+    min-height: 40px;
+    padding: 8px 12px;
     border-radius: 7px;
     cursor: pointer;
     overflow-wrap: anywhere;
@@ -99,10 +91,11 @@
 
     &.is-selected {
       color: $color-accent;
+      font-weight: 500;
     }
 
     &.is-active {
-      background: $color-accent-soft;
+      background: $color-hover;
     }
   }
 }

@@ -17,12 +17,11 @@
       flex: 1;
     }
 
-    :deep(.site-footer) {
-      margin-top: 16px;
-      padding-block: 12px max(12px, env(safe-area-inset-bottom, 0px));
-    }
+    :deep(.site-footer) { margin-top: 16px; }
+    :deep(.site-footer__inner) { padding-block: 12px max(12px, env(safe-area-inset-bottom, 0px)); }
   }
 
+  // Вход и регистрация — во всю ширину: бордовая колонка продолжает шапку.
   &--auth {
     .page {
       display: grid;
@@ -34,15 +33,21 @@
       }
     }
 
-    :deep(.site-header),
-    :deep(.site-footer) {
-      flex-shrink: 0;
+    .page:has(> .auth-page) {
+      display: flex;
+      align-items: stretch;
+      width: 100%;
+      max-width: none;
+      padding: 0;
     }
 
-    :deep(.site-footer) {
-      margin-top: 0;
-      padding-block: 16px max(16px, env(safe-area-inset-bottom, 0px));
-    }
+    // Без футера: шапка и экран входа вместе занимают ровно высоту окна.
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    :deep(.site-header) { flex-shrink: 0; }
+    .page { min-height: 0; overflow-y: auto; }
+    @media (max-height: 640px) { height: auto; overflow: visible; .page { overflow: visible; } }
   }
   &--onboarding {
     .page {
