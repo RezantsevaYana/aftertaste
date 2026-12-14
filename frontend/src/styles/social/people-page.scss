@@ -112,3 +112,15 @@
   }
 
 }
+
+// Подзаголовок группы во вкладке «Заявки».
+.people-group-title {
+  margin: 22px 0 4px;
+  color: $color-muted;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+
+  &:first-child { margin-top: 8px; }
+}

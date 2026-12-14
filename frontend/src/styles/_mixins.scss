@@ -534,6 +534,25 @@
   }
 }
 
+// Горизонтальная лента на телефоне уходит под край экрана, а не обрывается
+// у отступа контейнера: поля компенсируют отрицательные отступы, первый
+// элемент стоит на прежнем месте. $gutter — боковой отступ родителя.
+@mixin scroll-bleed($gutter: 5vw) {
+  margin-inline: calc(-1 * #{$gutter});
+  padding-inline: $gutter;
+  scroll-padding-inline: $gutter;
+}
+
+// То же для вкладок с линией снизу: линия остаётся в ширину контейнера.
+// Фон прокручиваемого блока не прокручивается, поэтому линия стоит на месте.
+@mixin section-tabs-bleed($gutter: 5vw) {
+  @include scroll-bleed($gutter);
+  border-bottom: 0;
+  background: linear-gradient($color-border, $color-border) no-repeat;
+  background-position: $gutter 100%;
+  background-size: calc(100% - 2 * #{$gutter}) 1px;
+}
+
 // Единый ритм для всех форм, независимо от страницы и способа открытия.
 @mixin form-stack {
   display: flex;

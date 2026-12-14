@@ -1,10 +1,14 @@
 <template>
   <section class="account-settings" aria-labelledby="privacy-title" :aria-busy="preferences.saving">
-    <div class="settings-heading"><h2 id="privacy-title">Приватность</h2><p>Твои правила для планов и рецензий.</p></div>
+    <div class="settings-heading"><h2 id="privacy-title">Приватность</h2><p>Твои правила для поиска, планов и рецензий.</p></div>
     <p class="settings-note">Названия записей и оценки доступны другим пользователям. Личные пометки «С кем» видны только тебе.</p>
     <div class="setting-row">
       <div><strong>Друзья могут видеть мои планы</strong><p>Названия и запланированные даты.</p></div>
       <BaseSwitch :model-value="preferences.settings.plansVisible" label="Друзья могут видеть мои планы" :disabled="preferences.saving" @update:model-value="setPlans" />
+    </div>
+    <div class="setting-row">
+      <div><strong>Находить меня в поиске</strong><p>По имени и нику в разделе «Люди». Друзья и заявки останутся.</p></div>
+      <BaseSwitch :model-value="preferences.settings.searchable" label="Находить меня в поиске" :disabled="preferences.saving" @update:model-value="setSearchable" />
     </div>
     <h3>Кому видны рецензии</h3>
     <p class="settings-note">Правило по умолчанию для каждой категории. В конкретной записи можно выбрать иначе. Название и оценка остаются видимыми всем пользователям.</p>
@@ -36,6 +40,7 @@ async function save(action: () => Promise<void>) {
   catch (cause) { error.value = cause instanceof Error ? cause.message : 'Не удалось сохранить настройки' }
 }
 function setPlans(value: boolean) { void save(() => preferences.setPlansVisible(value)) }
+function setSearchable(value: boolean) { void save(() => preferences.setSearchable(value)) }
 function setVisibility(key: CatalogCategory, value: string | undefined) {
   if (value === 'private' || value === 'friends') void save(() => preferences.setReviewVisibility(key, value))
 }

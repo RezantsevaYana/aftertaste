@@ -1,6 +1,6 @@
 <template>
   <BaseModal ref="modal" title="С кем" :before-close="beforeClose" @close="emit('close')">
-    <p class="social-modal-note">{{ entry.status === 'plan' ? 'Пока это план, отметки видны только тебе.' : 'Отмеченным друзьям придёт приглашение добавить совместное впечатление. Передадим название, автора, жанр, место и даты — без твоей оценки, отзыва и фото.' }}</p>
+    <p class="social-modal-note">{{ entry.status === 'plan' ? 'Пока это план, отметки видны только тебе. Когда завершишь план, предложим отправить отмеченным друзьям приглашение.' : 'Отмеченным друзьям придёт приглашение добавить совместное впечатление. Передадим название, автора, жанр, место и даты — без твоей оценки, отзыва и фото.' }}</p>
     <div class="companion-chips"><span v-for="(person, index) in draft" :key="person.userId ?? person.name" class="companion-chip">{{ person.name }}<IconButton icon="lucide:x" :label="`Убрать ${person.name}`" :disabled="saving" @click="draft.splice(index, 1)" /></span><span v-if="!draft.length" class="social-modal-note">Никто не выбран</span></div>
     <form id="companions-form" class="social-modal-form" novalidate @submit.prevent="submit">
       <BaseInput id="companion-name" v-model="name" label="Имя человека без аккаунта" maxlength="80" :disabled="saving" :error="nameError" @keydown.enter.prevent="addName()" />

@@ -85,6 +85,15 @@ export class SocialController {
   async dismiss(@Req() req: AuthRequest, @Param('id') id: string) {
     await this.social.handleRecommendation(req.user.id, id, false);
   }
+  @Get('notifications')
+  notifications(@Req() req: AuthRequest) {
+    return this.social.notifications(req.user.id);
+  }
+  @Post('notifications/seen')
+  @HttpCode(204)
+  async seen(@Req() req: AuthRequest, @Body() body: unknown) {
+    await this.social.markSeen(req.user.id, body);
+  }
   @Get('companion-invitations')
   companionInvitations(@Req() req: AuthRequest) {
     return this.social.companionInvitations(req.user.id);

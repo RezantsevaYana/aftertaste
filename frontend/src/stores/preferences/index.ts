@@ -4,7 +4,7 @@ import { completeOnboarding, selectCategories, createCategory, deleteCategory, l
 import type { CatalogCategory } from '@/entities/entry'
 
 export const usePreferencesStore = defineStore('preferences', () => {
-  const settings = ref<AccountSettings>({ plansVisible: false, onboardingCompleted: true, categories: [] })
+  const settings = ref<AccountSettings>({ plansVisible: false, searchable: true, onboardingCompleted: true, categories: [] })
   const ready = ref(false)
   const loading = ref(false)
   const saving = ref(false)
@@ -16,7 +16,7 @@ export const usePreferencesStore = defineStore('preferences', () => {
 
   function reset() {
     generation++
-    settings.value = { plansVisible: false, onboardingCompleted: true, categories: [] }
+    settings.value = { plansVisible: false, searchable: true, onboardingCompleted: true, categories: [] }
     ready.value = false
     loading.value = false
     error.value = ''
@@ -64,19 +64,21 @@ export const usePreferencesStore = defineStore('preferences', () => {
   const removeCategory = (key: CatalogCategory, options: DeleteCategoryOptions) => save(() => deleteCategory(key, options))
   const saveCategorySelection = (keys: CatalogCategory[]) => save(() => selectCategories(keys))
   const finishOnboarding = () => save(completeOnboarding)
-  async function setPlansVisible(visible: boolean) {
+  async function setPrivacy(key: 'plansVisible' | 'searchable', value: boolean) {
     if (saving.value) return
-    const previous = settings.value.plansVisible
+    const previous = settings.value[key]
     const version = generation
-    settings.value.plansVisible = visible
-    try { await save(() => updatePrivacy(visible)) }
+    settings.value[key] = value
+    try { await save(() => updatePrivacy({ [key]: value })) }
     catch (cause) {
-      if (version === generation) settings.value.plansVisible = previous
+      if (version === generation) settings.value[key] = previous
       throw cause
     }
   }
+  const setPlansVisible = (visible: boolean) => setPrivacy('plansVisible', visible)
+  const setSearchable = (searchable: boolean) => setPrivacy('searchable', searchable)
   function isEnabled(key: CatalogCategory) { return categories.value.some(category => category.key === key && category.enabled) }
   function reviewVisibility(key: CatalogCategory): ReviewVisibility { return categories.value.find(category => category.key === key)?.reviewVisibility ?? 'private' }
 
-  return { settings, categories, enabledCategories, categoryOptions, ready, loading, saving, error, reset, load, setCategoryEnabled, setReviewVisibility, addCategory, removeCategory, saveCategorySelection, finishOnboarding, setPlansVisible, isEnabled, reviewVisibility }
+  return { settings, categories, enabledCategories, categoryOptions, ready, loading, saving, error, reset, load, setCategoryEnabled, setReviewVisibility, addCategory, removeCategory, saveCategorySelection, finishOnboarding, setPlansVisible, setSearchable, isEnabled, reviewVisibility }
 })

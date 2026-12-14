@@ -5,7 +5,7 @@ import type { ContentType, Entry, EntryDraft } from '@/entities/entry'
 export interface PeopleResult {
   users: SocialPerson[]
   nextCursor: string | null
-  counts: { friends: number; following: number; requests: number }
+  counts: { friends: number; following: number; requests: number; outgoing: number }
 }
 export interface Work {
   type: ContentType
@@ -22,7 +22,29 @@ export interface Recommendation {
   work: Work
   note: string
   createdAt: string
+  /** Входящий совет: открытая запись отправителя с его оценкой, если она доступна. */
+  senderEntry?: { id: string; rating: number | null } | null
 }
+export type SentStatus = 'pending' | 'accepted' | 'declined' | 'unfriended' | 'closed'
+export interface SentRecommendation extends Recommendation {
+  entryId: string
+  status: SentStatus
+  handledAt: string | null
+  seen: boolean
+}
+export interface FriendRequest {
+  person: Person
+  createdAt: string
+}
+export interface SocialEvent {
+  id: string
+  kind: 'friend' | 'recommendation' | 'companion'
+  person: Person
+  work: Work | null
+  createdAt: string
+  seen: boolean
+}
+export type SeenScope = 'friends' | 'sent' | 'joint'
 export interface PlanResult {
   id: string
   created: boolean
@@ -60,8 +82,10 @@ export const acceptFriend = (id: string) => apiRequest<void>(`/social/friends/${
 export const removeFriend = (id: string) => apiRequest<void>(`/social/friends/${path(id)}`, { method: 'DELETE' })
 export const setFollowing = (id: string, enabled: boolean) => apiRequest<void>(`/social/following/${path(id)}`, { method: enabled ? 'PUT' : 'DELETE' })
 export const copyToPlans = (personId: string, entryId: string) => apiRequest<PlanResult>(`/social/people/${path(personId)}/entries/${path(entryId)}/plan`, { method: 'POST' })
-export const loadRecommendations = () => apiRequest<{ incoming: Recommendation[]; sent: Recommendation[] }>('/social/recommendations')
-export const sendRecommendation = (entryId: string, recipientId: string, note: string) => apiRequest<{ id: string }>('/social/recommendations', { method: 'POST', body: JSON.stringify({ entryId, recipientId, note }) })
+export const loadRecommendations = () => apiRequest<{ incoming: Recommendation[]; sent: SentRecommendation[] }>('/social/recommendations')
+export const sendRecommendation = (entryId: string, recipientIds: string[], note: string) => apiRequest<{ id: string; sent: { recipientId: string; id: string }[]; skipped: { recipientId: string; reason: 'pending' | 'accepted' }[] }>('/social/recommendations', { method: 'POST', body: JSON.stringify({ entryId, recipientIds, note }) })
+export const loadNotifications = () => apiRequest<{ requests: FriendRequest[]; events: SocialEvent[] }>('/social/notifications')
+export const markNotificationsSeen = (scope: SeenScope) => apiRequest<void>('/social/notifications/seen', { method: 'POST', body: JSON.stringify({ scope }) })
 export const acceptRecommendation = (id: string) => apiRequest<PlanResult>(`/social/recommendations/${path(id)}/accept`, { method: 'POST' })
 export const dismissRecommendation = (id: string) => apiRequest<void>(`/social/recommendations/${path(id)}`, { method: 'DELETE' })
 export const saveCompanions = (entryId: string, companions: Companion[]) => apiRequest<{ companions: Companion[]; invitationsSent: number }>(`/social/entries/${path(entryId)}/companions`, { method: 'PUT', body: JSON.stringify({ companions }) })

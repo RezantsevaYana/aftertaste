@@ -1,5 +1,5 @@
 import { sessionCookieOptions } from './session-cookie.js';
-import { Body, Controller, Get, HttpCode, Patch, Post, Req, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Patch, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { PasswordResetService } from './password-reset.service.js';
 import type { Request, Response } from 'express';
 import { AuthGuard, sessionToken, type AuthRequest } from './auth.guard.js';
@@ -75,5 +75,13 @@ export class AuthController {
   @UseGuards(AuthGuard)
   changePassword(@Req() request: AuthRequest, @Body() body: unknown) {
     return this.auth.changePassword(request.user.id, sessionToken(request), body);
+  }
+
+  @Delete('account')
+  @HttpCode(204)
+  @UseGuards(AuthGuard)
+  async deleteAccount(@Req() request: AuthRequest, @Body() body: unknown, @Res({ passthrough: true }) response: Response) {
+    await this.auth.deleteAccount(request.user.id, body);
+    response.clearCookie(SESSION_COOKIE, sessionCookieOptions());
   }
 }

@@ -24,6 +24,7 @@ import {
 import App from '@/app/App.vue'
 import { CookieBanner } from '@/features/legal-consent'
 import { ErrorPage } from '@/pages/error'
+import { parseRoute } from '@/shared/lib/app-route'
 
 import type { LegalKey } from '@/api/legal'
 const LegalPage = defineAsyncComponent(
@@ -56,9 +57,7 @@ const adminPath = computed(() =>
   ].includes(path.value.replace(/\/$/, '')),
 )
 const previewServerError = computed(() => path.value === `${basePath}500`)
-const unknownPath = computed(
-  () => path.value !== basePath && path.value !== `${basePath}index.html`,
-)
+const unknownPath = computed(() => !parseRoute(path.value))
 function syncPath() {
   path.value = window.location.pathname
 }

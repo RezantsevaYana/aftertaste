@@ -109,7 +109,11 @@
 
   > li { flex: none; }
 
-  @include respond-below('mobile') { gap: 8px; }
+  // В шторке боковой отступ 16px: лента уходит под край экрана.
+  @include respond-below('mobile') {
+    gap: 8px;
+    @include scroll-bleed(16px);
+  }
 }
 
 .photo-strip__item {

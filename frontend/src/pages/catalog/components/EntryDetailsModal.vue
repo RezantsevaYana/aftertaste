@@ -37,7 +37,7 @@
       <BaseIcon icon="lucide:bookmark" />
       <div>
         <strong>{{ entry.plannedDate ? `Хочу: ${formatDate(entry.plannedDate)}` : 'Когда захочется' }}</strong>
-        <span v-if="entry.source">Посоветовал(а): {{ entry.source.name }}</span>
+        <span v-if="entry.source">{{ entrySourceLabel(entry.source) }}</span>
       </div>
     </div>
     <div
@@ -93,7 +93,7 @@
         <ul v-if="entry.companions?.length" class="detail-people-list">
           <li v-for="person in entry.companions" :key="person.name"><span aria-hidden="true">{{ initials(person.name) }}</span>{{ person.name }}</li>
         </ul>
-        <span v-else class="detail-people-empty">Никого не отметила</span>
+        <span v-else class="detail-people-empty">Пока никого</span>
         <button type="button" class="detail-link" @click="companionsOpen = true">{{ entry.companions?.length ? 'Изменить' : 'Добавить' }}</button>
       </div>
     </section>
@@ -109,9 +109,9 @@
     </div>
     </template></BaseModal
   >
-  <RecommendEntryModal v-if="recommendOpen" ref="recommendModal" :entry="entry" @close="recommendOpen = false" @sent="sent = true" />
+  <RecommendEntryModal v-if="recommendOpen" ref="recommendModal" :entry="entry" @close="recommendOpen = false" @sent="sent = $event" />
   <EntryCompanionsModal v-if="companionsOpen" ref="companionsModal" :entry="entry" @close="companionsOpen = false" @saved="companionsSaved" />
-  <BaseToast v-if="sent" message="Рекомендация отправлена" @close="sent = false" />
+  <BaseToast v-if="sent" :message="sent > 1 ? `Совет отправлен · друзей: ${sent}` : 'Совет отправлен'" @close="sent = 0" />
   <BaseToast v-if="linkMessage" :message="linkMessage" @close="linkMessage = ''" />
 </template>
 
@@ -122,7 +122,7 @@ import type { Companion } from '@/api/social'
 import { BaseToast } from '@/shared/ui'
 import { computed, ref } from 'vue'
 import type { Entry } from '@/entities/entry'
-import { getEntryPhotos, getPrimaryPhoto, getEntryCategoryLabel, getCatalogCategory, theatreGenres, RATING_MAX, isPlannedEntry, isMusicType, EntryImage } from '@/entities/entry'
+import { getEntryPhotos, getPrimaryPhoto, getEntryCategoryLabel, getCatalogCategory, theatreGenres, RATING_MAX, isPlannedEntry, isMusicType, EntryImage, entrySourceLabel, entrySourcePrefix, entrySourceName } from '@/entities/entry'
 import { formatDate } from '@/shared/lib/date'
 import { BaseModal, PhotoGallery } from '@/shared/ui'
 import { BaseButton, BaseDropdown, BaseIcon, IconButton } from '@/shared/ui'
@@ -130,7 +130,7 @@ import { usePreferencesStore } from '@/stores/preferences'
 import { CopyEntryLinkButton } from '@/features/entry-sharing'
 import { copyEntryLink } from '@/shared/lib/entry-link'
 const modal = ref<InstanceType<typeof BaseModal>>()
-const recommendOpen = ref(false), companionsOpen = ref(false), sent = ref(false)
+const recommendOpen = ref(false), companionsOpen = ref(false), sent = ref(0)
 const linkMessage = ref('')
 async function copyLink() {
   linkMessage.value = (await copyEntryLink(props.entry.id)).message
@@ -195,7 +195,7 @@ const facts = computed(() => {
   if (entry.type === 'theatre' && theatreGenreLabel.value) list.push({ label: 'Жанр', value: theatreGenreLabel.value })
   if (entry.type === 'theatre' && entry.venue) list.push({ label: 'Где', value: entry.venue })
   list.push({ label: isPlan.value ? 'Когда' : 'Дата', value: entryDate.value })
-  if (entry.source && !isPlan.value) list.push({ label: 'Источник', value: entry.source.name })
+  if (entry.source && !isPlan.value) list.push({ label: entrySourcePrefix(entry.source), value: entrySourceName(entry.source) })
   return list
 })
 function initials(name: string) {

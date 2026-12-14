@@ -7,7 +7,17 @@
   @include respond-below('tablet') { margin: 18px 0 14px; }
 }
 
-.social-tabs { @include section-tabs; }
+.social-tabs {
+  @include section-tabs;
+
+  @include respond-below('tablet') { @include section-tabs-bleed; }
+
+  // Четыре вкладки уведомлений помещаются на телефоне без прокрутки.
+  @include respond-below('mobile') {
+    gap: 20px;
+    button { font-size: 15px; }
+  }
+}
 
 .social-error {
   color: $color-danger;

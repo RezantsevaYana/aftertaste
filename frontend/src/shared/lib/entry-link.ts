@@ -1,5 +1,6 @@
 export function entryLink(id: string): string {
-  const url = new URL(window.location.pathname, window.location.origin)
+  // Ссылка на запись всегда ведёт на главную: запись открывается поверх коллекции.
+  const url = new URL(import.meta.env.BASE_URL, window.location.origin)
   url.searchParams.set('entry', id)
   return url.toString()
 }

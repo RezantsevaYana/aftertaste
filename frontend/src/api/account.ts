@@ -14,6 +14,7 @@ export interface AccountCategory {
 }
 export interface AccountSettings {
   plansVisible: boolean
+  searchable: boolean
   onboardingCompleted: boolean
   categories: AccountCategory[]
 }
@@ -33,5 +34,5 @@ export interface DeleteCategoryOptions {
 }
 export const deleteCategory = (key: CatalogCategory, options: DeleteCategoryOptions) =>
   apiRequest<AccountSettings>(`/account/categories/${encodeURIComponent(key)}`, { method: 'DELETE', body: JSON.stringify(options) })
-export const updatePrivacy = (plansVisible: boolean) =>
-  apiRequest<AccountSettings>('/account/privacy', { method: 'PATCH', body: JSON.stringify({ plansVisible }) })
+export const updatePrivacy = (privacy: { plansVisible?: boolean; searchable?: boolean }) =>
+  apiRequest<AccountSettings>('/account/privacy', { method: 'PATCH', body: JSON.stringify(privacy) })

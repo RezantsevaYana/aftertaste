@@ -30,7 +30,7 @@
         :loading="dismissing"
         :disabled="saving || !!prefill"
         @click="dismiss"
-        >Убрать</BaseButton
+        >Отклонить</BaseButton
       >
     </div>
     <p v-if="error && !prefill" class="invitation-error" role="alert">

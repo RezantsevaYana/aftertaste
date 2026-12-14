@@ -1,3 +1,4 @@
+import { deleteUserData } from '../account/delete-user.js';
 import {
   BadRequestException,
   ConflictException,
@@ -146,33 +147,17 @@ export class AdminService {
           throw new ConflictException(
             'Email не совпадает. Проверь выбранный аккаунт',
           );
-        const entries = await tx.entry.deleteMany({ where: { userId: id } });
-        // Preserve works independently saved by other users, remove source attribution.
-        await tx.entry.updateMany({
-          where: { sourceUserId: id },
-          data: { sourceUserId: null, sourceEntryKey: null, sourceKind: null },
-        });
-        // Linked companions are JSON snapshots, so their profile reference needs explicit cleanup.
-        await tx.$executeRaw`
-        UPDATE "Entry" e SET companions = (
-          SELECT COALESCE(jsonb_agg(CASE WHEN item->>'userId' = ${id}
-            THEN jsonb_build_object('userId', NULL, 'name', 'Пользователь удалён')
-            ELSE item END ORDER BY position), '[]'::jsonb)
-          FROM jsonb_array_elements(e.companions) WITH ORDINALITY AS companion(item, position)
-        ) WHERE e.companions @> ${JSON.stringify([{ userId: id }])}::jsonb
-      `;
-        // Sessions, resets, categories, friendships, follows and recommendations cascade.
-        await tx.user.delete({ where: { id } });
+        const entriesDeleted = await deleteUserData(tx, id);
         await tx.adminAuditLog.create({
           data: {
             actorId,
             action: 'user.delete',
             targetType: 'user',
             targetId: id,
-            after: { reason: 'user_request', entriesDeleted: entries.count },
+            after: { reason: 'user_request', entriesDeleted },
           },
         });
-        return { deleted: true, entriesDeleted: entries.count };
+        return { deleted: true, entriesDeleted };
       },
       { timeout: 15000 },
     );

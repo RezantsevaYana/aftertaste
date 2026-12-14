@@ -90,3 +90,14 @@ export function getEntryCategoryLabel(entry: EntryDraft): string {
   if (entry.type === 'custom') return entry.customCategoryName ?? 'Своя категория'
   return contentTypes.find(type => type.value === entry.type)?.singular ?? ''
 }
+
+/** Откуда запись: совет друга, совместное впечатление или находка в чужой коллекции. Без рода. */
+export function entrySourcePrefix(source: NonNullable<Entry['source']>) {
+  return source.kind === 'companion' ? 'Вместе с' : source.kind === 'recommendation' ? 'По совету' : 'Из коллекции'
+}
+export function entrySourceName(source: NonNullable<Entry['source']>) {
+  return source.userId ? source.name : 'аккаунт удалён'
+}
+export function entrySourceLabel(source: NonNullable<Entry['source']>) {
+  return `${entrySourcePrefix(source)}: ${entrySourceName(source)}`
+}

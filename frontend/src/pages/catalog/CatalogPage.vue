@@ -98,6 +98,17 @@
       <BaseButton size="dense" variant="secondary" :loading="isUndoingCompletion" :disabled="isSaving || isDeleting" @click="undoCompletion">Отменить</BaseButton>
     </template>
   </BaseToast>
+  <ConfirmationModal
+    v-if="invitePrompt"
+    title="Позвать отмеченных друзей?"
+    :message="`В «С кем» отмечены: ${invitePrompt.names}. Им придёт приглашение добавить это впечатление себе — со своей оценкой. Твоя оценка, отзыв и фото не передаются.`"
+    confirm-label="Отправить приглашения"
+    cancel-label="Не сейчас"
+    :loading="invitesSending"
+    loading-label="Отправляем…"
+    @confirm="sendInvites"
+    @close="invitePrompt = undefined"
+  />
   <PlanPickerModal v-if="pickerOpen" ref="pickerModal" :initial-category="activeType" @close="pickerOpen = false" />
   <EntryDetailsModal
     v-if="selectedEntry"
@@ -154,7 +165,7 @@ import PlanPickerBanner from '@/pages/catalog/components/PlanPickerBanner.vue'
 import PlanPickerModal from '@/pages/catalog/components/PlanPickerModal.vue'
 import EntryDetailsModal from '@/pages/catalog/components/EntryDetailsModal.vue'
 import { useSocialStore } from '@/stores/social'
-import type { Companion } from '@/api/social'
+import { saveCompanions, type Companion } from '@/api/social'
 import { useCatalog } from '@/pages/catalog/composables/useCatalog'
 import { useCatalogViewport } from '@/pages/catalog/composables/useCatalogViewport'
 import { transitionView } from '@/shared/lib/view-transition'
@@ -216,6 +227,29 @@ watch(() => social.catalogRevision, () => void reload())
 const addButtonLabel = computed(() => activeSection.value === 'plan' ? 'Добавить в планы' : 'Добавить впечатление')
 const catalogResultsLabel = computed(() => isLoading.value ? 'Загружаем записи…' : isRefreshing.value ? 'Обновляем записи…' : `${hasFilters.value ? 'Найдено' : 'Записей'}: ${total.value}`)
 
+// Пока запись была планом, отметки оставались личными. После завершения предлагаем позвать друзей.
+const invitePrompt = ref<{ entryId: string; names: string; companions: Companion[] }>()
+const invitesSending = ref(false)
+watch(completedPlan, plan => {
+  const linked = plan?.companions?.filter(person => person.userId) ?? []
+  if (plan && linked.length) invitePrompt.value = { entryId: plan.id, names: linked.map(person => person.name).join(', '), companions: plan.companions ?? [] }
+})
+async function sendInvites() {
+  if (!invitePrompt.value || invitesSending.value) return
+  invitesSending.value = true
+  const { entryId, companions } = invitePrompt.value
+  try {
+    const result = await saveCompanions(entryId, companions)
+    toast.value = result.invitationsSent
+      ? `Приглашения отправлены · ${result.invitationsSent}`
+      : 'Приглашения не отправлены: отмеченные пока не в друзьях или уже получили приглашение'
+  } catch (error) {
+    toast.value = error instanceof Error ? error.message : 'Не удалось отправить приглашения'
+  } finally {
+    invitesSending.value = false
+    invitePrompt.value = undefined
+  }
+}
 const completionMessage = computed(() => `«${completedPlan.value?.title}» теперь во «Впечатлениях»`)
 
 const controlsSentinel = ref<HTMLElement>()

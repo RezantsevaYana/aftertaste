@@ -68,3 +68,6 @@ export const resetPassword = (token: string, password: string) =>
     method: 'POST',
     body: JSON.stringify({ token, password }),
   })
+
+export const deleteAccount = (password: string) =>
+  apiRequest<void>('/auth/account', { method: 'DELETE', body: JSON.stringify({ password }) })

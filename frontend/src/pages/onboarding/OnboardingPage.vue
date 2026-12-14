@@ -38,7 +38,7 @@
         <div class="onboarding-story">
           <h1 id="onboarding-title" ref="heading" tabindex="-1">Делись с <em>друзьями</em></h1>
           <p class="lead">Советуй понравившееся и сохраняй рекомендации.</p>
-          <p class="explanation">Смотрели вместе? Отметь друга в «С кем» — он сможет добавить свою оценку.</p>
+          <p class="explanation">Смотрели вместе? Отметь друга в «С кем» — у друга появится приглашение добавить запись со своей оценкой.</p>
           
         </div>
         <div class="onboarding-friends">
@@ -180,7 +180,7 @@ const skipLabel = computed(() => step.value === 1 ? 'Настрою позже' 
 const nextLabel = computed(() => step.value === 1 ? 'Сохранить выбор' : step.value === 2 ? 'Начать коллекцию' : 'Выбрать категории')
 const notifications = [
   { name: 'Маша', title: 'Маша советует тебе «Патерсон»', description: 'Можно добавить в свои планы.' },
-  { name: 'Саша', title: 'Саша отметил тебя: «С кем»', description: 'Добавь общее впечатление со своей оценкой.' },
+  { name: 'Саша', title: 'Саша: отметка «С кем»', description: 'Добавь общее впечатление со своей оценкой.' },
 ]
 const firstChoices: { status: EntryStatus; image: ContentType; title: string; description: string }[] = [
   { status: 'done', image: 'book', title: 'Сохранить впечатление', description: 'Уже прочитано, просмотрено или услышано.' },

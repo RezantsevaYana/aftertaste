@@ -43,7 +43,7 @@ import EntryImage from '@/entities/entry/ui/EntryImage.vue'
 import type { Entry } from '@/entities/entry/model/entry'
 import { BaseButton, BaseIcon, LazyImage } from '@/shared/ui'
 import { formatDate } from '@/shared/lib/date'
-import { getEntryCategoryLabel, isPlannedEntry, isMusicType } from '@/entities/entry/model/entry'
+import { entrySourceLabel, getEntryCategoryLabel, isPlannedEntry, isMusicType } from '@/entities/entry/model/entry'
 import { RATING_MAX } from '@/entities/entry/model/rating'
 
 const props = defineProps<{
@@ -55,7 +55,7 @@ const emit = defineEmits<{
   complete: [entry: Entry]
 }>()
 
-const sourceLabel = computed(() => props.entry.source ? `${props.entry.source.kind === 'companion' ? 'Вместе с' : props.entry.source.kind === 'recommendation' ? 'Совет' : 'Из коллекции'}: ${props.entry.source.name}` : '')
+const sourceLabel = computed(() => props.entry.source ? entrySourceLabel(props.entry.source) : '')
 const isPlan = computed(() => isPlannedEntry(props.entry))
 const completionActionLabel = computed(() => `Завершить и оценить «${props.entry.title}»`)
 const plannedDateLabel = computed(() => props.entry.plannedDate && isPlan.value ? formatDate(props.entry.plannedDate) : '')

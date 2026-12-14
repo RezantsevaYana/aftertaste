@@ -71,6 +71,8 @@
           v-if="page === 'people'"
           ref="peoplePage"
           :key="`people-${auth.user.id}`"
+          :person-id="personId"
+          @person="personId = $event"
       /></Transition>
       <Transition name="page-motion" :css="!nativePageTransitions"
         ><RecommendationsPage
@@ -147,6 +149,7 @@ import { transitionView } from '@/shared/lib/view-transition'
 import { AppInstall } from '@/features/app-install'
 import { EntryLinkDialog } from '@/features/entry-sharing'
 import { clearEntryLink } from '@/shared/lib/entry-link'
+import { parseRoute, routePath, type AppRoute } from '@/shared/lib/app-route'
 
 const linkedEntryId = ref(
   new URL(window.location.href).searchParams.get('entry') ?? '',
@@ -237,6 +240,40 @@ const recommendationsPage = ref<InstanceType<typeof RecommendationsPage>>()
 const activeSection = ref<EntryStatus>('done')
 const profilePage = ref<InstanceType<typeof ProfilePage>>()
 const resetPage = ref<InstanceType<typeof AuthPage>>()
+const personId = ref('')
+// Текущий раздел отражается в адресе: «Назад» в браузере и на Android ведёт к прошлому разделу.
+const currentRoute = computed<AppRoute>(() =>
+  page.value === 'catalog'
+    ? { page: 'catalog', section: activeSection.value }
+    : page.value === 'people'
+      ? { page: 'people', personId: personId.value }
+      : { page: page.value },
+)
+watch(
+  () => routePath(currentRoute.value),
+  (path) => {
+    if (!auth.user || onboardingVisible.value || resetToken.value) return
+    if (window.location.pathname !== path)
+      window.history.pushState(null, '', path + window.location.search + window.location.hash)
+  },
+)
+function routeState(route: AppRoute | null) {
+  const target = route ?? { page: 'catalog' as const, section: 'done' as const }
+  if (target.page === 'catalog') activeSection.value = target.section
+  personId.value = target.page === 'people' ? target.personId : ''
+  return target.page
+}
+async function onPopState() {
+  if (!auth.user || onboardingVisible.value || resetToken.value) return
+  const route = parseRoute(window.location.pathname)
+  if (!route || routePath(route) === routePath(currentRoute.value)) return
+  if (!(await canLeaveCurrentPage())) {
+    window.history.pushState(null, '', routePath(currentRoute.value) + window.location.search)
+    return
+  }
+  const destination = routeState(route)
+  await changePage(destination)
+}
 async function canLeaveCurrentPage() {
   if (resetPage.value && !(await resetPage.value.canLeave())) return false
   if (profilePage.value && !(await profilePage.value.canLeave())) return false
@@ -270,8 +307,8 @@ watch(
     linkedEntryId.value =
       new URL(window.location.href).searchParams.get('entry') ?? ''
     linkedEntryOpen.value = true
-    showProfile.value = false
-    activeSection.value = 'done'
+    // После входа открываем раздел из адреса, например /people после перехода по ссылке.
+    page.value = routeState(parseRoute(window.location.pathname))
     onboardingVisible.value = false
     replayingOnboarding.value = false
     onboardingError.value = ''
@@ -318,12 +355,12 @@ async function openSocialPage(destination: 'people' | 'recommendations') {
     resetToken.value = ''
     await auth.restore()
   }
+  if (destination === 'people') personId.value = ''
   if (auth.user) await changePage(destination)
 }
 async function openPerson(id: string) {
   await openSocialPage('people')
-  await nextTick()
-  peoplePage.value?.openPerson(id)
+  if (page.value === 'people') personId.value = id
 }
 async function logout() {
   if (!(await canLeaveCurrentPage())) return
@@ -350,6 +387,7 @@ onMounted(() => {
   document.addEventListener('visibilitychange', refreshSocial)
   window.addEventListener('aftertaste:session-expired', auth.expire)
   window.addEventListener('hashchange', receiveResetToken)
+  window.addEventListener('popstate', onPopState)
   void auth.restore()
 })
 onUnmounted(() => {
@@ -358,6 +396,7 @@ onUnmounted(() => {
   document.removeEventListener('visibilitychange', refreshSocial)
   window.removeEventListener('aftertaste:session-expired', auth.expire)
   window.removeEventListener('hashchange', receiveResetToken)
+  window.removeEventListener('popstate', onPopState)
 })
 </script>
 

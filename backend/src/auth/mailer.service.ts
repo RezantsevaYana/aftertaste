@@ -21,8 +21,8 @@ export class MailerService {
       from: config.from,
       to: email,
       subject: 'Восстановление пароля в Aftertaste',
-      text: `Чтобы задать новый пароль, открой ссылку: ${url.href}\n\nСсылка действует 30 минут и используется один раз. Если ты не запрашивала смену пароля, проигнорируй письмо.`,
-      html: `<div style="font-family:Arial,sans-serif;max-width:520px;margin:32px auto;color:#28282b;line-height:1.6"><h1 style="font-size:24px">Новый пароль для Aftertaste</h1><p>Чтобы вернуться в свою коллекцию, задай новый пароль.</p><p><a href="${url.href}" style="display:inline-block;background:#4f1718;color:white;padding:12px 20px;border-radius:9px;text-decoration:none">Задать новый пароль</a></p><p>Ссылка действует 30 минут и используется один раз.</p><p>Если ты не запрашивала смену пароля, просто проигнорируй это письмо.</p></div>`,
+      text: `Чтобы задать новый пароль, открой ссылку: ${url.href}\n\nСсылка действует 30 минут и используется один раз. Если смена пароля не нужна, просто проигнорируй письмо.`,
+      html: `<div style="font-family:Arial,sans-serif;max-width:520px;margin:32px auto;color:#28282b;line-height:1.6"><h1 style="font-size:24px">Новый пароль для Aftertaste</h1><p>Чтобы вернуться в свою коллекцию, задай новый пароль.</p><p><a href="${url.href}" style="display:inline-block;background:#4f1718;color:white;padding:12px 20px;border-radius:9px;text-decoration:none">Задать новый пароль</a></p><p>Ссылка действует 30 минут и используется один раз.</p><p>Если смена пароля не нужна, просто проигнорируй это письмо.</p></div>`,
     });
   }
 }

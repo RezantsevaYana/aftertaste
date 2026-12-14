@@ -122,7 +122,9 @@
     flex-shrink: 0;
     display: none;
 
-    @include respond-below('tablet') { display: flex; }
+    @include respond-below('tablet') { display: flex; @include section-tabs-bleed; }
+    // Четыре раздела кабинета помещаются на телефоне без прокрутки.
+    @include respond-below('mobile') { gap: 14px; }
   }
 
   .profile-collection-action {

@@ -57,8 +57,8 @@ export class SocialService {
   private async target(tx: Transaction, userId: string, targetId: string) {
     if (userId === targetId)
       throw new BadRequestException('Выбери другого человека');
-    const target = await tx.user.findUnique({
-      where: { id: targetId },
+    const target = await tx.user.findFirst({
+      where: { id: targetId, blockedAt: null },
       select: publicUserSelect,
     });
     if (!target) throw new NotFoundException('Пользователь не найден');
@@ -97,9 +97,25 @@ export class SocialService {
             ? following.map((link) => link.followingId)
             : null;
     const words = query.trim().replace(/^@/, '').split(/\s+/).filter(Boolean);
+    const counts = {
+      friends: links.filter((link) => link.accepted).length,
+      following: following.length,
+      // Only requests waiting for this user's answer; outgoing ones are counted separately.
+      requests: links.filter(
+        (link) => !link.accepted && link.requestedById !== userId,
+      ).length,
+      outgoing: links.filter(
+        (link) => !link.accepted && link.requestedById === userId,
+      ).length,
+    };
+    // The directory is not listed without a query: people are found by name or nickname.
+    if (tab === 'search' && !words.length)
+      return { users: [], nextCursor: null, counts };
     const users = await this.prisma.user.findMany({
       where: {
         id: { not: userId, ...(ids ? { in: ids } : {}) },
+        blockedAt: null,
+        ...(tab === 'search' ? { searchable: true } : {}),
         AND: words.map((word) => ({
           OR: [
             { firstName: { contains: word, mode: 'insensitive' } },
@@ -129,11 +145,7 @@ export class SocialService {
         };
       }),
       nextCursor: users.length > 30 ? users[29]!.id : null,
-      counts: {
-        friends: links.filter((link) => link.accepted).length,
-        following: following.length,
-        requests: links.filter((link) => !link.accepted).length,
-      },
+      counts,
     };
   }
   async friendship(
@@ -161,7 +173,7 @@ export class SocialService {
           throw new BadRequestException('Входящей заявки нет');
         await tx.friendship.update({
           where: { lowId_highId: key },
-          data: { accepted: true },
+          data: { accepted: true, acceptedAt: new Date(), requesterSeenAt: null },
         });
         for (const [followerId, followingId] of [
           [userId, targetId],
@@ -188,7 +200,7 @@ export class SocialService {
               { senderId: targetId, recipientId: userId },
             ],
           },
-          data: { handledAt: new Date() },
+          data: { handledAt: new Date(), outcome: 'unfriended' },
         });
       }
     });
@@ -215,8 +227,8 @@ export class SocialService {
   }
 
   async profile(userId: string, targetId: string) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: targetId },
+    const user = await this.prisma.user.findFirst({
+      where: { id: targetId, blockedAt: null },
       select: {
         ...publicUserSelect,
         plansVisible: true,
@@ -316,11 +328,17 @@ export class SocialService {
       include: {
         customCategory: true,
         user: {
-          select: { id: true, plansVisible: true, categorySettings: true },
+          select: {
+            id: true,
+            plansVisible: true,
+            categorySettings: true,
+            blockedAt: true,
+          },
         },
       },
     });
-    if (!entry?.user) throw new NotFoundException('Запись недоступна');
+    if (!entry?.user || (entry.user.blockedAt && entry.userId !== userId))
+      throw new NotFoundException('Запись недоступна');
     if (entry.userId === userId)
       return { owned: true as const, entryId: entry.id };
     const friend = await this.areFriends(this.prisma, userId, entry.user.id);
@@ -458,47 +476,81 @@ export class SocialService {
   async recommend(userId: string, body: unknown) {
     if (!body || typeof body !== 'object')
       throw new BadRequestException('Укажи друга и запись');
-    const { recipientId, entryId, note = '' } = body as Record<string, unknown>;
+    const {
+      recipientId,
+      recipientIds,
+      entryId,
+      note = '',
+    } = body as Record<string, unknown>;
+    const ids: unknown[] = Array.isArray(recipientIds)
+      ? recipientIds
+      : [recipientId];
     if (
-      typeof recipientId !== 'string' ||
+      !ids.length ||
+      ids.length > 20 ||
+      ids.some((id) => typeof id !== 'string') ||
       typeof entryId !== 'string' ||
       typeof note !== 'string' ||
       note.length > 500
     )
       throw new BadRequestException('Некорректная рекомендация');
+    const recipients = [...new Set(ids as string[])];
     return this.transaction(async (tx) => {
-      await this.target(tx, userId, recipientId);
-      if (!(await this.areFriends(tx, userId, recipientId)))
-        throw new ForbiddenException('Рекомендовать можно только друзьям');
+      for (const recipientId of recipients) {
+        await this.target(tx, userId, recipientId);
+        if (!(await this.areFriends(tx, userId, recipientId)))
+          throw new ForbiddenException('Рекомендовать можно только друзьям');
+      }
       const entry = await tx.entry.findFirst({
         where: { id: entryId, userId },
         include: { customCategory: true },
       });
       if (!entry) throw new NotFoundException('Запись не найдена');
-      const existing = await tx.recommendation.findUnique({
-        where: {
-          senderId_recipientId_sourceKey: {
-            senderId: userId,
-            recipientId,
-            sourceKey: entryId,
+      const created: { recipientId: string; id: string }[] = [];
+      const skipped: { recipientId: string; reason: 'pending' | 'accepted' }[] =
+        [];
+      for (const recipientId of recipients) {
+        const existing = await tx.recommendation.findUnique({
+          where: {
+            senderId_recipientId_sourceKey: {
+              senderId: userId,
+              recipientId,
+              sourceKey: entryId,
+            },
           },
-        },
-      });
-      if (existing)
-        throw new ConflictException(
-          'Ты уже отправляла эту рекомендацию этому другу',
-        );
-      const row = await tx.recommendation.create({
-        data: {
-          senderId: userId,
-          recipientId,
+        });
+        if (existing && !existing.handledAt) {
+          skipped.push({ recipientId, reason: 'pending' });
+          continue;
+        }
+        if (existing?.outcome === 'accepted') {
+          skipped.push({ recipientId, reason: 'accepted' });
+          continue;
+        }
+        const data = {
           entryId,
-          sourceKey: entryId,
           snapshot: workSnapshot(entry),
           note: note.trim(),
-        },
-      });
-      return { id: row.id };
+          handledAt: null,
+          outcome: null,
+          senderSeenAt: null,
+          createdAt: new Date(),
+        };
+        // A declined advice may be sent again: the same row becomes a fresh incoming item.
+        const row = existing
+          ? await tx.recommendation.update({ where: { id: existing.id }, data })
+          : await tx.recommendation.create({
+              data: { ...data, senderId: userId, recipientId, sourceKey: entryId },
+            });
+        created.push({ recipientId, id: row.id });
+      }
+      if (!created.length)
+        throw new ConflictException(
+          skipped.every((item) => item.reason === 'accepted')
+            ? 'Этот совет уже в планах у друга'
+            : 'Этот совет уже ждёт ответа',
+        );
+      return { id: created[0]!.id, sent: created, skipped };
     });
   }
   async recommendations(userId: string) {
@@ -509,11 +561,24 @@ export class SocialService {
       this.prisma.recommendation.findMany({
         where: {
           kind: 'recommendation',
-          OR: [{ senderId: userId }, { recipientId: userId, handledAt: null }],
+          OR: [
+            { senderId: userId },
+            {
+              recipientId: userId,
+              handledAt: null,
+              sender: { blockedAt: null },
+            },
+          ],
         },
         include: {
           sender: { select: publicUserSelect },
           recipient: { select: publicUserSelect },
+          entry: {
+            include: {
+              customCategory: true,
+              user: { select: { categorySettings: true } },
+            },
+          },
         },
         orderBy: { createdAt: 'desc' },
       }),
@@ -521,6 +586,20 @@ export class SocialService {
     const friends = new Set(
       links.map((link) => (link.lowId === userId ? link.highId : link.lowId)),
     );
+    const defaults = await loadBuiltInCategories(this.prisma);
+    // The sender's rating is public like on their profile: done entry in an enabled category.
+    const senderEntry = (row: (typeof rows)[number]) => {
+      const entry = row.entry;
+      if (!entry || entry.userId !== row.senderId || entry.status !== 'done')
+        return null;
+      const key = categoryKey(entry);
+      const enabled =
+        entry.user?.categorySettings.find((item) => item.categoryKey === key)
+          ?.enabled ??
+        defaults.find((item) => item.key === key)?.defaultEnabled ??
+        true;
+      return enabled ? { id: entry.id, rating: entry.rating } : null;
+    };
     const dto = (row: (typeof rows)[number]) => ({
       id: row.id,
       work: readSnapshot(row.snapshot),
@@ -533,9 +612,118 @@ export class SocialService {
         .filter(
           (row) => row.recipientId === userId && friends.has(row.senderId),
         )
-        .map(dto),
-      sent: rows.filter((row) => row.senderId === userId).map(dto),
+        .map((row) => ({ ...dto(row), senderEntry: senderEntry(row) })),
+      sent: rows
+        .filter((row) => row.senderId === userId)
+        .map((row) => ({
+          ...dto(row),
+          entryId: row.sourceKey,
+          status: row.handledAt ? (row.outcome ?? 'closed') : 'pending',
+          handledAt: row.handledAt,
+          seen: Boolean(row.senderSeenAt),
+        })),
     };
+  }
+  async notifications(userId: string) {
+    const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const mine = { OR: [{ lowId: userId }, { highId: userId }] };
+    const people = {
+      low: { select: publicUserSelect },
+      high: { select: publicUserSelect },
+    };
+    const visible = { low: { blockedAt: null }, high: { blockedAt: null } };
+    const [requests, accepted, outcomes] = await Promise.all([
+      this.prisma.friendship.findMany({
+        where: {
+          ...mine,
+          ...visible,
+          accepted: false,
+          requestedById: { not: userId },
+        },
+        include: people,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.friendship.findMany({
+        where: {
+          ...mine,
+          ...visible,
+          accepted: true,
+          requestedById: userId,
+          acceptedAt: { gte: since },
+        },
+        include: people,
+        orderBy: { acceptedAt: 'desc' },
+        take: 50,
+      }),
+      this.prisma.recommendation.findMany({
+        where: {
+          senderId: userId,
+          outcome: 'accepted',
+          handledAt: { gte: since },
+          recipient: { blockedAt: null },
+        },
+        include: { recipient: { select: publicUserSelect } },
+        orderBy: { handledAt: 'desc' },
+        take: 50,
+      }),
+    ]);
+    const other = (link: (typeof requests)[number]) =>
+      link.lowId === userId ? link.high : link.low;
+    return {
+      requests: requests.map((link) => ({
+        person: other(link),
+        createdAt: link.createdAt,
+      })),
+      events: [
+        ...accepted.map((link) => ({
+          id: `friend:${other(link).id}`,
+          kind: 'friend' as const,
+          person: other(link),
+          work: null,
+          createdAt: link.acceptedAt!,
+          seen: Boolean(link.requesterSeenAt),
+        })),
+        ...outcomes.map((row) => ({
+          id: row.id,
+          kind:
+            row.kind === 'companion'
+              ? ('companion' as const)
+              : ('recommendation' as const),
+          person: row.recipient,
+          work: readSnapshot(row.snapshot),
+          createdAt: row.handledAt!,
+          seen: Boolean(row.senderSeenAt),
+        })),
+      ].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()),
+    };
+  }
+  async markSeen(userId: string, body: unknown) {
+    const scope =
+      body && typeof body === 'object'
+        ? (body as Record<string, unknown>).scope
+        : undefined;
+    const now = new Date();
+    if (scope === 'friends')
+      await this.prisma.friendship.updateMany({
+        where: {
+          OR: [{ lowId: userId }, { highId: userId }],
+          accepted: true,
+          requestedById: userId,
+          requesterSeenAt: null,
+        },
+        data: { requesterSeenAt: now },
+      });
+    else if (scope === 'sent' || scope === 'joint')
+      await this.prisma.recommendation.updateMany({
+        where: {
+          senderId: userId,
+          kind: scope === 'sent' ? 'recommendation' : 'companion',
+          outcome: 'accepted',
+          senderSeenAt: null,
+        },
+        data: { senderSeenAt: now },
+      });
+    else throw new BadRequestException('Некорректный раздел уведомлений');
   }
   async handleRecommendation(userId: string, id: string, accept: boolean) {
     return this.transaction(async (tx) => {
@@ -559,7 +747,10 @@ export class SocialService {
         : null;
       await tx.recommendation.update({
         where: { id },
-        data: { handledAt: new Date() },
+        data: {
+          handledAt: new Date(),
+          outcome: accept ? 'accepted' : 'declined',
+        },
       });
       return result;
     });
@@ -575,6 +766,7 @@ export class SocialService {
           recipientId: userId,
           handledAt: null,
           entry: { status: 'done' },
+          sender: { blockedAt: null },
         },
         include: { sender: { select: publicUserSelect } },
         orderBy: { createdAt: 'desc' },
@@ -607,7 +799,7 @@ export class SocialService {
       if (body === undefined) {
         await tx.recommendation.update({
           where: { id },
-          data: { handledAt: new Date() },
+          data: { handledAt: new Date(), outcome: 'declined' },
         });
         return { dismissed: true };
       }
@@ -693,7 +885,7 @@ export class SocialService {
       });
       await tx.recommendation.update({
         where: { id },
-        data: { handledAt: new Date() },
+        data: { handledAt: new Date(), outcome: 'accepted' },
       });
       return { id: saved.id, created: true };
     });
@@ -754,7 +946,7 @@ export class SocialService {
           handledAt: null,
           recipientId: { notIn: recipients },
         },
-        data: { handledAt: new Date() },
+        data: { handledAt: new Date(), outcome: 'cancelled' },
       });
       let invitationsSent = 0;
       if (source.status === 'done')

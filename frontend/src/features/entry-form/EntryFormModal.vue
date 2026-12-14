@@ -405,10 +405,10 @@ const monthLabel = computed(() => {
   if (draft.type === 'book') return 'Период чтения'
   if (draft.type === 'series') return 'Период просмотра'
   if (['theatre', 'exhibition', 'concert', 'lecture'].includes(draft.type))
-    return 'Когда посетила'
+    return 'Дата посещения'
   if (draft.type === 'custom') return 'Когда это было'
-  if (isMusic.value || draft.type === 'podcast') return 'Когда послушала'
-  return 'Когда посмотрела'
+  if (isMusic.value || draft.type === 'podcast') return 'Дата прослушивания'
+  return 'Дата просмотра'
 })
 const titleField = computed(() => {
   switch (draft.type) {

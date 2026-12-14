@@ -8,6 +8,7 @@ import { validateProfile } from './profile.js';
 import { validateHandle } from './handle.js';
 import { loadBuiltInCategories } from '../account/categories.js';
 import { hashPassword, verifyPassword } from './password.js';
+import { deleteUserData } from '../account/delete-user.js';
 
 export const SESSION_COOKIE = 'aftertaste_session';
 export const SESSION_MAX_AGE = 30 * 24 * 60 * 60 * 1000;
@@ -105,6 +106,29 @@ export class AuthService implements OnModuleInit {
       });
       await transaction.passwordReset.deleteMany({ where: { userId } });
     });
+  }
+
+  async deleteAccount(userId: string, body: unknown): Promise<void> {
+    const password = body && typeof body === 'object' ? (body as Record<string, unknown>).password : undefined;
+    if (typeof password !== 'string' || !password || password.length > 128) {
+      throw new BadRequestException('Введи пароль, чтобы удалить аккаунт');
+    }
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user || !await verifyPassword(password, user.passwordHash)) {
+      throw new UnauthorizedException('Пароль неверный');
+    }
+    if (user.role === 'admin') {
+      throw new BadRequestException('Аккаунт администратора удаляет другой администратор');
+    }
+    await this.prisma.$transaction(async (tx) => {
+      // Lock the account before deleting children: concurrent FK writes must finish first.
+      const [locked] = await tx.$queryRaw<{ id: string }[]>`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+      if (!locked) return;
+      const entriesDeleted = await deleteUserData(tx, userId);
+      await tx.adminAuditLog.create({
+        data: { actorId: null, action: 'user.self_delete', targetType: 'user', targetId: userId, after: { reason: 'self_service', entriesDeleted } },
+      });
+    }, { timeout: 15000 });
   }
 
   async createSession(userId: string): Promise<string> {

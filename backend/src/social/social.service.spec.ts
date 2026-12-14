@@ -53,7 +53,10 @@ function fixture(friend = false) {
   ];
   const db = {
     builtInCategory: categoryFixture(),
-    user: { findUnique: vi.fn().mockResolvedValue(user) },
+    user: {
+      findUnique: vi.fn().mockResolvedValue(user),
+      findFirst: vi.fn().mockResolvedValue(user),
+    },
     friendship: {
       findUnique: vi.fn().mockResolvedValue(friend ? { accepted: true } : null),
     },

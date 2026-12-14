@@ -24,7 +24,7 @@
       </nav>
       <div class="profile-panel">
         <ProfileForm v-if="tab === 'profile'" ref="profileForm" />
-        <PasswordChangeForm v-else-if="tab === 'security'" ref="passwordForm" />
+        <template v-else-if="tab === 'security'"><PasswordChangeForm ref="passwordForm" /><DeleteAccountForm /></template>
         <CategoriesSettings v-else-if="tab === 'categories'" ref="categoriesForm" />
         <PrivacySettings v-else ref="privacyForm" />
       </div>
@@ -43,6 +43,7 @@ import BaseButton from '@/shared/ui/buttons/BaseButton.vue'
 import CollectionReturnButton from '@/shared/ui/navigation/CollectionReturnButton.vue'
 import ProfileForm from '@/pages/profile/components/ProfileForm.vue'
 import PasswordChangeForm from '@/pages/profile/components/PasswordChangeForm.vue'
+import DeleteAccountForm from '@/pages/profile/components/DeleteAccountForm.vue'
 import CategoriesSettings from '@/pages/profile/components/CategoriesSettings.vue'
 import PrivacySettings from '@/pages/profile/components/PrivacySettings.vue'
 import { transitionView } from '@/shared/lib/view-transition'
@@ -58,7 +59,7 @@ const props = withDefaults(defineProps<{
 const auth = useAuthStore()
 const tabs = [
   { id: 'profile', label: 'Профиль', mobileLabel: 'Профиль', icon: 'lucide:user-round' },
-  { id: 'security', label: 'Пароль', mobileLabel: 'Пароль', icon: 'lucide:lock-keyhole' },
+  { id: 'security', label: 'Безопасность', mobileLabel: 'Аккаунт', icon: 'lucide:lock-keyhole' },
   { id: 'categories', label: 'Мои категории', mobileLabel: 'Категории', icon: 'lucide:grid-2x2' },
   { id: 'privacy', label: 'Приватность', mobileLabel: 'Приватность', icon: 'lucide:shield' },
 ] as const

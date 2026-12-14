@@ -21,6 +21,8 @@ async function request(user, path, method = 'GET', body) {
   const text = await response.text();
   return { status: response.status, body: text ? JSON.parse(text) : null };
 }
+// A real 1×1 PNG: uploaded images are decoded and validated by the server.
+const OWN_PHOTO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 const tag = (entry, people) =>
   request(0, `/social/entries/${entry.id}/companions`, 'PUT', {
     companions: people.map((i) => ({ userId: ids[i] })),
@@ -52,7 +54,7 @@ const draft = (work) => ({
   genre: work.genre ?? undefined,
   rating: 7,
   review: 'Мой отзыв',
-  photos: ['OWN_PHOTO'],
+  photos: [OWN_PHOTO],
   month: work.month,
   date: work.date ?? undefined,
 });
@@ -161,7 +163,7 @@ try {
   assert.equal(saved.userId, ids[1]);
   assert.equal(saved.rating, 7);
   assert.equal(saved.review, 'Мой отзыв');
-  assert.deepEqual(saved.photos, ['OWN_PHOTO']);
+  assert.deepEqual(saved.photos, [OWN_PHOTO]);
   assert.deepEqual(saved.companions, []);
   assert.equal(saved.sourceKind, 'companion');
   assert.equal(saved.sourceUserId, ids[0]);

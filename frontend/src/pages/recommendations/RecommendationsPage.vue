@@ -2,27 +2,17 @@
   <section class="recommendations-page">
     <div class="social-heading">
       <h1>Уведомления</h1>
-      <p>Рекомендации друзей и приглашения добавить совместные впечатления.</p>
+      <p>Советы друзей, отметки «С кем», заявки в друзья и ответы на твои советы.</p>
     </div>
     <nav v-sliding-tabs class="social-tabs" aria-label="Виды уведомлений">
       <button
+        v-for="item in tabs"
+        :key="item.value"
         type="button"
-        :aria-current="tab === 'incoming' ? 'page' : undefined"
-        @click="tab = 'incoming'"
+        :aria-current="tab === item.value ? 'page' : undefined"
+        @click="tab = item.value"
       >
-        Рекомендации<span>{{ social.incoming.length }}</span></button
-      ><button
-        type="button"
-        :aria-current="tab === 'joint' ? 'page' : undefined"
-        @click="tab = 'joint'"
-      >
-        Отметки<span>{{ social.invitations.length }}</span></button
-      ><button
-        type="button"
-        :aria-current="tab === 'sent' ? 'page' : undefined"
-        @click="tab = 'sent'"
-      >
-        Отправленные<span>{{ social.sent.length }}</span>
+        {{ item.label }}<span v-if="item.count">{{ item.count }}</span>
       </button>
     </nav>
     <div
@@ -36,6 +26,8 @@
       {{ error || social.error }}
       <button type="button" @click="social.load()">Попробовать снова</button>
     </p>
+
+    <!-- Отметки «С кем»: приглашения мне и ответы на мои отметки. -->
     <div v-if="social.ready && tab === 'joint'" class="recommendations-list">
       <CompanionInvitationCard
         v-for="item in social.invitations"
@@ -45,7 +37,14 @@
         @changed="invitationChanged"
         @editing="setEditing"
       />
-      <div v-if="!social.invitations.length" class="social-empty">
+      <SocialEventRow
+        v-for="event in jointEvents"
+        :key="event.id"
+        :event="event"
+        :fresh="fresh.has(event.id)"
+        @person="emit('person', $event)"
+      />
+      <div v-if="!social.invitations.length && !jointEvents.length" class="social-empty">
         <h2>Пока нет совместных впечатлений</h2>
         <p>
           Когда друг отметит тебя в «С кем», здесь появится приглашение добавить
@@ -53,24 +52,45 @@
         </p>
       </div>
     </div>
-    <div v-else-if="social.ready" class="recommendations-list">
-      <article v-for="item in items" :key="item.id" class="recommendation">
-        <button
-          type="button"
-          class="recommendation-person"
-          @click="emit('person', item.person.id)"
-        >
-          <UserAvatar
-            :avatar="item.person.avatar"
-            :first-name="item.person.firstName"
-            :last-name="item.person.lastName"
-            size="medium"
-          /><span
-            ><strong
-              >{{ tab === 'sent' ? 'Для ' : ''
-              }}{{ personName(item.person) }}</strong
-            ><small>{{ item.dateLabel }}</small></span
-          >
+
+    <!-- Друзья: входящие заявки и принятые мои заявки. -->
+    <div v-else-if="social.ready && tab === 'friends'" class="recommendations-list">
+      <article v-for="request in social.requests" :key="request.person.id" class="recommendation friend-request">
+        <button type="button" class="recommendation-person" @click="emit('person', request.person.id)">
+          <UserAvatar :avatar="request.person.avatar" :first-name="request.person.firstName" :last-name="request.person.lastName" size="medium" />
+          <span><strong>{{ personName(request.person) }}</strong><small>@{{ request.person.handle }} · {{ formatDay(request.createdAt) }}</small></span>
+        </button>
+        <p class="social-event-text">Хочет добавить тебя в друзья. Друзья видят открытые им рецензии и могут присылать советы.</p>
+        <div class="recommendation-actions">
+          <BaseButton size="compact" :loading="busyId === request.person.id && accepting" :disabled="!!busyId" @click="answerRequest(request.person.id, true)">Принять</BaseButton>
+          <BaseButton size="compact" variant="secondary" :loading="busyId === request.person.id && !accepting" :disabled="!!busyId" @click="answerRequest(request.person.id, false)">Отклонить</BaseButton>
+        </div>
+      </article>
+      <SocialEventRow
+        v-for="event in friendEvents"
+        :key="event.id"
+        :event="event"
+        :fresh="fresh.has(event.id)"
+        @person="emit('person', $event)"
+      />
+      <div v-if="!social.requests.length && !friendEvents.length" class="social-empty">
+        <h2>Новых заявок нет</h2>
+        <p>Здесь появятся заявки в друзья и ответы на твои заявки.</p>
+        <BaseButton variant="secondary" @click="emit('people')">Найти людей</BaseButton>
+      </div>
+    </div>
+
+    <!-- Отправленные советы со статусом ответа. -->
+    <div v-else-if="social.ready && tab === 'sent'" class="recommendations-list">
+      <article
+        v-for="item in sentItems"
+        :key="item.id"
+        class="recommendation"
+        :class="{ 'recommendation--fresh': fresh.has(item.id) }"
+      >
+        <button type="button" class="recommendation-person" @click="emit('person', item.person.id)">
+          <UserAvatar :avatar="item.person.avatar" :first-name="item.person.firstName" :last-name="item.person.lastName" size="medium" />
+          <span><small>Кому</small><strong>{{ personName(item.person) }}</strong><small>{{ item.dateLabel }}</small></span>
         </button>
         <div class="recommended-work">
           <EntryImage :type="item.work.type" />
@@ -80,66 +100,138 @@
             <p v-if="item.note" class="recommendation-note">{{ item.note }}</p>
           </div>
         </div>
-        <div v-if="tab === 'incoming'" class="recommendation-actions">
+        <div class="sent-status-block">
+          <span class="sent-status" :class="`sent-status--${item.status}`">
+            <span v-if="fresh.has(item.id)" class="sent-status__new">Новое</span>{{ statusLabel(item) }}
+          </span>
+          <BaseButton
+            v-if="item.status === 'declined'"
+            size="compact"
+            variant="secondary"
+            :loading="busyId === item.id"
+            :disabled="!!busyId"
+            @click="resend(item)"
+          >Отправить снова</BaseButton>
+        </div>
+      </article>
+      <div v-if="!sentItems.length && !social.error" class="social-empty">
+        <h2>Здесь появятся твои советы</h2>
+        <p>Открой свою запись и выбери «Порекомендовать».</p>
+        <BaseButton variant="secondary" @click="emit('catalog')">Моя коллекция</BaseButton>
+      </div>
+    </div>
+
+    <!-- Входящие советы. -->
+    <div v-else-if="social.ready" class="recommendations-list">
+      <article v-for="item in incomingItems" :key="item.id" class="recommendation">
+        <button type="button" class="recommendation-person" @click="emit('person', item.person.id)">
+          <UserAvatar :avatar="item.person.avatar" :first-name="item.person.firstName" :last-name="item.person.lastName" size="medium" />
+          <span>
+            <strong>{{ personName(item.person) }}</strong>
+            <small>{{ item.dateLabel }}</small>
+            <small v-if="item.senderEntry?.rating" class="recommendation-score">Оценка: {{ item.senderEntry.rating }}/{{ RATING_MAX }}</small>
+          </span>
+        </button>
+        <div class="recommended-work">
+          <EntryImage :type="item.work.type" />
+          <div>
+            <h2>{{ item.work.title }}</h2>
+            <p>{{ item.description }}</p>
+            <p v-if="item.note" class="recommendation-note">{{ item.note }}</p>
+            <button
+              v-if="item.senderEntry"
+              type="button"
+              class="recommendation-open"
+              :disabled="!!busyId"
+              @click="openSenderEntry(item)"
+            >{{ openingId === item.id ? 'Открываем…' : 'Посмотреть запись' }}</button>
+          </div>
+        </div>
+        <div class="recommendation-actions">
           <BaseButton
             size="compact"
             :loading="busyId === item.id && accepting"
             :disabled="!!busyId"
             @click="handle(item.id, true)"
-            >Добавить в планы</BaseButton
-          ><BaseButton
+          >Добавить в планы</BaseButton>
+          <BaseButton
             size="compact"
             variant="secondary"
             :loading="busyId === item.id && !accepting"
             :disabled="!!busyId"
             @click="handle(item.id, false)"
-            >Убрать</BaseButton
-          >
+          >Отклонить</BaseButton>
         </div>
-        <p v-else class="sent-status">Отправлено</p>
       </article>
-      <div v-if="!items.length && !social.error" class="social-empty">
-        <h2>
-          {{
-            tab === 'incoming'
-              ? 'Новых рекомендаций пока нет'
-              : 'Ты ещё не отправляла рекомендации'
-          }}
-        </h2>
-        <p>
-          {{
-            tab === 'incoming'
-              ? 'Здесь появятся новые рекомендации от твоих друзей.'
-              : 'Открой свою запись и выбери «Порекомендовать».'
-          }}
-        </p>
-        <BaseButton variant="secondary" @click="openEmptyDestination">{{
-          tab === 'incoming' ? 'Найти людей' : 'Моя коллекция'
-        }}</BaseButton>
+      <div v-if="!incomingItems.length && !social.error" class="social-empty">
+        <h2>Новых советов пока нет</h2>
+        <p>Здесь появятся советы твоих друзей.</p>
+        <BaseButton variant="secondary" @click="emit('people')">Найти людей</BaseButton>
       </div>
     </div>
+
+    <SharedEntryDetails
+      v-if="openedEntry"
+      :entry="openedEntry.entry"
+      :busy="!!busyId"
+      :error="error"
+      @close="openedEntry = undefined"
+      @copy="acceptOpened"
+    />
     <BaseToast v-if="toast" :message="toast" @close="toast = ''" />
   </section>
 </template>
 <script setup lang="ts">
 import { vSlidingTabs } from '@/shared/directives/sliding-tabs'
-import { computed, onMounted, ref } from 'vue'
-import { useSocialStore } from '@/stores/social'
-import { acceptRecommendation, dismissRecommendation } from '@/api/social'
+import { computed, onMounted, ref, watch } from 'vue'
+import { useSocialStore, eventScope } from '@/stores/social'
+import {
+  acceptFriend,
+  acceptRecommendation,
+  dismissRecommendation,
+  loadEntryLink,
+  removeFriend,
+  sendRecommendation,
+  type Recommendation,
+  type RemoteEntry,
+  type SeenScope,
+  type SentRecommendation,
+  type Work,
+} from '@/api/social'
 import { personName } from '@/entities/person'
 import CompanionInvitationCard from '@/pages/recommendations/components/CompanionInvitationCard.vue'
-import { contentTypes, EntryImage } from '@/entities/entry'
+import SocialEventRow from '@/pages/recommendations/components/SocialEventRow.vue'
+import { contentTypes, EntryImage, RATING_MAX } from '@/entities/entry'
+import { SharedEntryDetails } from '@/features/entry-sharing'
 import { BaseButton, BaseToast, VinylLoader } from '@/shared/ui'
 import UserAvatar from '@/shared/ui/avatar/UserAvatar.vue'
+
+type Tab = 'incoming' | 'joint' | 'friends' | 'sent'
 const emit = defineEmits<{
   person: [id: string]
   people: []
   catalog: []
 }>()
-const social = useSocialStore(),
-  tab = ref<'incoming' | 'joint' | 'sent'>(
-    social.invitations.length ? 'joint' : 'incoming',
-  )
+const social = useSocialStore()
+const firstWithNews = (['incoming', 'joint', 'friends', 'sent'] as const).find(key => social.counts[key] > 0)
+const tab = ref<Tab>(firstWithNews ?? 'incoming')
+const tabs = computed(() => [
+  { value: 'incoming' as const, label: 'Советы', count: social.counts.incoming },
+  { value: 'joint' as const, label: 'Отметки', count: social.counts.joint },
+  { value: 'friends' as const, label: 'Друзья', count: social.counts.friends },
+  { value: 'sent' as const, label: 'Мои советы', count: social.counts.sent },
+])
+
+// Новые события подсвечиваются до ухода со страницы, хотя на сервере уже отмечены просмотренными.
+const fresh = ref(new Set<string>())
+function markTabSeen() {
+  if (tab.value === 'incoming') return
+  const scope: SeenScope = tab.value
+  for (const event of social.events) if (!event.seen && eventScope(event) === scope) fresh.value.add(event.id)
+  void social.markSeen(scope)
+}
+watch([tab, () => social.events], markTabSeen, { immediate: true })
+
 const editing = ref(new Set<string>())
 function setEditing(id: string, open: boolean) {
   if (open) editing.value.add(id)
@@ -150,33 +242,44 @@ async function invitationChanged(saved: boolean) {
   await social.load()
   toast.value = saved
     ? 'Впечатление добавлено в твою коллекцию'
-    : 'Приглашение убрано'
+    : 'Приглашение отклонено'
 }
 const accepting = ref(false)
 const busyId = ref(''),
+  openingId = ref(''),
   error = ref(''),
   toast = ref('')
-const items = computed(() =>
-  (tab.value === 'incoming' ? social.incoming : social.sent).map((item) => ({
-    ...item,
-    dateLabel: new Date(item.createdAt).toLocaleDateString('ru', {
-      day: 'numeric',
-      month: 'long',
-    }),
-    description: [
-      item.work.type === 'custom'
-        ? item.work.customCategoryName
-        : contentTypes.find((type) => type.value === item.work.type)?.singular,
-      item.work.author || item.work.artist || item.work.director,
-    ]
-      .filter(Boolean)
-      .join(' · '),
-  })),
-)
-function openEmptyDestination() {
-  if (tab.value === 'incoming') emit('people')
-  else emit('catalog')
+const openedEntry = ref<{ recommendationId: string; entry: RemoteEntry }>()
+
+const formatDay = (value: string) =>
+  new Date(value).toLocaleDateString('ru', { day: 'numeric', month: 'long' })
+const describe = (work: Work) =>
+  [
+    work.type === 'custom'
+      ? work.customCategoryName
+      : contentTypes.find((type) => type.value === work.type)?.singular,
+    work.author || work.artist || work.director,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+const decorate = <T extends Recommendation>(item: T) => ({
+  ...item,
+  dateLabel: formatDay(item.createdAt),
+  description: describe(item.work),
+})
+const incomingItems = computed(() => social.incoming.map(decorate))
+const sentItems = computed(() => social.sent.map(decorate))
+const friendEvents = computed(() => social.events.filter(event => event.kind === 'friend'))
+const jointEvents = computed(() => social.events.filter(event => event.kind === 'companion'))
+
+function statusLabel(item: SentRecommendation) {
+  if (item.status === 'pending') return 'Ждёт ответа'
+  if (item.status === 'accepted') return `В планах · ${formatDay(item.handledAt ?? item.createdAt)}`
+  if (item.status === 'declined') return 'Отклонено'
+  if (item.status === 'unfriended') return 'Вы больше не друзья'
+  return 'Закрыто'
 }
+
 async function handle(id: string, accept: boolean) {
   if (busyId.value) return
   busyId.value = id
@@ -189,18 +292,65 @@ async function handle(id: string, accept: boolean) {
       toast.value = !result.categoryEnabled
         ? 'План добавлен. Его категория выключена в настройках.'
         : result.created
-          ? 'Добавлено в планы. Источник сохранён.'
+          ? 'Добавлено в планы. В карточке видно, кто посоветовал.'
           : 'Запись уже есть в твоей коллекции.'
     } else {
       await dismissRecommendation(id)
-      toast.value = 'Рекомендация убрана из входящих'
+      toast.value = 'Совет отклонён'
     }
+    openedEntry.value = undefined
     await social.load()
   } catch (cause) {
     error.value =
       cause instanceof Error
         ? cause.message
         : 'Не удалось обработать рекомендацию'
+  } finally {
+    busyId.value = ''
+  }
+}
+async function openSenderEntry(item: Recommendation) {
+  if (!item.senderEntry || busyId.value) return
+  busyId.value = openingId.value = item.id
+  error.value = ''
+  try {
+    const link = await loadEntryLink(item.senderEntry.id)
+    if (!link.owned) openedEntry.value = { recommendationId: item.id, entry: link.entry }
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : 'Не удалось открыть запись'
+  } finally {
+    busyId.value = openingId.value = ''
+  }
+}
+function acceptOpened() {
+  if (openedEntry.value) void handle(openedEntry.value.recommendationId, true)
+}
+async function answerRequest(personId: string, accept: boolean) {
+  if (busyId.value) return
+  busyId.value = personId
+  accepting.value = accept
+  error.value = ''
+  try {
+    if (accept) await acceptFriend(personId)
+    else await removeFriend(personId)
+    toast.value = accept ? 'Теперь вы друзья. Подписка включена.' : 'Заявка отклонена'
+    await social.load()
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : 'Не удалось ответить на заявку'
+  } finally {
+    busyId.value = ''
+  }
+}
+async function resend(item: SentRecommendation) {
+  if (busyId.value) return
+  busyId.value = item.id
+  error.value = ''
+  try {
+    await sendRecommendation(item.entryId, [item.person.id], item.note)
+    toast.value = 'Совет отправлен снова'
+    await social.load()
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : 'Не удалось отправить совет'
   } finally {
     busyId.value = ''
   }

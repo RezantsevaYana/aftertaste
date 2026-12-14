@@ -7,16 +7,19 @@
       <p v-if="error" class="social-error" role="alert">{{ error }} <button type="button" @click="load()">Попробовать снова</button></p>
       <div v-if="loading" class="social-loading" role="status"><VinylLoader />Ищем людей…</div>
       <div v-else class="people-list">
-        <article v-for="person in users" :key="person.id" class="person-row">
+        <template v-for="(person, index) in sortedUsers" :key="person.id">
+        <h2 v-if="requestHeading(index)" class="people-group-title">{{ requestHeading(index) }}</h2>
+        <article class="person-row">
           <button type="button" class="person-identity" :disabled="busy" @click="openPerson(person.id)"><UserAvatar :avatar="person.avatar" :first-name="person.firstName" :last-name="person.lastName" size="medium" /><span><strong>{{ personName(person) }}</strong><small>@{{ person.handle }}</small></span></button>
           <PersonActions :person="person" :busy="busy" :loading-action="busyPersonId === person.id ? busyAction : ''" @action="act(person, $event)" />
         </article>
-        <div v-if="!users.length && !error" class="social-empty"><h2>{{ emptyTitle }}</h2><p>{{ query ? 'Попробуй другое имя или ник.' : 'Найди человека через поиск и открой его коллекцию.' }}</p><BaseButton v-if="tab !== 'search'" variant="secondary" @click="tab = 'search'">Найти людей</BaseButton></div>
+        </template>
+        <div v-if="!users.length && !error" class="social-empty"><h2>{{ emptyTitle }}</h2><p>{{ emptyText }}</p><BaseButton v-if="tab !== 'search'" variant="secondary" @click="tab = 'search'">Найти людей</BaseButton></div>
         <BaseButton v-if="nextCursor" variant="secondary" :loading="loadingMore" @click="load(true)">Показать ещё</BaseButton>
       </div>
     </template>
     <template v-else>
-      <div class="people-back"><BaseButton variant="secondary" size="compact" :disabled="busy" @click="selectedId = ''; collection = undefined; load()">Назад к людям</BaseButton></div>
+      <div class="people-back"><BaseButton variant="secondary" size="compact" :disabled="busy" @click="closePerson">Назад к людям</BaseButton></div>
       <EntryListSkeleton v-if="profileLoading" />
       <p v-if="error" class="social-error" role="alert">{{ error }} <button type="button" @click="loadProfile()">Попробовать снова</button></p>
       <template v-if="collection && !profileLoading">
@@ -42,16 +45,27 @@ import UserAvatar from '@/shared/ui/avatar/UserAvatar.vue'
 import PersonActions from '@/pages/people/components/PersonActions.vue'
 import { SharedEntryDetails } from '@/features/entry-sharing'
 import { useSocialStore } from '@/stores/social'
+const props = defineProps<{ personId?: string }>()
+const emit = defineEmits<{ person: [id: string] }>()
 const social = useSocialStore()
 const tab = ref('search'), query = ref<string | number>('')
-const users = ref<SocialPerson[]>([]), counts = ref({ friends: 0, following: 0, requests: 0 }), nextCursor = ref<string | null>(null)
+const users = ref<SocialPerson[]>([]), counts = ref({ friends: 0, following: 0, requests: 0, outgoing: 0 }), nextCursor = ref<string | null>(null)
 const loading = ref(false), loadingMore = ref(false), profileLoading = ref(false), busy = ref(false), error = ref(''), toast = ref('')
 const selectedId = ref(''), collection = ref<PersonCollection>(), shelf = ref<'done' | 'plan'>('done'), selectedEntry = ref<RemoteEntry>()
 const busyPersonId = ref(''), busyAction = ref('')
 const copyingId = ref(''), copiedIds = ref(new Set<string>())
 let version = 0, profileVersion = 0, timer: ReturnType<typeof setTimeout> | undefined
-const tabs = computed(() => [{ value: 'search', label: 'Поиск', count: undefined }, { value: 'friends', label: 'Друзья', count: counts.value.friends }, { value: 'following', label: 'Подписки', count: counts.value.following }, { value: 'requests', label: 'Заявки', count: counts.value.requests }])
-const emptyTitle = computed(() => query.value ? 'Никого не нашли' : tab.value === 'requests' ? 'Новых заявок нет' : tab.value === 'friends' ? 'Здесь будут твои друзья' : tab.value === 'following' ? 'Здесь будут твои подписки' : 'Пока никого не нашли')
+const tabs = computed(() => [{ value: 'search', label: 'Поиск', count: undefined }, { value: 'friends', label: 'Друзья', count: counts.value.friends }, { value: 'following', label: 'Подписки', count: counts.value.following }, { value: 'requests', label: 'Заявки', count: counts.value.requests || undefined }])
+const emptyTitle = computed(() => query.value ? 'Никого не нашли' : tab.value === 'requests' ? 'Заявок нет' : tab.value === 'friends' ? 'Здесь будут твои друзья' : tab.value === 'following' ? 'Здесь будут твои подписки' : 'Кого ищем?')
+const emptyText = computed(() => query.value ? 'Попробуй другое имя или ник.' : tab.value === 'search' ? 'Введи имя, фамилию или ник — покажем совпадения.' : 'Найди человека через поиск и открой коллекцию.')
+// Во вкладке заявок сначала ждущие ответа, затем отправленные — с подзаголовками.
+const sortedUsers = computed(() => tab.value !== 'requests' ? users.value : [...users.value].sort((a, b) => Number(a.request !== 'incoming') - Number(b.request !== 'incoming')))
+function requestHeading(index: number) {
+  if (tab.value !== 'requests') return ''
+  const current = sortedUsers.value[index]?.request, previous = sortedUsers.value[index - 1]?.request
+  if (current === previous) return ''
+  return current === 'incoming' ? 'Ждут твоего ответа' : 'Отправленные заявки'
+}
 const visibleEntries = computed(() => collection.value?.entries.filter(entry => entry.status === shelf.value) ?? [])
 async function load(more = false) {
   if (more && loadingMore.value) return
@@ -71,6 +85,10 @@ async function loadProfile() {
   finally { if (current === profileVersion) profileLoading.value = false }
 }
 function openPerson(id: string) { selectedId.value = id; shelf.value = 'done'; copiedIds.value = new Set(); void loadProfile() }
+function closePerson() { selectedId.value = ''; collection.value = undefined; error.value = ''; void load() }
+// Открытый профиль — часть адреса (/people/<id>); «Назад» в браузере возвращает к списку.
+watch(selectedId, id => emit('person', id))
+watch(() => props.personId, id => { if ((id ?? '') === selectedId.value) return; if (id) openPerson(id); else closePerson() })
 async function act(person: SocialPerson, action: 'accept' | 'remove' | 'request' | 'follow') {
   if (busy.value) return
   busy.value = true; busyPersonId.value = person.id; busyAction.value = action; error.value = ''
@@ -94,7 +112,7 @@ async function copy(entry: RemoteEntry) {
   finally { busy.value = false; copyingId.value = '' }
 }
 watch([tab, query], () => { clearTimeout(timer); ++version; loadingMore.value = false; timer = setTimeout(() => void load(), 250) })
-onMounted(() => void load())
+onMounted(() => { if (props.personId) openPerson(props.personId); else void load() })
 onBeforeUnmount(() => { clearTimeout(timer); version++; profileVersion++ })
 defineExpose({ openPerson, canLeave: () => !busy.value })
 </script>

@@ -9,7 +9,7 @@ export class AccountService {
 
   async settings(userId: string) {
     const [user, custom, preferences, counts, builtIns] = await Promise.all([
-      this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { plansVisible: true, onboardingCompleted: true } }),
+      this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { plansVisible: true, searchable: true, onboardingCompleted: true } }),
       this.prisma.customCategory.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } }),
       this.prisma.categorySetting.findMany({ where: { userId } }),
       this.prisma.entry.groupBy({ by: ['type', 'customCategoryId'], where: { userId }, _count: { _all: true } }),
@@ -21,6 +21,7 @@ export class AccountService {
     ];
     return {
       plansVisible: user.plansVisible,
+      searchable: user.searchable,
       onboardingCompleted: user.onboardingCompleted,
       categories: definitions.map(category => {
         const preference = preferences.find(item => item.categoryKey === category.key);
@@ -141,11 +142,14 @@ export class AccountService {
   }
 
   async updatePrivacy(userId: string, body: unknown) {
-    if (!body || typeof body !== 'object' || typeof (body as Record<string, unknown>).plansVisible !== 'boolean') {
-      throw new BadRequestException('Укажи видимость планов');
+    const value = body && typeof body === 'object' ? body as Record<string, unknown> : {};
+    const plansVisible = value.plansVisible, searchable = value.searchable;
+    if ((plansVisible !== undefined && typeof plansVisible !== 'boolean') ||
+        (searchable !== undefined && typeof searchable !== 'boolean') ||
+        (plansVisible === undefined && searchable === undefined)) {
+      throw new BadRequestException('Укажи настройку приватности');
     }
-    const { plansVisible } = body as { plansVisible: boolean };
-    await this.prisma.user.update({ where: { id: userId }, data: { plansVisible } });
+    await this.prisma.user.update({ where: { id: userId }, data: { plansVisible, searchable } });
     return this.settings(userId);
   }
 }

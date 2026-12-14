@@ -1,0 +1,11 @@
+@use "./password-change-form";
+@use "@/styles/variables" as *;
+
+// Удаление отделено линией от смены пароля: это другое, необратимое действие.
+.delete-account {
+  margin-top: 40px;
+  padding-top: 32px;
+  border-top: 1px solid $color-border;
+
+  h2 { color: $color-danger; }
+}

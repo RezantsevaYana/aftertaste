@@ -128,6 +128,7 @@ model User {
   entries      Entry[]
   sessions     Session[]
   plansVisible Boolean @default(false)
+  searchable Boolean @default(true)
   onboardingCompleted Boolean @default(true)
   passwordResetRequestedAt DateTime?
   categorySettings CategorySetting[]
@@ -192,6 +193,8 @@ model Friendship {
   high User @relation("FriendshipHigh", fields: [highId], references: [id], onDelete: Cascade)
   requestedById String
   accepted Boolean @default(false)
+  acceptedAt DateTime?
+  requesterSeenAt DateTime?
   createdAt DateTime @default(now())
   @@id([lowId, highId])
   @@index([highId])
@@ -223,8 +226,11 @@ model Recommendation {
   snapshot Json
   note String @default("") @db.VarChar(500)
   handledAt DateTime?
+  outcome String? @db.VarChar(20)
+  senderSeenAt DateTime?
   createdAt DateTime @default(now())
   @@unique([senderId, recipientId, sourceKey])
+  @@index([senderId, outcome, senderSeenAt])
   @@index([recipientId, handledAt, createdAt])
   @@index([recipientId, kind, handledAt, createdAt])
 }
