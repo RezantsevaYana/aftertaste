@@ -1,0 +1,42 @@
+@use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
+
+// Переключатель «Впечатление / План» из первой версии макета (S23): мягкая
+// подложка, выбранный вариант — белая плашка с лёгкой тенью.
+.segmented {
+  display: flex;
+  padding: 4px;
+  border-radius: 12px;
+  background: $color-soft;
+
+  @include respond-below('mobile') { padding: 3px; border-radius: 10px; }
+}
+
+.segmented__option {
+  flex: 1;
+  min-height: 42px;
+  border: 0;
+  border-radius: $radius-control;
+  background: transparent;
+  color: $color-muted;
+  font: 600 15px $font-body;
+  cursor: pointer;
+
+  @include respond-below('mobile') { min-height: 34px; font-size: 14px; }
+  transition: background-color 180ms ease, color 180ms ease, box-shadow 180ms ease;
+
+  @media (hover: hover) {
+    &:hover:not(.is-active):not(:disabled) { color: $color-text; }
+  }
+
+  &.is-active {
+    background: $color-white;
+    color: $color-text;
+    box-shadow: 0 1px 3px rgba($color-text, 0.16);
+  }
+
+  &:focus-visible { outline: 3px solid $color-focus; outline-offset: 2px; }
+  &:disabled { cursor: default; opacity: 0.6; }
+
+  @media (prefers-reduced-motion: reduce) { transition: none; }
+}

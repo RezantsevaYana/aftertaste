@@ -1,8 +1,12 @@
 @use '@/styles/variables' as *;
 @use '@/styles/mixins' as *;
 
-// «Твоя оценка» — десять квадратов из макета: цифры с засечками, выбранный —
-// бордо с лёгким «щелчком», под шкалой короткая фраза курсивом.
+// «Твоя оценка» — десять пластинок из макета (Design canvas, S22).
+// Пока ничего не выбрано, все одинаковые и белые. Выбранная — винил с бордовым
+// яблоком в полный размер, остальные чуть уменьшаются и остаются белыми.
+// Наведение — серая пластинка-превью. Цифры в Golos: ровно по центру, а 1 не
+// путается с римской I. Фраз-реакций нет: оценку каждый толкует сам.
+// До 768px — одна строка с горизонтальной прокруткой.
 .rating-field {
   border: 0;
   padding: 0;
@@ -17,15 +21,16 @@
     width: 100%;
     margin-bottom: 10px;
     font-size: 14px;
-    font-weight: 500;
+
+    @include respond-below('mobile') { margin-bottom: 6px; }
+    font-weight: 600;
   }
 
   .rating-hint {
-    color: $color-faint;
+    color: $color-muted;
     font-size: 13px;
     font-weight: 400;
     white-space: nowrap;
-    @include respond-below('mobile') { display: none; }
   }
 
   .rating-control { position: relative; }
@@ -38,105 +43,258 @@
     color: $color-danger;
     font-size: 12px;
     line-height: 1.4;
+
+    // На телефоне под лентой пластинок есть нижний отступ для прокрутки —
+    // ошибка встаёт в него и не наезжает на следующее поле.
+    // Телефон: ошибка в потоке под лентой, без резерва высоты.
+    @include respond-below('mobile') { position: static; display: block; margin-top: 2px; }
+    @include respond-below('tablet') { top: calc(100% - 14px); }
   }
 
   .rating-options {
     display: grid;
     grid-template-columns: repeat(10, minmax(0, 1fr));
-    gap: 6px;
+    align-items: center;
+    gap: 8px;
+    padding-block: 4px;
 
-    @include respond-below('mobile') { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    @include respond-below('tablet') {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      // Лента уходит под края окна (16px — не больше отступа модалки), а
+      // сверху, снизу и справа оставлен запас: круги от 10 и ноты не
+      // обрезаются коробкой прокрутки. Отрицательные поля возвращают раскладку.
+      padding: 28px 40px 30px 16px;
+      margin: -20px -16px -16px;
+
+      @include respond-below('mobile') {
+        gap: 8px;
+        padding: 24px 40px 26px 16px;
+        margin: -20px -16px -20px;
+      }
+      scroll-padding-inline: 16px;
+      scrollbar-width: none;
+      mask-image: linear-gradient(90deg, transparent, #000 16px, #000 calc(100% - 48px), transparent);
+
+      &.is-scrolled-end { mask-image: linear-gradient(90deg, transparent, #000 16px); }
+      &::-webkit-scrollbar { display: none; }
+    }
   }
 
   .rating-option {
     position: relative;
-    display: grid;
-    place-items: center;
-    height: 48px;
-    border: 1px solid $color-frame;
-    border-radius: $radius-control;
-    background: $color-white;
-    color: $color-text;
+    display: block;
     cursor: pointer;
-    transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 180ms ease;
 
-    @include respond-below('tablet') { height: 46px; }
+    @include respond-below('tablet') {
+      flex: none;
+      width: 50px;
+
+      @include respond-below('mobile') { width: 44px; }
+    }
 
     input {
       position: absolute;
       inset: 0;
+      z-index: 1;
       width: 100%;
       height: 100%;
       margin: 0;
       opacity: 0;
       cursor: pointer;
     }
+  }
 
-    .rating-number {
-      font: 600 24px/1 $font-display;
-      font-variant-numeric: lining-nums;
-      pointer-events: none;
+  .rating-disc {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    border: 1px solid $color-frame;
+    border-radius: 50%;
+    background: radial-gradient(
+      circle,
+      $color-white 0 56%,
+      $color-record-ring 57% 58%,
+      $color-white 59% 73%,
+      $color-record-ring 74% 75%,
+      $color-white 76%
+    );
+    transition: transform 200ms ease, box-shadow 200ms ease, border-color 180ms ease, background-color 180ms ease;
+    pointer-events: none;
+  }
+
+  .rating-number {
+    display: grid;
+    place-items: center;
+    width: 50%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    color: $color-text;
+    font: 600 15px/1 $font-body;
+    font-variant-numeric: lining-nums tabular-nums;
+    letter-spacing: -0.01em;
+
+    @include respond-below('tablet') { font-size: 14px; }
+    @include respond-below('mobile') { font-size: 13px; }
+  }
+
+  .has-value .rating-option:not(.is-selected) .rating-disc { transform: scale(0.82); }
+
+  @media (hover: hover) {
+    .rating-option:not(.is-selected):hover .rating-disc {
+      border-color: $color-record-preview-border;
+      background: repeating-radial-gradient(circle, $color-record-preview 0 1.3px, $color-record-preview-groove 1.3px 2.7px);
     }
 
-    &--favorite .rating-number { font-style: italic; }
+    .rating-option:not(.is-selected):hover .rating-number { background: $color-white; }
+  }
 
-    @media (hover: hover) {
-      &:hover { border-color: $color-input-focus-border; background: $color-hover; }
+  .rating-option:has(input:focus-visible) .rating-disc {
+    outline: 3px solid $color-focus;
+    outline-offset: 2px;
+  }
+
+  .rating-option.is-selected .rating-disc {
+    border-color: $color-record;
+    background: repeating-radial-gradient(circle, $color-record 0 1.3px, $color-record-groove 1.3px 2.7px);
+    box-shadow: 0 6px 14px rgba($color-record, 0.26);
+    animation: rating-select 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .rating-option.is-selected .rating-number {
+    background: $color-accent;
+    color: $color-white;
+  }
+
+  // 1/10 — бледное яблоко, как приглушённая строка с такой оценкой в каталоге.
+  .rating-option.is-low .rating-number { background: $color-faint; }
+
+  &--invalid .rating-disc { border-color: $color-input-error-border; }
+
+  // 10: два быстрых оборота, бордовое кольцо расходится, разлетаются ноты.
+  .rating-option.is-reacting-favorite .rating-disc { animation: rating-favorite-spin 900ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+  .rating-option.is-reacting-favorite::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 100%;
+    aspect-ratio: 1;
+    border: 2px solid $color-accent;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    opacity: 0;
+    pointer-events: none;
+    animation: rating-favorite-ring 900ms ease-out;
+  }
+
+  // 1: пластинку «заедает» — дёргается, как застрявшая игла.
+  .rating-option.is-reacting-low .rating-disc { animation: rating-low-stuck 620ms ease-in-out; }
+
+  .rating-burst {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+
+    i {
+      position: absolute;
+      top: -7px;
+      left: -7px;
+      width: 14px;
+      height: 14px;
+      opacity: 0;
     }
 
-    &:has(input:focus-visible) { outline: 3px solid $color-focus; outline-offset: 2px; }
+    svg { display: block; width: 100%; height: 100%; }
 
-    &.is-selected,
-    &.is-selected:hover {
-      border-color: $color-accent;
-      background: $color-accent;
-      color: $color-white;
-      box-shadow: 0 6px 14px rgba($color-accent, 0.25);
-      animation: rating-select 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    &--favorite i {
+      color: $color-accent;
+      animation: rating-note 1100ms cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+
+      &:nth-child(1) { --x: -34px; --y: -30px; --r: -18deg; }
+      &:nth-child(2) { --x: 0px; --y: -42px; --r: 8deg; animation-delay: 60ms; color: $color-record; }
+      &:nth-child(3) { --x: 34px; --y: -30px; --r: 20deg; animation-delay: 120ms; }
+      &:nth-child(4) { --x: -42px; --y: 4px; --r: -26deg; animation-delay: 180ms; color: $color-record; width: 11px; height: 11px; }
+      &:nth-child(5) { --x: 42px; --y: 2px; --r: 24deg; animation-delay: 220ms; width: 11px; height: 11px; }
+      &:nth-child(6) { --x: 18px; --y: -48px; --r: -10deg; animation-delay: 280ms; width: 10px; height: 10px; }
+
+      // В прокручиваемой строке на телефоне сверху мало места: ноты летят в стороны.
+      @include respond-below('tablet') {
+        &:nth-child(1) { --x: -40px; --y: -12px; }
+        &:nth-child(2) { --x: -26px; --y: 14px; }
+        &:nth-child(3) { --x: 40px; --y: -12px; }
+        &:nth-child(4) { --x: -48px; --y: 6px; }
+        &:nth-child(5) { --x: 48px; --y: 6px; }
+        &:nth-child(6) { --x: 26px; --y: 14px; }
+      }
     }
 
-    // 1/10 — приглушённо, как строка с такой оценкой в каталоге.
-    &--low.is-selected,
-    &--low.is-selected:hover {
-      border-color: $color-faint;
+    &--low i {
+      top: 8px;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
       background: $color-faint;
-      box-shadow: none;
-    }
+      animation: rating-dust 900ms ease-in forwards;
+      animation-delay: 380ms;
 
-    @media (prefers-reduced-motion: reduce) {
-      transition: none;
-      &.is-selected { animation: none; }
+      &:nth-child(1) { --x: -14px; --y: 24px; }
+      &:nth-child(2) { --x: -4px; --y: 30px; width: 3px; height: 3px; animation-delay: 440ms; }
+      &:nth-child(3) { --x: 8px; --y: 26px; animation-delay: 480ms; }
+      &:nth-child(4) { --x: 16px; --y: 32px; width: 3px; height: 3px; animation-delay: 520ms; }
     }
   }
 
-  &--invalid .rating-option:not(.is-selected) {
-    border-color: $color-input-error-border;
-    background: $color-input-error-background;
-  }
-
-  .rating-reaction {
-    min-height: 24px;
-    margin: 10px 0 0;
-    color: $color-muted;
-    font: italic 500 18px/1.3 $font-display;
-
-    &--favorite { color: $color-accent; }
-    &--low { color: $color-faint; }
+  @media (prefers-reduced-motion: reduce) {
+    .rating-disc { transition: none; }
+    .rating-option.is-selected .rating-disc,
+    .rating-option.is-reacting-favorite .rating-disc,
+    .rating-option.is-reacting-low .rating-disc { animation: none; }
+    .rating-option.is-reacting-favorite::after,
+    .rating-burst { display: none; }
   }
 }
 
-.rating-phrase-enter-active,
-.rating-phrase-leave-active { transition: opacity 160ms ease, transform 160ms ease; }
-.rating-phrase-enter-from { opacity: 0; transform: translateY(4px); }
-.rating-phrase-leave-to { opacity: 0; }
+@keyframes rating-favorite-spin {
+  0% { transform: scale(0.9) rotate(0); }
+  55% { transform: scale(1.14) rotate(620deg); }
+  100% { transform: scale(1) rotate(720deg); }
+}
 
-@media (prefers-reduced-motion: reduce) {
-  .rating-phrase-enter-active,
-  .rating-phrase-leave-active { transition: none; }
+@keyframes rating-favorite-ring {
+  0% { opacity: 0.7; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.9); }
+}
+
+@keyframes rating-note {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.4) rotate(0); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--x), var(--y)) scale(1) rotate(var(--r)); }
+}
+
+@keyframes rating-low-stuck {
+  0% { transform: rotate(0); }
+  15% { transform: rotate(-14deg) translateX(-2px); }
+  30% { transform: rotate(-6deg) translateX(1px); }
+  45% { transform: rotate(-16deg) translateX(-1px); }
+  60% { transform: rotate(-8deg); }
+  80% { transform: rotate(-10deg); }
+  100% { transform: rotate(0); }
+}
+
+@keyframes rating-dust {
+  0% { opacity: 0; transform: translate(0, 0); }
+  20% { opacity: 0.9; }
+  100% { opacity: 0; transform: translate(var(--x), var(--y)); }
 }
 
 @keyframes rating-select {
-  0% { transform: scale(0.92); }
-  60% { transform: scale(1.06); }
-  100% { transform: scale(1); }
+  0% { transform: scale(0.9) rotate(-30deg); }
+  60% { transform: scale(1.05) rotate(6deg); }
+  100% { transform: scale(1) rotate(0); }
 }

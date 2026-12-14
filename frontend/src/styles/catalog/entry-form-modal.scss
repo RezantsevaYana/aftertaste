@@ -5,6 +5,15 @@
 .entry-form {
   @include form-stack;
 
+  // Телефон: шаг между полями меньше, чем на десктопе.
+  @include respond-below('mobile') {
+    &,
+    .entry-form__fields,
+    .entry-form__category-fields { gap: 10px; }
+
+    .entry-form__pair { gap: 10px; }
+  }
+
   .entry-form__save-error { margin: 0; color: $color-danger; font-size: 13px; line-height: 1.5; }
 
   .entry-form__fields {
@@ -16,6 +25,27 @@
   }
 
   .entry-form__category-fields { @include form-stack; min-width: 0; }
+
+  // «Кто видит рецензию» и дата — рядом, как в макете; на телефоне друг под другом.
+  .entry-form__pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+
+    &--single { grid-template-columns: minmax(0, 1fr); }
+
+    @include respond-below('mobile') { grid-template-columns: minmax(0, 1fr); }
+  }
+}
+
+// На телефоне «Отмена» и «Сохранить» в одну строку — экономим высоту шторки.
+.modal__actions {
+  @include respond-below('mobile') {
+    flex-direction: row;
+
+    :deep(.button) { flex: 1; width: auto; }
+    :deep(.button--primary) { flex: 1.6; }
+  }
 }
 
 .entry-fields-enter-active { transition: opacity 220ms ease, transform 220ms ease; }

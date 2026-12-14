@@ -6,7 +6,7 @@
       ref="dialog"
       :id="dialogId"
       class="modal"
-      :class="{ 'modal--dragging': dragging, 'modal--closing': closing, 'modal--compact': compact, 'modal--wide': wide }"
+      :class="{ 'modal--dragging': dragging, 'modal--closing': closing, 'modal--compact': compact, 'modal--wide': wide, 'modal--cover': !!$slots.cover }"
       :style="style"
       :aria-labelledby="titleId"
       @cancel.prevent="requestClose"
@@ -23,6 +23,25 @@
       <div class="modal__handle" aria-hidden="true"><span /></div>
       </div>
       <div class="modal__body">
+      <div v-if="$slots.cover" class="modal__content modal__content--cover">
+        <div class="modal__cover">
+          <slot name="cover" />
+          <IconButton class="modal__back" icon="lucide:chevron-left" label="Назад" :tooltip="false" @click="requestClose" />
+          <div class="modal__cover-actions" role="group" aria-label="Действия окна">
+            <slot name="header-actions" />
+            <IconButton class="modal__close" icon="lucide:x" label="Закрыть окно" :tooltip="false" @click="requestClose" />
+          </div>
+        </div>
+        <header class="modal__header modal__header--cover">
+          <div>
+            <p v-if="eyebrow" class="eyebrow">{{ eyebrow }}</p>
+            <h2 :id="titleId"><slot name="title">{{ title }}</slot></h2>
+            <slot name="subtitle" />
+          </div>
+        </header>
+        <div class="modal__cover-body"><slot /></div>
+      </div>
+      <template v-else>
       <header class="modal__header">
         <div>
           <p v-if="eyebrow" class="eyebrow">{{ eyebrow }}</p>
@@ -42,6 +61,7 @@
       <div class="modal__content">
       <slot />
       </div>
+      </template>
       </div>
       <footer v-if="$slots.actions" class="modal__footer"><slot name="actions" /></footer></dialog>
     </Transition>

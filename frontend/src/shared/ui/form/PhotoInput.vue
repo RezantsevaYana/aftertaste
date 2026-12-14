@@ -1,11 +1,52 @@
 <template>
-  <div class="field field--validated" :class="{ 'field--invalid': error }">
-    <span class="field__label">Фото <span class="muted">· необязательно</span></span>
-    <div class="field__control">
-      <div class="photo-upload" :class="{ 'photo-upload--invalid': error }" :aria-busy="busy">
-        <label class="photo-upload__label">
-          <span>{{ busy ? 'Читаем фото…' : '＋ Добавить фото' }}</span>
-          <small>До 6 фото · JPG, PNG, WebP · до 2 МБ каждое</small>
+  <div class="field field--validated photo-field" :class="{ 'field--invalid': error }" :aria-busy="busy">
+    <div class="photo-field__head">
+      <span class="field__label">Фото</span>
+      <small v-if="photos.length">{{ photos.length }} из {{ MAX_PHOTOS }}<span class="photo-field__tip"> · нажми на фото, чтобы сделать его обложкой</span></small>
+      <small v-else>необязательно · до {{ MAX_PHOTOS }} фото</small>
+    </div>
+    <div v-if="!photos.length" class="photo-cover">
+      <slot name="placeholder" />
+      <div class="photo-cover__overlay">
+        <label class="photo-cover__add">
+          <BaseIcon icon="lucide:camera" />{{ busy ? 'Читаем фото…' : 'Добавить свои фото' }}
+          <input
+            type="file"
+            multiple
+            :disabled="busy"
+            :aria-invalid="!!error"
+            :aria-describedby="error ? errorId : undefined"
+            accept="image/jpeg,image/png,image/webp"
+            aria-label="Добавить свои фото"
+            @change="selectPhotos"
+          />
+        </label>
+        <span>Пока фото нет — покажем обложку категории</span>
+      </div>
+    </div>
+    <ul v-else class="photo-strip">
+      <li v-for="(photo, index) in photos" :key="photo" class="photo-strip__item" :class="{ 'is-primary': index === primaryIndex }">
+        <button
+          type="button"
+          class="photo-strip__pick"
+          :disabled="busy"
+          :aria-pressed="index === primaryIndex"
+          :aria-label="index === primaryIndex ? `Фото ${index + 1} — обложка` : `Сделать фото ${index + 1} обложкой`"
+          @click="primaryIndex = index"
+        ><img :src="photo" alt="" /></button>
+        <span v-if="index === primaryIndex" class="photo-strip__badge" aria-hidden="true">Обложка</span>
+        <IconButton
+          class="photo-strip__remove"
+          icon="lucide:x"
+          :disabled="busy"
+          :label="`Удалить фото ${index + 1}`"
+          @click="removePhoto(index)"
+        />
+      </li>
+      <li v-if="photos.length < MAX_PHOTOS">
+        <label class="photo-strip__add">
+          <BaseIcon icon="lucide:plus" />{{ busy ? 'Читаем…' : 'Добавить' }}
+          <small>JPG, PNG, WebP · до 2 МБ</small>
           <input
             type="file"
             multiple
@@ -17,45 +58,23 @@
             @change="selectPhotos"
           />
         </label>
-        <p v-if="photos.length" class="photo-upload__hint">Выбери главное фото — оно появится в карточке.</p>
-        <PhotoGallery v-if="photos.length" :photos="photos">
-          <template #controls="{ index }">
-            <label class="photo-upload__primary" title="Главное фото для карточки">
-              <input
-                v-model="primaryIndex"
-                type="radio"
-                :name="radioName"
-                :value="index"
-                :disabled="busy"
-                :aria-label="`Сделать фото ${index + 1} главным`"
-              />
-            </label>
-            <IconButton
-              class="photo-upload__remove"
-              icon="lucide:x"
-              :disabled="busy"
-              :label="`Удалить фото ${index + 1}`"
-              @click="removePhoto(index)"
-            />
-          </template>
-        </PhotoGallery>
-      </div>
-      <small v-if="error" :id="errorId" class="field__error" role="alert">{{ error }}</small>
-      <span class="photo-upload__status" role="status">{{ busy ? 'Загрузка фотографий' : '' }}</span>
-    </div>
+      </li>
+    </ul>
+    <small v-if="error" :id="errorId" class="field__error" role="alert">{{ error }}</small>
+    <span class="photo-upload__status" role="status">{{ busy ? 'Загрузка фотографий' : '' }}</span>
   </div>
 </template>
 
 <script setup lang="ts">
 import { onBeforeUnmount, ref, useId } from 'vue'
-import PhotoGallery from '@/shared/ui/gallery/PhotoGallery.vue'
+import BaseIcon from '@/shared/ui/icons/BaseIcon.vue'
 import IconButton from '@/shared/ui/buttons/IconButton.vue'
 const photos = defineModel<string[]>({ required: true })
 const primaryIndex = defineModel<number>('primaryIndex', { required: true })
 const error = ref('')
 const busy = ref(false)
 const errorId = useId()
-const radioName = useId()
+const MAX_PHOTOS = 6
 const emit = defineEmits<{
   busy: [value: boolean]
 }>()
@@ -90,7 +109,7 @@ async function selectPhotos(event: Event) {
     input.value = ''
     return
   }
-  if (photos.value.length + files.length > 6) {
+  if (photos.value.length + files.length > MAX_PHOTOS) {
     error.value = 'Можно добавить до 6 фотографий. Удали лишние или выбери меньше файлов.'
     input.value = ''
     return

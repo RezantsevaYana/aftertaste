@@ -23,6 +23,17 @@
         <p v-if="completing" class="entry-form__completion">
           Добавь оценку и дату — запись перейдёт во «Впечатления».
         </p>
+        <SegmentedControl
+          v-if="canSwitchStatus"
+          v-model="status"
+          label="Что добавляем"
+          :options="statusOptions"
+        />
+        <PhotoInput
+          v-model="photos"
+          v-model:primary-index="primaryPhotoIndex"
+          @busy="photoBusy = $event"
+        ><template #placeholder><EntryImage :type="draft.type" /></template></PhotoInput>
         <BaseSelect
           id="entry-type"
           v-model="category"
@@ -116,7 +127,7 @@
           id="entry-review"
           v-model="draft.review"
           :error="fieldErrors.review"
-          :label="isPlan ? 'Заметка для себя' : 'Рецензия'"
+          :label="isPlan ? 'Заметка' : 'Рецензия'"
           :placeholder="
             isPlan
               ? 'Почему хочется вернуться к этому?'
@@ -124,6 +135,7 @@
           "
           maxlength="10000"
         />
+        <div class="entry-form__pair" :class="{ 'entry-form__pair--single': isPlan }">
         <BaseSelect
           v-if="!isPlan"
           id="entry-review-visibility"
@@ -139,11 +151,8 @@
           :label="monthLabel"
           min="1900-01-01"
           max="2100-12-31"
-        /><PhotoInput
-          v-model="photos"
-          v-model:primary-index="primaryPhotoIndex"
-          @busy="photoBusy = $event"
         />
+        </div>
       </fieldset>
       <p v-if="saveError" class="entry-form__save-error" role="alert">
         {{ saveError }}
@@ -173,7 +182,7 @@
                   ? 'Сохранить изменения'
                   : isPlan
                     ? 'Добавить в планы'
-                    : 'Добавить в каталог'
+                    : 'Сохранить'
           }}
         </BaseButton>
       </div>
@@ -216,6 +225,7 @@ import {
   RATING_MIN,
   RATING_MAX,
   RATING_DEFAULT,
+  EntryImage,
 } from '@/entities/entry'
 import { usePreferencesStore } from '@/stores/preferences'
 import { dismissModal } from '@/shared/lib/modal'
@@ -226,7 +236,7 @@ import { BaseSelect } from '@/shared/ui'
 import { BaseTextarea } from '@/shared/ui'
 import { BaseButton } from '@/shared/ui'
 import { RatingInput } from '@/shared/ui'
-import { PhotoInput, DatePicker } from '@/shared/ui'
+import { PhotoInput, DatePicker, SegmentedControl } from '@/shared/ui'
 const modal = ref<InstanceType<typeof BaseModal>>()
 const props = defineProps<{
   entry?: Entry
@@ -321,11 +331,17 @@ watch(
       draft.genre = undefined
   },
 )
-const isPlan = computed(
-  () =>
-    !props.completing &&
-    (props.entry?.status ?? props.initialStatus) === 'plan',
+// Новую запись можно переключить между «Впечатлением» и «Планом» прямо в форме
+// (макет S23); у существующей записи и при завершении плана статус задан.
+const canSwitchStatus = !props.entry && !props.prefill && !props.completing
+const status = ref<EntryStatus>(
+  props.completing ? 'done' : (props.entry?.status ?? props.initialStatus ?? 'done'),
 )
+const statusOptions: { value: EntryStatus; label: string }[] = [
+  { value: 'done', label: 'Впечатление' },
+  { value: 'plan', label: 'План' },
+]
+const isPlan = computed(() => status.value === 'plan')
 const modalTitle = computed(() =>
   props.prefill
     ? 'Совместное впечатление'
@@ -333,14 +349,13 @@ const modalTitle = computed(() =>
       ? 'Как впечатления?'
       : props.entry
         ? 'Редактировать запись'
-        : isPlan.value
-          ? 'Добавить в планы'
-          : 'Что добавим?',
+        : 'Новая запись',
 )
+// Новая запись начинается без оценки: пластинку выбирают сами.
 const rating = ref(
-  props.completing || props.prefill
+  props.completing || props.prefill || !props.entry
     ? 0
-    : (props.entry?.rating ?? RATING_DEFAULT),
+    : (props.entry.rating ?? RATING_DEFAULT),
 )
 const isDateRange = computed(
   () => !isPlan.value && (draft.type === 'book' || draft.type === 'series'),
@@ -375,12 +390,18 @@ watch(isDateRange, (range) => {
     selectedDate.value = value[1] ?? value[0] ?? ''
   }
 })
+watch(status, (value) => {
+  validation.value.$reset()
+  selectedDate.value = value === 'plan'
+    ? ''
+    : isDateRange.value ? [currentDate(), currentDate()] : currentDate()
+})
 const photos = ref([...getEntryPhotos(draft)])
 const primaryPhotoIndex = ref(draft.primaryPhotoIndex ?? 0)
 const photoBusy = ref(false)
 const validating = ref(false)
 const monthLabel = computed(() => {
-  if (isPlan.value) return 'Планируемая дата'
+  if (isPlan.value) return 'Когда хочу'
   if (draft.type === 'book') return 'Период чтения'
   if (draft.type === 'series') return 'Период просмотра'
   if (['theatre', 'exhibition', 'concert', 'lecture'].includes(draft.type))
@@ -425,6 +446,7 @@ const closeConfirmationOpen = ref(false)
 // Сравниваем значения, а не факт касания полей: возврат исходных данных снимает предупреждение.
 const formSnapshot = computed(() =>
   JSON.stringify({
+    status: status.value,
     type: draft.type,
     customCategoryId: draft.customCategoryId,
     reviewVisibility: draft.reviewVisibility ?? 'inherit',
@@ -512,7 +534,7 @@ const rules = computed(() => ({
     ? {}
     : {
         range: helpers.withMessage(
-          `Оценка: целое число от ${RATING_MIN} до ${RATING_MAX}.`,
+          'Выбери оценку.',
           (value: number) =>
             Number.isInteger(value) &&
             value >= RATING_MIN &&

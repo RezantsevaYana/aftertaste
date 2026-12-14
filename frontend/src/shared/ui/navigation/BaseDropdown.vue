@@ -1,5 +1,5 @@
 <template>
-  <div ref="root" class="dropdown" @keydown.esc.stop.prevent="close()" @focusout="onFocusOut">
+  <div ref="root" class="dropdown" @keydown.esc="onEscape" @focusout="onFocusOut">
     <button ref="trigger" type="button" class="dropdown-trigger" :aria-label="label" :aria-expanded="open" :aria-controls="panelId" :disabled="disabled" @click="open = !open">
       <slot name="trigger" />
     </button>
@@ -25,6 +25,14 @@ const panelId = useId()
 function close(restoreFocus = true) {
   open.value = false
   if (restoreFocus) trigger.value?.focus()
+}
+// Esc закрывает только открытое меню; закрытое пропускает клавишу дальше,
+// чтобы она закрыла модалку, в которой стоит меню.
+function onEscape(event: KeyboardEvent) {
+  if (!open.value) return
+  event.preventDefault()
+  event.stopPropagation()
+  close()
 }
 function onPointerDown(event: PointerEvent) {
   if (event.target instanceof Node && !root.value?.contains(event.target)) close(false)

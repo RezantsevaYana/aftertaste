@@ -180,6 +180,12 @@
         min-height: 48px;
         padding: 20px 13px 4px;
       }
+
+      // Телефон: поля компактнее, чтобы форма не превращалась в длинную ленту.
+      @include respond-below('mobile') {
+        min-height: 44px;
+        padding: 18px 12px 3px;
+      }
     }
 
     .field__label {
@@ -202,6 +208,11 @@
       @include respond-below('tablet') {
         top: 13px;
         left: 14px;
+      }
+
+      @include respond-below('mobile') {
+        top: 11px;
+        left: 13px;
       }
     }
 
@@ -237,6 +248,10 @@
       @include respond-below('tablet') {
         top: 6px;
       }
+
+      @include respond-below('mobile') {
+        top: 5px;
+      }
     }
 
     &:not(.field--filled) select:not(:focus) {
@@ -254,6 +269,11 @@
 
       @include respond-below('tablet') {
         min-height: 96px;
+      }
+
+      @include respond-below('mobile') {
+        min-height: 76px;
+        padding-top: 22px;
       }
     }
   }
