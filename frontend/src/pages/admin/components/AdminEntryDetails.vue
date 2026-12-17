@@ -50,7 +50,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { adminEntry, type AdminEntryDetail } from '@/api/admin'
-import { contentTypes, theatreGenres } from '@/entities/entry'
+import { contentTypes, lectureFormats, theatreGenres } from '@/entities/entry'
 import { BaseButton, BaseIcon, BaseModal } from '@/shared/ui'
 import { dismissModal } from '@/shared/lib/modal'
 
@@ -99,6 +99,7 @@ const sections = computed(() => {
     { label: 'Исполнитель', value: item.artist },
     { label: 'Жанр', value: item.genre },
     { label: 'Жанр спектакля', value: theatreGenre },
+    { label: 'Формат', value: lectureFormats.find((format) => format.value === item.lectureFormat)?.label },
     { label: 'Место', value: item.venue },
   ].filter((field) => field.value)
   const dates =

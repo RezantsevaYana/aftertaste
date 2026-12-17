@@ -1,12 +1,15 @@
 @use './variables' as *;
 @use './mixins' as *;
 
+// Ysabeau Office мельче по рисунку, чем прежний Golos: size-adjust поднимает его
+// до того же видимого размера, поэтому кегли в стилях остаются прежними.
 @font-face {
-  font-family: 'Golos Text';
-  src: url('/fonts/golos-text-variable.ttf') format('truetype');
+  font-family: 'Ysabeau Office';
+  src: url('/fonts/ysabeau-office-variable.ttf') format('truetype');
   font-style: normal;
-  font-weight: 400 900;
+  font-weight: 100 900;
   font-display: swap;
+  size-adjust: 109%;
 }
 @font-face {
   font-family: 'Cormorant Garamond';

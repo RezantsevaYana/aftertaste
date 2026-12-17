@@ -36,6 +36,7 @@ export interface AdminEntryDetail extends AdminEntry {
   author: string | null
   director: string | null
   artist: string | null
+  lectureFormat: string | null
   venue: string | null
   theatreGenre: string | null
   month: string | null

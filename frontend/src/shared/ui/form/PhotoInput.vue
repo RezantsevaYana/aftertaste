@@ -5,7 +5,9 @@
       <small v-if="photos.length">{{ photos.length }} из {{ MAX_PHOTOS }}<span class="photo-field__tip"> · нажми на фото, чтобы сделать его обложкой</span></small>
       <small v-else>необязательно · до {{ MAX_PHOTOS }} фото</small>
     </div>
-    <div v-if="!photos.length" class="photo-cover">
+    <div class="photo-field__body">
+    <SmoothReveal :show="!photos.length">
+    <div class="photo-cover">
       <slot name="placeholder" />
       <div class="photo-cover__overlay">
         <label class="photo-cover__add">
@@ -24,7 +26,9 @@
         <span>Пока фото нет — покажем обложку категории</span>
       </div>
     </div>
-    <ul v-else class="photo-strip">
+    </SmoothReveal>
+    <SmoothReveal :show="!!photos.length">
+    <TransitionGroup tag="ul" name="photo" class="photo-strip">
       <li v-for="(photo, index) in photos" :key="photo" class="photo-strip__item" :class="{ 'is-primary': index === primaryIndex }">
         <button
           type="button"
@@ -43,7 +47,7 @@
           @click="removePhoto(index)"
         />
       </li>
-      <li v-if="photos.length < MAX_PHOTOS">
+      <li v-if="photos.length < MAX_PHOTOS" key="add">
         <label class="photo-strip__add">
           <BaseIcon icon="lucide:plus" />{{ busy ? 'Читаем…' : 'Добавить' }}
           <small>JPG, PNG, WebP · до 2 МБ</small>
@@ -59,7 +63,9 @@
           />
         </label>
       </li>
-    </ul>
+    </TransitionGroup>
+    </SmoothReveal>
+    </div>
     <small v-if="error" :id="errorId" class="field__error" role="alert">{{ error }}</small>
     <span class="photo-upload__status" role="status">{{ busy ? 'Загрузка фотографий' : '' }}</span>
   </div>
@@ -69,6 +75,7 @@
 import { onBeforeUnmount, ref, useId } from 'vue'
 import BaseIcon from '@/shared/ui/icons/BaseIcon.vue'
 import IconButton from '@/shared/ui/buttons/IconButton.vue'
+import SmoothReveal from '@/shared/ui/motion/SmoothReveal.vue'
 const photos = defineModel<string[]>({ required: true })
 const primaryIndex = defineModel<number>('primaryIndex', { required: true })
 const error = ref('')

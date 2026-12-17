@@ -94,6 +94,7 @@ export function companionSnapshot(
 ) {
   return {
     ...workSnapshot(entry),
+    lectureFormat: entry.lectureFormat,
     venue: entry.venue,
     theatreGenre: entry.theatreGenre,
     month: entry.month,

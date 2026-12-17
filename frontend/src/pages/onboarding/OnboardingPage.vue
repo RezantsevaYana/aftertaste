@@ -26,11 +26,13 @@
           <SelectionTag v-for="category in customCategories" :key="category.key" :selected="category.enabled" :disabled="blocked || preferences.saving" @toggle="toggleCustomCategory(category)">{{ category.name }}</SelectionTag>
           <SelectionTag v-if="!customOpen" add :disabled="blocked" @toggle="openCustomCategory">Своя категория</SelectionTag>
         </div>
-        <form v-if="customOpen" class="custom-category" novalidate @submit.prevent="addCustomCategory">
+        <SmoothReveal :show="customOpen">
+        <form class="custom-category" novalidate @submit.prevent="addCustomCategory">
           <BaseInput id="onboarding-custom-category" v-model="customName" label="Название своей категории" :error="customError" :disabled="customSaving" autocomplete="off" />
           <BaseButton type="submit" :loading="customSaving" loading-label="Добавляем…">Добавить</BaseButton>
           <IconButton icon="lucide:x" label="Отменить" size="compact" :disabled="customSaving" @click="closeCustomCategory" />
         </form>
+        </SmoothReveal>
         <div class="category-feedback" :class="{ 'category-feedback--error': categoryError }"><p role="status">Выбрано: {{ selectedCount }}</p><p v-if="categoryError" id="onboarding-category-error" role="alert">{{ categoryError }}</p></div>
         <aside class="categories-later"><strong>Не нашлось нужного?</strong><p>Добавь свою категорию — например, настолки или комиксы. Потом её можно переименовать или удалить в личном кабинете.</p></aside>
       </div>
@@ -79,6 +81,7 @@ import SelectionTag from '@/shared/ui/buttons/SelectionTag.vue'
 import BaseIcon from '@/shared/ui/icons/BaseIcon.vue'
 import BaseInput from '@/shared/ui/form/BaseInput.vue'
 import IconButton from '@/shared/ui/buttons/IconButton.vue'
+import SmoothReveal from '@/shared/ui/motion/SmoothReveal.vue'
 import useVuelidate from '@vuelidate/core'
 import { required, maxLength } from '@vuelidate/validators'
 import type { AccountCategory } from '@/api/account'

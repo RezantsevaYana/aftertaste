@@ -2,6 +2,7 @@ import { validEntryImageFields } from '../media/image-data.js';
 
 export const contentTypes = ['book', 'film', 'series', 'theatre', 'song', 'album', 'exhibition', 'concert', 'podcast', 'lecture', 'custom'] as const;
 export const theatreGenres = ['theatre', 'opera', 'ballet', 'musical', 'other'] as const;
+export const lectureFormats = ['online', 'offline'] as const;
 
 export interface Entry {
   id: string;
@@ -18,6 +19,7 @@ export interface Entry {
   photos?: string[];
   primaryPhotoIndex?: number;
   theatreGenre?: (typeof theatreGenres)[number];
+  lectureFormat?: (typeof lectureFormats)[number];
   venue?: string;
   artist?: string;
   author?: string;
@@ -66,6 +68,9 @@ export function validateEntry(value: unknown): value is Entry {
       (Array.isArray(entry.photos) && Number.isInteger(entry.primaryPhotoIndex) &&
        Number(entry.primaryPhotoIndex) >= 0 && Number(entry.primaryPhotoIndex) < entry.photos.length)) &&
     (entry.theatreGenre === undefined || theatreGenres.includes(entry.theatreGenre as (typeof theatreGenres)[number])) &&
+    (entry.lectureFormat === undefined || (entry.type === 'lecture' && lectureFormats.includes(entry.lectureFormat as (typeof lectureFormats)[number]))) &&
+    // An online lecture has no place.
+    (entry.lectureFormat !== 'online' || entry.venue === undefined) &&
     (entry.venue === undefined || (typeof entry.venue === 'string' && entry.venue.length <= 200)) &&
     (entry.artist === undefined || (typeof entry.artist === 'string' && entry.artist.length <= 200)) &&
     (entry.author === undefined || (entry.type === 'book' && typeof entry.author === 'string' && entry.author.trim().length > 0 && entry.author.length <= 200)) &&

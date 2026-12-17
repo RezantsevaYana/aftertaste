@@ -16,12 +16,9 @@
   <BaseModal v-if="pwa.guideOpen && pwa.available" ref="modal" title="Установить Aftertaste" compact @close="pwa.guideOpen = false">
     <div class="install-guide">
       <p class="install-guide__intro">{{ description }}</p>
-      <div v-if="pwa.device.mobile" class="install-guide__platforms" role="group" aria-label="Телефон для установки">
-        <button type="button" :aria-pressed="platform === 'ios'" @click="platform = 'ios'">iPhone</button>
-        <button type="button" :aria-pressed="platform === 'android'" @click="platform = 'android'">Android</button>
-      </div>
-      <p class="install-guide__browser">{{ browser }}</p>
-      <ol class="install-guide__steps">
+      <SegmentedControl v-if="pwa.device.mobile" v-model="platform" class="install-guide__platforms" label="Телефон для установки" :options="platformOptions" />
+      <p :key="`browser-${platform}`" class="install-guide__browser">{{ browser }}</p>
+      <ol :key="`steps-${platform}`" class="install-guide__steps">
         <li v-for="step in steps" :key="step">{{ step }}</li>
       </ol>
       <p v-if="pwa.device.mobile" class="install-guide__note">{{ mobileNote }}</p>
@@ -44,12 +41,14 @@ import type { InstallPlatform } from '@/shared/lib/pwa'
 import BaseModal from '@/shared/ui/modals/BaseModal.vue'
 import BaseButton from '@/shared/ui/buttons/BaseButton.vue'
 import IconButton from '@/shared/ui/buttons/IconButton.vue'
+import SegmentedControl from '@/shared/ui/form/SegmentedControl.vue'
 
 defineProps<{
   enabled: boolean
 }>()
 const pwa = usePwaStore()
 const modal = ref<InstanceType<typeof BaseModal>>()
+const platformOptions: { value: InstallPlatform; label: string }[] = [{ value: 'ios', label: 'iPhone' }, { value: 'android', label: 'Android' }]
 const platform = ref<InstallPlatform>(pwa.device.platform)
 watch(() => pwa.guideOpen, open => { if (open) platform.value = pwa.device.platform })
 const offerDescription = computed(() => pwa.device.mobile

@@ -22,6 +22,12 @@ export const theatreGenres = [
   { value: 'other', label: 'Другое' },
 ] as const
 
+export const lectureFormats = [
+  { value: 'offline', label: 'Офлайн' },
+  { value: 'online', label: 'Онлайн' },
+] as const
+export type LectureFormat = (typeof lectureFormats)[number]['value']
+
 export type ContentType = (typeof contentTypes)[number]['value']
 export type CatalogCategory = Exclude<ContentType, 'song' | 'album' | 'custom'> | 'music' | `custom:${string}`
 
@@ -56,6 +62,7 @@ export interface EntryDraft {
   photos?: string[]
   primaryPhotoIndex?: number
   theatreGenre?: TheatreGenre
+  lectureFormat?: LectureFormat
   venue?: string
   artist?: string
   author?: string
@@ -89,6 +96,16 @@ export function getTypeForCategory(category: CatalogCategory): ContentType {
 export function getEntryCategoryLabel(entry: EntryDraft): string {
   if (entry.type === 'custom') return entry.customCategoryName ?? 'Своя категория'
   return contentTypes.find(type => type.value === entry.type)?.singular ?? ''
+}
+
+/** Категории, у которых есть место: театр, площадка, музей. */
+export function supportsVenue(type: ContentType): boolean {
+  return ['theatre', 'exhibition', 'concert', 'lecture'].includes(type)
+}
+/** Где это было: площадка, а у лекции без площадки — её формат. */
+export function getEntryPlaceLabel(entry: EntryDraft): string {
+  if (!supportsVenue(entry.type)) return ''
+  return entry.venue || lectureFormats.find(format => format.value === entry.lectureFormat)?.label || ''
 }
 
 /** Откуда запись: совет друга, совместное впечатление или находка в чужой коллекции. Без рода. */

@@ -1,6 +1,6 @@
-export { contentTypes, theatreGenres, isPlannedEntry, isMusicType, catalogCategories, musicFormats, getCatalogCategory, getTypeForCategory, getEntryCategoryLabel, entrySourceLabel, entrySourcePrefix, entrySourceName } from './model/entry'
+export { contentTypes, theatreGenres, lectureFormats, supportsVenue, getEntryPlaceLabel, isPlannedEntry, isMusicType, catalogCategories, musicFormats, getCatalogCategory, getTypeForCategory, getEntryCategoryLabel, entrySourceLabel, entrySourcePrefix, entrySourceName } from './model/entry'
 export { RATING_MIN, RATING_MAX, RATING_DEFAULT } from './model/rating'
-export type { ContentType, Entry, EntryDraft, TheatreGenre, EntryStatus, CatalogCategory } from './model/entry'
+export type { ContentType, Entry, EntryDraft, TheatreGenre, LectureFormat, EntryStatus, CatalogCategory } from './model/entry'
 export { default as EntryCard } from './ui/EntryCard.vue'
 export { default as EntryImage } from './ui/EntryImage.vue'
 export { default as EntryListSkeleton } from './ui/EntryListSkeleton.vue'

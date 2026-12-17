@@ -84,7 +84,7 @@ Session lifecycle lives in `App.vue`: it waits for `auth.restore()`, swaps in `A
 
 ### Styles
 
-All SCSS lives under `frontend/src/styles/` (`layout/`, `catalog/`, `ui/`, plus `main.scss`, `_variables.scss`, `_mixins.scss`). Vue components reference them with `<style scoped lang="scss" src="@/styles/…"></style>`; file names are kebab-case (e.g. `EntryCard.vue` → `styles/catalog/entry-card.scss`). Use semantic variables and the `@include container`, `respond-below/above` mixins; never introduce new breakpoints without need. `AGENTS.md` records the current visual direction (wine `#4F1718`, Onest, avant-garde placeholders in `public/category-covers/avant-garde-v1/`) and every reversal — check it before changing palette, typography, imagery, or the modal/button system.
+All SCSS lives under `frontend/src/styles/` (`layout/`, `catalog/`, `ui/`, plus `main.scss`, `_variables.scss`, `_mixins.scss`). Vue components reference them with `<style scoped lang="scss" src="@/styles/…"></style>`; file names are kebab-case (e.g. `EntryCard.vue` → `styles/catalog/entry-card.scss`). Use semantic variables and the `@include container`, `respond-below/above` mixins; never introduce new breakpoints without need. `AGENTS.md` records the current visual direction (wine `#4F1718`, Cormorant Garamond + Ysabeau Office, avant-garde placeholders in `public/category-covers/avant-garde-v1/`) and every reversal — check it before changing palette, typography, imagery, or the modal/button system.
 
 ### Form conventions
 

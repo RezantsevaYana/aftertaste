@@ -227,6 +227,7 @@ export class AdminService {
         author: true,
         director: true,
         artist: true,
+        lectureFormat: true,
         venue: true,
         month: true,
         date: true,

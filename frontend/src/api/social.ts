@@ -94,7 +94,7 @@ export interface CompanionInvitation {
   id: string
   person: Person
   createdAt: string
-  work: Work & { venue: string | null; theatreGenre: EntryDraft['theatreGenre'] | null; month: string | null; date: string | null; dateStart: string | null }
+  work: Work & { venue: string | null; lectureFormat?: EntryDraft['lectureFormat'] | null; theatreGenre: EntryDraft['theatreGenre'] | null; month: string | null; date: string | null; dateStart: string | null }
 }
 export const loadCompanionInvitations = () => apiRequest<CompanionInvitation[]>('/social/companion-invitations')
 export const acceptCompanionInvitation = (id: string, draft: EntryDraft, useSourceCategory: boolean) => apiRequest<{ id: string; created: boolean }>(`/social/companion-invitations/${path(id)}/accept`, { method: 'POST', body: JSON.stringify({ ...draft, useSourceCategory }) })

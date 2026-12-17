@@ -156,7 +156,7 @@
             type="button"
             class="auth-forgot"
             :disabled="auth.loading"
-            @click="recoveryOpen = true"
+            @click="openRecovery"
           >
             Не помнишь пароль?
           </button>
@@ -238,8 +238,11 @@ const emit = defineEmits<{
 }>()
 const recovery = ref<InstanceType<typeof PasswordRecovery>>()
 const recoveryOpen = ref(!!props.resetToken)
-function closeRecovery() {
-  recoveryOpen.value = false
+async function openRecovery() {
+  await transitionView(() => { recoveryOpen.value = true }, '.auth-page')
+}
+async function closeRecovery() {
+  await transitionView(() => { recoveryOpen.value = false }, '.auth-page')
   if (props.resetToken) emit('resetDone')
 }
 const auth = useAuthStore()

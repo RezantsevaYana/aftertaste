@@ -1,0 +1,6 @@
+.smooth-reveal {
+  // Отступы содержимого входят в высоту и раскрываются вместе с ней.
+  display: flow-root;
+  flex: none;
+  min-width: 0;
+}

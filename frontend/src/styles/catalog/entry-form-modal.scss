@@ -2,6 +2,9 @@
 @use '@/styles/mixins' as *;
 @include modal-actions;
 
+// Тот же ритм, что у SmoothReveal.
+$reveal: 300ms cubic-bezier(0.4, 0, 0.2, 1);
+
 .entry-form {
   @include form-stack;
 
@@ -29,12 +32,31 @@
   // «Кто видит рецензию» и дата — рядом, как в макете; на телефоне друг под другом.
   .entry-form__pair {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 12px;
+    transition: grid-template-columns $reveal, grid-template-rows $reveal, gap $reveal;
 
-    &--single { grid-template-columns: minmax(0, 1fr); }
+    &--single { grid-template-columns: minmax(0, 0fr) minmax(0, 1fr); gap: 0; }
 
-    @include respond-below('mobile') { grid-template-columns: minmax(0, 1fr); }
+    @include respond-below('mobile') {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: minmax(0, 1fr) auto;
+
+      &--single { grid-template-rows: minmax(0, 0fr) auto; gap: 0; }
+    }
+  }
+
+  // clip-path вместо overflow: в открытом виде обводка фокуса не срезается.
+  .entry-form__visibility {
+    min-width: 0;
+    min-height: 0;
+    clip-path: inset(-8px);
+    transition: opacity 200ms ease, clip-path $reveal;
+  }
+
+  .entry-form__pair--single .entry-form__visibility {
+    clip-path: inset(0);
+    opacity: 0;
   }
 }
 
@@ -48,14 +70,17 @@
   }
 }
 
-.entry-fields-enter-active { transition: opacity 220ms ease, transform 220ms ease; }
-.entry-fields-leave-active { transition: opacity 120ms ease; }
-.entry-fields-enter-from { opacity: 0; transform: translateY(6px); }
-.entry-fields-leave-to { opacity: 0; }
+// Обложка категории меняется наплывом.
+.cover-fade-enter-active,
+.cover-fade-leave-active { transition: opacity 280ms ease; }
+.cover-fade-enter-from,
+.cover-fade-leave-to { opacity: 0; }
 
 @media (prefers-reduced-motion: reduce) {
-  .entry-fields-enter-active,
-  .entry-fields-leave-active { transition: none; }
+  .entry-form .entry-form__pair,
+  .entry-form .entry-form__visibility,
+  .cover-fade-enter-active,
+  .cover-fade-leave-active { transition: none; }
 }
 
 .entry-form__completion {

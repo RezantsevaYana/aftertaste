@@ -43,7 +43,7 @@ import EntryImage from '@/entities/entry/ui/EntryImage.vue'
 import type { Entry } from '@/entities/entry/model/entry'
 import { BaseButton, BaseIcon, LazyImage } from '@/shared/ui'
 import { formatDate } from '@/shared/lib/date'
-import { entrySourceLabel, getEntryCategoryLabel, isPlannedEntry, isMusicType } from '@/entities/entry/model/entry'
+import { entrySourceLabel, getEntryCategoryLabel, getEntryPlaceLabel, isPlannedEntry, isMusicType } from '@/entities/entry/model/entry'
 import { RATING_MAX } from '@/entities/entry/model/rating'
 
 const props = defineProps<{
@@ -75,7 +75,7 @@ const kindLabel = computed(() => [getEntryCategoryLabel(props.entry), props.entr
 // Под названием: автор, исполнитель или режиссёр; если их нет — площадка.
 const creatorLabel = computed(() => {
   const creator = props.entry.type === 'book' ? props.entry.author : isMusicType(props.entry.type) ? props.entry.artist : props.entry.director
-  return creator || props.entry.venue || ''
+  return creator || getEntryPlaceLabel(props.entry)
 })
 </script>
 

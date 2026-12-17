@@ -33,7 +33,7 @@
           v-model="photos"
           v-model:primary-index="primaryPhotoIndex"
           @busy="photoBusy = $event"
-        ><template #placeholder><EntryImage :type="draft.type" /></template></PhotoInput>
+        ><template #placeholder><Transition name="cover-fade"><EntryImage :key="draft.type" :type="draft.type" /></Transition></template></PhotoInput>
         <BaseSelect
           id="entry-type"
           v-model="category"
@@ -41,27 +41,28 @@
           label="Тип контента"
           :options="categoryOptions"
         />
-        <!-- Поля категории сменяются плавно через прозрачность. -->
-        <Transition name="entry-fields" mode="out-in">
-          <div :key="category" class="entry-form__category-fields">
-          <BaseSelect
-            v-if="isMusic"
-            id="entry-music-format"
-            v-model="draft.type"
-            :error="fieldErrors.type"
-            label="Формат"
-            :options="musicFormats"
-          />
-          <BaseInput
-            v-if="isMusic"
-            id="entry-artist"
-            v-model="draft.artist"
-            :error="fieldErrors.artist"
-            label="Исполнитель"
-            placeholder="Имя исполнителя или название группы"
-            :required="!isPlan"
-            maxlength="200"
-          />
+        <!-- Общие поля остаются на месте, остальные плавно раскрываются и сворачиваются. -->
+        <div class="entry-form__category-fields">
+          <SmoothReveal :show="isMusic">
+            <BaseSelect
+              id="entry-music-format"
+              v-model="draft.type"
+              :error="fieldErrors.type"
+              label="Формат"
+              :options="musicFormats"
+            />
+          </SmoothReveal>
+          <SmoothReveal :show="isMusic">
+            <BaseInput
+              id="entry-artist"
+              v-model="draft.artist"
+              :error="fieldErrors.artist"
+              label="Исполнитель"
+              placeholder="Имя исполнителя или название группы"
+              :required="!isPlan"
+              maxlength="200"
+            />
+          </SmoothReveal>
           <BaseInput
             id="entry-title"
             v-model="draft.title"
@@ -71,34 +72,37 @@
             required
             maxlength="200"
           />
-          <BaseInput
-            v-if="hasDirector"
-            id="entry-director"
-            v-model="draft.director"
-            :error="fieldErrors.director"
-            label="Режиссёр"
-            maxlength="200"
-          />
-          <BaseInput
-            v-if="draft.type === 'book'"
-            id="entry-author"
-            v-model="draft.author"
-            :error="fieldErrors.author"
-            label="Автор"
-            maxlength="200"
-          />
-          <BaseSelect
-            v-if="hasGenre"
-            id="entry-genre"
-            v-model="draft.genre"
-            :error="fieldErrors.genre"
-            label="Жанр"
-            :options="genreOptions"
-            allow-custom
-            clearable
-            maxlength="200"
-          />
-          <template v-if="draft.type === 'theatre'">
+          <SmoothReveal :show="hasDirector">
+            <BaseInput
+              id="entry-director"
+              v-model="draft.director"
+              :error="fieldErrors.director"
+              label="Режиссёр"
+              maxlength="200"
+            />
+          </SmoothReveal>
+          <SmoothReveal :show="draft.type === 'book'">
+            <BaseInput
+              id="entry-author"
+              v-model="draft.author"
+              :error="fieldErrors.author"
+              label="Автор"
+              maxlength="200"
+            />
+          </SmoothReveal>
+          <SmoothReveal :show="hasGenre">
+            <BaseSelect
+              id="entry-genre"
+              v-model="draft.genre"
+              :error="fieldErrors.genre"
+              label="Жанр"
+              :options="genreOptions"
+              allow-custom
+              clearable
+              maxlength="200"
+            />
+          </SmoothReveal>
+          <SmoothReveal :show="draft.type === 'theatre'">
             <BaseSelect
               id="entry-theatre-genre"
               v-model="theatreGenre"
@@ -106,24 +110,34 @@
               label="Жанр"
               :options="theatreGenreOptions"
             />
+          </SmoothReveal>
+          <SmoothReveal :show="draft.type === 'lecture'">
+            <SegmentedControl
+              v-model="lectureFormat"
+              label="Формат лекции"
+              :options="lectureFormatOptions"
+            />
+          </SmoothReveal>
+          <SmoothReveal :show="hasVenue">
             <BaseInput
               id="entry-venue"
               v-model="draft.venue"
               :error="fieldErrors.venue"
-              label="Место просмотра"
-              placeholder="Название театра или площадки"
+              :label="venueField.label"
+              :placeholder="venueField.placeholder"
               maxlength="200"
             />
-          </template>
-          </div>
-        </Transition>
-        <RatingInput
-          v-if="!isPlan"
-          :error="fieldErrors.rating"
-          v-model="rating"
-          :min="RATING_MIN"
-          :max="RATING_MAX"
-        /><BaseTextarea
+          </SmoothReveal>
+        </div>
+        <SmoothReveal :show="!isPlan">
+          <RatingInput
+            v-model="rating"
+            :error="fieldErrors.rating"
+            :min="RATING_MIN"
+            :max="RATING_MAX"
+          />
+        </SmoothReveal>
+        <BaseTextarea
           id="entry-review"
           v-model="draft.review"
           :error="fieldErrors.review"
@@ -136,13 +150,15 @@
           maxlength="10000"
         />
         <div class="entry-form__pair" :class="{ 'entry-form__pair--single': isPlan }">
-        <BaseSelect
-          v-if="!isPlan"
-          id="entry-review-visibility"
-          v-model="draft.reviewVisibility"
-          label="Кто видит рецензию"
-          :options="visibilityOptions"
-        />
+        <!-- В плане рецензии нет: колонка сжимается, дата занимает всю строку. -->
+        <div class="entry-form__visibility" :inert="isPlan" :aria-hidden="isPlan">
+          <BaseSelect
+            id="entry-review-visibility"
+            v-model="draft.reviewVisibility"
+            label="Кто видит рецензию"
+            :options="visibilityOptions"
+          />
+        </div>
         <DatePicker
           id="entry-date"
           v-model="selectedDate"
@@ -154,9 +170,9 @@
         />
         </div>
       </fieldset>
-      <p v-if="saveError" class="entry-form__save-error" role="alert">
-        {{ saveError }}
-      </p>
+      <SmoothReveal :show="!!saveError">
+        <p class="entry-form__save-error" role="alert">{{ saveError }}</p>
+      </SmoothReveal>
     </form>
     <template #actions>
       <div class="modal__actions">
@@ -208,6 +224,7 @@ import type {
   Entry,
   EntryDraft,
   TheatreGenre,
+  LectureFormat,
   EntryStatus,
   CatalogCategory,
 } from '@/entities/entry'
@@ -215,6 +232,8 @@ import {
   getEntryPhotos,
   contentTypes,
   theatreGenres,
+  lectureFormats,
+  supportsVenue,
   supportsGenre,
   getGenreOptions,
   isMusicType,
@@ -236,7 +255,7 @@ import { BaseSelect } from '@/shared/ui'
 import { BaseTextarea } from '@/shared/ui'
 import { BaseButton } from '@/shared/ui'
 import { RatingInput } from '@/shared/ui'
-import { PhotoInput, DatePicker, SegmentedControl } from '@/shared/ui'
+import { PhotoInput, DatePicker, SegmentedControl, SmoothReveal } from '@/shared/ui'
 const modal = ref<InstanceType<typeof BaseModal>>()
 const props = defineProps<{
   entry?: Entry
@@ -404,7 +423,8 @@ const monthLabel = computed(() => {
   if (isPlan.value) return 'Когда хочу'
   if (draft.type === 'book') return 'Период чтения'
   if (draft.type === 'series') return 'Период просмотра'
-  if (['theatre', 'exhibition', 'concert', 'lecture'].includes(draft.type))
+  if (draft.type === 'lecture') return 'Дата лекции'
+  if (['theatre', 'exhibition', 'concert'].includes(draft.type))
     return 'Дата посещения'
   if (draft.type === 'custom') return 'Когда это было'
   if (isMusic.value || draft.type === 'podcast') return 'Дата прослушивания'
@@ -432,8 +452,8 @@ const titleField = computed(() => {
       return { label: 'Название альбома', placeholder: 'Например, «Кино»' }
     case 'exhibition':
       return {
-        label: 'Название выставки или музея',
-        placeholder: 'Например, «Эрмитаж»',
+        label: 'Название',
+        placeholder: 'Выставка или музей',
       }
     default:
       return { label: 'Название', placeholder: 'Например, «Бойцовский клуб»' }
@@ -442,6 +462,33 @@ const titleField = computed(() => {
 const theatreGenre = ref<TheatreGenre | ''>(
   props.entry?.theatreGenre ?? props.prefill?.theatreGenre ?? '',
 )
+// Новая лекция — офлайн; у старой записи без формата ничего не выбираем за человека.
+const lectureFormat = ref<LectureFormat | ''>(
+  props.entry || props.prefill
+    ? (props.entry?.lectureFormat ?? props.prefill?.lectureFormat ?? '')
+    : 'offline',
+)
+const lectureFormatOptions: { value: LectureFormat | ''; label: string }[] = [
+  ...lectureFormats,
+]
+// У лекции место появляется только в офлайне.
+const hasVenue = computed(
+  () =>
+    supportsVenue(draft.type) &&
+    (draft.type !== 'lecture' || lectureFormat.value === 'offline'),
+)
+const venueField = computed(() => {
+  switch (draft.type) {
+    case 'exhibition':
+      return { label: 'Место', placeholder: 'Музей, галерея или город' }
+    case 'concert':
+      return { label: 'Место', placeholder: 'Клуб, зал или площадка' }
+    case 'lecture':
+      return { label: 'Место', placeholder: 'Лекторий, вуз или площадка' }
+    default:
+      return { label: 'Место', placeholder: 'Название театра или площадки' }
+  }
+})
 const closeConfirmationOpen = ref(false)
 // Сравниваем значения, а не факт касания полей: возврат исходных данных снимает предупреждение.
 const formSnapshot = computed(() =>
@@ -460,6 +507,7 @@ const formSnapshot = computed(() =>
     review: draft.review,
     date: selectedDate.value,
     theatreGenre: theatreGenre.value,
+    lectureFormat: lectureFormat.value,
     photos: photos.value,
     primaryPhotoIndex: photos.value.length ? primaryPhotoIndex.value : 0,
   }),
@@ -518,7 +566,7 @@ const rules = computed(() => ({
   author: draft.type === 'book' ? { maxLength: shortText } : {},
   director: hasDirector.value ? { maxLength: shortText } : {},
   genre: hasGenre.value ? { maxLength: shortText } : {},
-  venue: draft.type === 'theatre' ? { maxLength: shortText } : {},
+  venue: hasVenue.value ? { maxLength: shortText } : {},
   theatreGenre:
     draft.type === 'theatre'
       ? {
@@ -639,8 +687,10 @@ async function submit() {
       review: draft.review.trim(),
       theatreGenre:
         draft.type === 'theatre' ? theatreGenre.value || undefined : undefined,
+      lectureFormat:
+        draft.type === 'lecture' ? lectureFormat.value || undefined : undefined,
       venue:
-        draft.type === 'theatre' ? draft.venue?.trim() || undefined : undefined,
+        hasVenue.value ? draft.venue?.trim() || undefined : undefined,
       artist: isMusic.value ? draft.artist?.trim() || undefined : undefined,
       author:
         draft.type === 'book' ? draft.author?.trim() || undefined : undefined,

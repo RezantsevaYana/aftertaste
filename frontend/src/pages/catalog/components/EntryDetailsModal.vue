@@ -117,7 +117,7 @@ import type { Companion } from '@/api/social'
 import { BaseToast } from '@/shared/ui'
 import { computed, ref } from 'vue'
 import type { Entry } from '@/entities/entry'
-import { getEntryPhotos, getPrimaryPhoto, getEntryCategoryLabel, getCatalogCategory, theatreGenres, RATING_MAX, isPlannedEntry, isMusicType, EntryImage, entrySourcePrefix, entrySourceName } from '@/entities/entry'
+import { getEntryPhotos, getPrimaryPhoto, getEntryCategoryLabel, getEntryPlaceLabel, getCatalogCategory, theatreGenres, RATING_MAX, isPlannedEntry, isMusicType, EntryImage, entrySourcePrefix, entrySourceName } from '@/entities/entry'
 import { formatDate } from '@/shared/lib/date'
 import { BaseModal, PhotoGallery } from '@/shared/ui'
 import { BaseButton, BaseDropdown, BaseIcon, IconButton } from '@/shared/ui'
@@ -188,7 +188,7 @@ const meta = computed(() => {
   const genre = entry.type === 'theatre' ? theatreGenreLabel.value : entry.genre
   return [
     entryTypeLabel.value, genre, who,
-    entry.type === 'theatre' ? entry.venue : undefined,
+    getEntryPlaceLabel(entry),
     // Дата не рвётся между числом и месяцем.
     isPlan.value ? undefined : entryDate.value.split(' — ').map(date => date.replaceAll(' ', '\u00a0')).join(' — '),
   ].filter(Boolean).join(' · ')

@@ -59,6 +59,11 @@ enum EntryStatus {
   plan
 }
 
+enum LectureFormat {
+  online
+  offline
+}
+
 enum TheatreGenre {
   theatre
   opera
@@ -84,6 +89,7 @@ model Entry {
   photos            String[]     @default([])
   primaryPhotoIndex Int?
   theatreGenre      TheatreGenre?
+  lectureFormat     LectureFormat?
   venue             String?      @db.VarChar(200)
   artist            String?      @db.VarChar(200)
   author            String?      @db.VarChar(200)

@@ -19,6 +19,7 @@ export function entryCreateData(
     photos: entry.photos ?? [],
     primaryPhotoIndex: entry.primaryPhotoIndex ?? null,
     theatreGenre: entry.theatreGenre ?? null,
+    lectureFormat: entry.lectureFormat ?? null,
     venue: entry.venue ?? null,
     artist: entry.artist ?? null,
     author: entry.author ?? null,

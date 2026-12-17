@@ -104,7 +104,7 @@ npm run dev
 
 Брейкпоинты: `wide` 1920, `desktop` 1440, `laptop` 1024, `tablet` 768, `mobile` 480 px. `respond-below` включает указанную ширину, `respond-above` — строго больше неё. Четыре колонки каталога появляются выше 1440 px, три — выше 1024, две — выше 480, одна — на 480 и меньше.
 
-Шрифты: [Prata](https://fonts.google.com/specimen/Prata) для выразительных книжных заголовков и [Onest](https://github.com/google/fonts/blob/main/ofl/onest/METADATA.pb) для интерфейса. Оба поддерживают кириллицу и распространяются под SIL OFL. Подключены через Google Fonts в `index.html` с `display=swap`; без сети используются Georgia и Arial. Семейства можно заменить в `_variables.scss`.
+Шрифты: Cormorant Garamond для заголовков и [Ysabeau Office](https://github.com/google/fonts/tree/main/ofl/ysabeauoffice) для интерфейса. Файлы и лицензии SIL OFL лежат в `public/fonts/`, подключение — в `src/styles/main.scss`.
 
 Постоянные договорённости для следующих сессий сохранены в корневом `AGENTS.md`.
 

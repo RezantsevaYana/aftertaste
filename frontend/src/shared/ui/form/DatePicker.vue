@@ -158,16 +158,18 @@ const minDate = computed(() => new Date(`${props.min}T00:00:00`))
 const maxDate = computed(() => new Date(`${props.max}T00:00:00`))
 const rangeFormatter = new Intl.DateTimeFormat('ru', { day: '2-digit', month: '2-digit', year: 'numeric' })
 const monthFormatter = new Intl.DateTimeFormat('ru', { month: 'long' })
+// С заглавной — только первая буква («Декабрь 2026», но «17 декабря 2026 г.»).
+const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 const displayValue = computed(() => {
   if (isMonth.value && typeof model.value === 'string' && /^\d{2}$/.test(model.value)) {
-    return monthFormatter.format(new Date(2000, Number(model.value) - 1, 1))
+    return capitalized(monthFormatter.format(new Date(2000, Number(model.value) - 1, 1)))
   }
   if (Array.isArray(model.value)) {
     return model.value.map((date) => isCalendarDate(date)
       ? rangeFormatter.format(new Date(`${date}T12:00:00`))
       : '').join(' — ')
   }
-  return model.value ? formatDate(model.value) : ''
+  return model.value ? capitalized(formatDate(model.value)) : ''
 })
 const triggerLabel = computed(() => displayValue.value ? `${props.label}: ${displayValue.value}` : props.label)
 function clearDate() {

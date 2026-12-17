@@ -37,6 +37,20 @@ describe('catalog entry states', () => {
   it.each([{ rating: null }, { rating: 0 }, { month: null }, { date: '2026-11-01' }])('requires valid impression fields: %j', (patch) => {
     expect(validateEntry({ ...legacy, ...patch })).toBe(false);
   });
+  it('allows a place for an offline lecture only and a format for lectures only', () => {
+    const lecture: Entry = { ...legacy, type: 'lecture' };
+    expect(validateEntry(lecture)).toBe(true);
+    expect(validateEntry({ ...lecture, lectureFormat: 'offline' })).toBe(true);
+    expect(validateEntry({ ...lecture, lectureFormat: 'offline', venue: 'Лекторий' })).toBe(true);
+    expect(validateEntry({ ...plan, type: 'lecture', lectureFormat: 'online' })).toBe(true);
+    expect(validateEntry({ ...lecture, lectureFormat: 'online', venue: 'Лекторий' })).toBe(false);
+    expect(validateEntry({ ...lecture, lectureFormat: 'hybrid' })).toBe(false);
+    expect(validateEntry({ ...legacy, lectureFormat: 'online' })).toBe(false);
+  });
+  it.each(['concert', 'exhibition'] as const)('accepts a place for %s', (type) => {
+    expect(validateEntry({ ...legacy, type, venue: 'Площадка' })).toBe(true);
+    expect(validateEntry({ ...legacy, type, venue: 'а'.repeat(201) })).toBe(false);
+  });
   it('preserves photo and primary-photo validation for plans', () => {
     expect(validateEntry({ ...plan, photos: [photo, photo], primaryPhotoIndex: 1 })).toBe(true);
     expect(validateEntry({ ...plan, photos: [photo], primaryPhotoIndex: 1 })).toBe(false);

@@ -124,6 +124,7 @@ function open() {
     artist: work.artist ?? undefined,
     director: work.director ?? undefined,
     genre: work.genre ?? undefined,
+    lectureFormat: work.lectureFormat ?? undefined,
     venue: work.venue ?? undefined,
     theatreGenre: work.theatreGenre ?? undefined,
     date: work.date ?? undefined,
