@@ -33,10 +33,15 @@
     animation: skeleton-in 320ms ease both;
     animation-delay: var(--skeleton-delay, 0ms);
     @include respond-above('tablet') {
-      padding: 14px 18px 14px 14px;
-      border: 1px solid $color-border;
-      border-radius: $radius-control;
-      background: $color-white;
+      gap: 20px;
+      padding: 15px 19px 15px 15px;
+      border: 0;
+      border-radius: $radius-paper;
+      background: $color-paper-card $texture-paper-grain 0 0 / 300px;
+      background-blend-mode: multiply;
+
+      // На бумаге обычные плашки сливаются с фоном.
+      .skeleton { background: $color-paper-skeleton; }
     }
     @include respond-below('tablet') { gap: 14px; padding: 12px 0; }
   }

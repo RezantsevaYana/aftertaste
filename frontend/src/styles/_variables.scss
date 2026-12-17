@@ -24,6 +24,14 @@ $color-header-background: $color-accent;
 $color-header-text: $color-white;
 $color-header-muted: rgba(255, 255, 255, 0.72);
 $color-cover-paper: #f7f2ec;
+// Бумажная карточка записи на десктопе и подписи на ней (темнее обычных ради контраста).
+$color-paper-card: #f1e7dd;
+$color-paper-card-hover: #ece0d4;
+$color-paper-leader: #b7a998;
+$color-paper-muted: #665d57;
+$color-paper-faint: #857a70;
+$color-paper-skeleton: #dfd4c8;
+$texture-paper-grain: url('/textures/paper-grain.webp');
 $color-muted: #716863;
 $color-subtle: #716863;
 $color-faint: #a0978f;
@@ -73,6 +81,8 @@ $shadow-card: 0 10px 24px $color-card-shadow;
 $shadow-modal: 0 24px 80px $color-modal-shadow;
 $radius-button: 9px;
 $radius-control: 9px;
+$radius-paper: 6px;
+$radius-paper-cover: 3px;
 $radius-panel: 20px;
 
 $font-body: 'Ysabeau Office', Arial, sans-serif;

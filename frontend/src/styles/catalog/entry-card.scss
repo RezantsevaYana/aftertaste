@@ -29,7 +29,7 @@
 
   @media (hover: hover) {
     &:hover {
-      background: $color-hover;
+      background-color: $color-hover;
 
       &::after { opacity: 0; }
     }
@@ -234,7 +234,7 @@
     }
 
     @media (hover: hover) {
-      &:hover { background: $color-accent-hover; }
+      &:hover { background-color: $color-accent-hover; }
     }
 
     &:has(.entry-open:focus-visible) { outline-color: $color-text; }
@@ -280,21 +280,37 @@
     }
   }
 
-  // Десктоп: каждая запись — отдельная белая карточка с рамкой (вариант B).
+  // Десктоп: каждая запись — карточка тона плотной старой бумаги с мелким зерном, без рамки.
+  // На телефоне фона нет — строки с разделителями.
   @include respond-above('tablet') {
+    isolation: isolate;
     margin: 0;
-    padding: 14px 18px 14px 14px;
-    border: 1px solid $color-frame;
-    background: $color-white;
-    transition: border-color 200ms ease, box-shadow 200ms ease, transform 200ms ease;
+    padding: 15px 19px 15px 15px;
+    border-radius: $radius-paper;
+    background: $color-paper-card $texture-paper-grain 0 0 / 300px;
+    background-blend-mode: multiply;
+    transition: background-color 200ms ease, box-shadow 200ms ease, transform 200ms ease;
 
     &::after { display: none; }
 
+    .entry-open::before { border-radius: $radius-paper; }
+    .entry-photo { border-radius: $radius-paper-cover; }
+    .entry-leader { border-bottom: 1px dotted $color-paper-leader; }
+
+    &:not(.entry-card--favorite) {
+      .entry-kind, .entry-by, .entry-score small { color: $color-paper-muted; }
+      // Заглушка словно напечатана на той же бумаге; свои фото не тонируем.
+      .entry-photo.entry-image { mix-blend-mode: multiply; }
+    }
+
+    &.entry-card--low {
+      .entry-title, .entry-score, .entry-score small { color: $color-paper-faint; }
+    }
+
     @media (hover: hover) {
       &:hover {
-        background: $color-white;
-        border-color: $color-input-focus-border;
-        box-shadow: 0 10px 24px rgba($color-text, 0.08);
+        background-color: $color-paper-card-hover;
+        box-shadow: 0 8px 20px rgba($color-text, 0.08);
         transform: translateY(-1px);
       }
     }
@@ -303,15 +319,20 @@
     // ширину, оценка (если есть) остаётся сверху справа.
     &.entry-card--actionable {
       .entry-aside { justify-content: flex-start; }
-      .entry-action { position: absolute; right: 18px; bottom: 14px; }
+      .entry-action { position: absolute; right: 19px; bottom: 15px; }
       .entry-by, .entry-source { padding-right: 210px; }
     }
     &.entry-card--actionable:not(.entry-card--plan) { min-height: 128px; }
     // У плана правая колонка пустая — не оставляем под неё зазор.
     &.entry-card--plan .entry-aside { margin-left: -20px; }
 
-    &.entry-card--favorite { border-color: $color-accent; background: $color-accent; }
-    &.entry-card--favorite:hover { border-color: $color-accent-hover; background: $color-accent-hover; box-shadow: 0 12px 28px rgba($color-accent, 0.28); }
+    &.entry-card--favorite {
+      background-color: $color-accent;
+
+      .entry-leader { border-bottom-color: rgba($color-white, 0.45); }
+      .entry-photo { box-shadow: none; }
+    }
+    &.entry-card--favorite:hover { background-color: $color-accent-hover; box-shadow: 0 12px 28px rgba($color-accent, 0.28); }
 
     @media (prefers-reduced-motion: reduce) {
       transition: none;

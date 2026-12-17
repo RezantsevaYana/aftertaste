@@ -9,6 +9,9 @@
   p { margin: 0; }
   .sample-label { @include kicker; }
   .month-heading { @include month-heading; margin-top: 14px; }
-  .example-rows { pointer-events: none; }
+  .example-rows {
+    pointer-events: none;
+    @include respond-above('tablet') { display: grid; gap: 8px; }
+  }
   .example-caption { margin-top: 12px; color: $color-muted; font-size: 13px; line-height: 1.45; }
 }
