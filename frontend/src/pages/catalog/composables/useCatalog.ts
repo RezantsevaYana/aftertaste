@@ -1,3 +1,4 @@
+import { createId } from '@/shared/lib/uuid'
 import { usePreferencesStore } from '@/stores/preferences'
 import { dismissModal } from '@/shared/lib/modal'
 import { nextTick, ref, type Ref } from 'vue'
@@ -98,7 +99,7 @@ export function useCatalog(activeSection: Ref<EntryStatus>, pageSize: Ref<number
     try {
       const entry: Entry = {
         ...draft,
-        id: editingEntry.value?.id ?? crypto.randomUUID(),
+        id: editingEntry.value?.id ?? createId(),
       }
       const savedEntry = isEditing ? await updateEntry(entry) : await createEntry(entry)
       const updated = isEditing

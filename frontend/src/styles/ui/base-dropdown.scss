@@ -28,6 +28,7 @@
     right: 0;
     z-index: 30;
     width: min(290px, 90vw);
+    max-width: calc(100vw - 24px);
     padding: 8px;
     color: $color-text;
     background: $color-white;

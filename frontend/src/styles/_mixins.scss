@@ -463,7 +463,7 @@
     margin: 0;
     color: $color-text;
     font: 600 44px/1 $font-display;
-    font-variant-numeric: lining-nums;
+    @include lining-nums;
 
     &::first-letter { text-transform: uppercase; }
 
@@ -532,6 +532,12 @@
     gap: 22px;
     margin-bottom: 14px;
   }
+}
+
+// Ровные цифры. Минификатор CSS ставит font-variant-numeric перед сокращением font,
+// и оно его сбрасывает; !important не зависит от порядка свойств.
+@mixin lining-nums($extra: null) {
+  font-variant-numeric: lining-nums $extra !important;
 }
 
 // Горизонтальная лента на телефоне уходит под край экрана, а не обрывается

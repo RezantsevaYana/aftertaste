@@ -132,7 +132,7 @@
     border-radius: 50%;
     color: $color-text;
     font: 600 15px/1 $font-body;
-    font-variant-numeric: lining-nums tabular-nums;
+    @include lining-nums(tabular-nums);
     letter-spacing: -0.01em;
 
     @include respond-below('tablet') { font-size: 14px; }

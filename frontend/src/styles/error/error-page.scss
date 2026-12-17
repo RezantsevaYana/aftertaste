@@ -54,7 +54,7 @@
     margin-bottom: 24px;
     color: $color-accent;
     font: italic 600 160px/1 $font-display;
-    font-variant-numeric: lining-nums;
+    @include lining-nums;
 
     img { display: block; width: 108px; height: 108px; border-radius: 50%; }
     @include respond-below('tablet') {

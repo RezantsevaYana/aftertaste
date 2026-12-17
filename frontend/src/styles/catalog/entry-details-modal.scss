@@ -2,9 +2,9 @@
 @use '@/styles/mixins' as *;
 @include modal-actions;
 
-// Карточка записи «Обложка сверху» (Design canvas, S23): обложка категории или
-// своё фото во всю ширину, затем название, крупная оценка и рецензия. Подробности,
-// «с кем» и видимость рецензии — ниже и мельче: главное в записи — оценка и текст.
+// Карточка записи, вариант А «Рецензия сразу под названием» (Design canvas, S25):
+// обложка, название с оценкой в одной строке, строка фактов и рецензия.
+// Источник, «с кем» и видимость — тихими строками ниже.
 
 .detail-cover {
   position: absolute;
@@ -59,220 +59,132 @@
   line-height: 1.3;
 }
 
-.detail-byline {
-  margin: 6px 0 0;
+// Оценка стоит в строке с названием, как в списке.
+.detail-score {
+  flex: none;
+  margin: 0;
+  color: $color-accent;
+  font: 600 68px/0.8 $font-display;
+  @include lining-nums;
+  white-space: nowrap;
+
+  small { color: $color-muted; font: italic 500 24px $font-display; }
+
+  @include respond-below('mobile') {
+    font-size: 52px;
+    small { font-size: 20px; }
+  }
+
+  &--favorite { font-style: italic; }
+  &--low { color: $color-muted; font-style: italic; }
+}
+
+.detail-meta {
+  margin: 10px 0 0;
   color: $color-muted;
-  font-size: 15px;
+  font-size: 14px;
+  line-height: 1.45;
   overflow-wrap: anywhere;
 }
 
-// Крупная оценка — главный элемент после названия.
-.detail-score {
+.detail-want {
   display: flex;
   align-items: center;
-  gap: 18px;
-  margin-top: 18px;
-  padding: 16px 20px;
-  border-radius: $radius-control;
-  background: $color-soft;
-
-  b {
-    flex: none;
-    color: $color-accent;
-    font: 600 62px/0.85 $font-display;
-    font-variant-numeric: lining-nums;
-    white-space: nowrap;
-
-    small {
-      color: $color-muted;
-      font: italic 500 22px $font-display;
-    }
-  }
-
-  span { color: $color-muted; font-size: 14px; }
-
-  @include respond-below('mobile') {
-    gap: 14px;
-    padding: 14px 16px;
-
-    b { font-size: 52px; }
-  }
-
-  &--favorite {
-    background: $color-accent;
-
-    b, b small { color: $color-white; }
-    b { font-style: italic; }
-    span { color: rgba($color-white, 0.78); }
-  }
-
-  &--low {
-    background: $color-white;
-    box-shadow: inset 0 0 0 1px $color-border;
-
-    b { color: $color-faint; font-style: italic; }
-  }
-}
-
-.detail-plan {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-top: 18px;
-  padding: 14px 18px;
-  border-radius: $radius-control;
-  background: $color-soft;
-  font-size: 14px;
+  gap: 10px;
+  margin: 22px 0 0;
+  font: 600 21px/1.2 $font-display;
 
   :deep(svg) { flex: none; width: 20px; height: 20px; color: $color-accent; }
-
-  strong { display: block; font: 600 20px/1.2 $font-display; }
-  span { display: block; margin-top: 2px; color: $color-muted; font-size: 13px; }
 }
 
-.detail-label {
-  display: block;
-  margin: 0 0 8px;
-  @include kicker(11px);
-}
-
-.detail-review-block { margin-top: 22px; }
+// Рецензия — главное в записи: сразу под названием, крупно, без рамок вокруг.
+.detail-text { margin: 24px 0 28px; }
 
 .detail-review {
   margin: 0;
-  font: 500 22px/1.42 $font-display;
+  font: 500 25px/1.4 $font-display;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  text-wrap: pretty;
 
-  @include respond-below('mobile') { font-size: 19px; }
+  @include respond-below('mobile') { font-size: 22px; }
 }
 
-.detail-review-empty {
+.detail-write {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 16px 18px;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 16px;
   border: 1px dashed $color-input-focus-border;
   border-radius: $radius-control;
+  background: none;
+  color: $color-text;
+  font: 500 15px $font-body;
+  cursor: pointer;
 
-  p {
-    margin: 0;
-    color: $color-muted;
-    font: italic 500 19px/1.3 $font-display;
-  }
-
-  @include respond-below('mobile') {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 10px;
-  }
+  :deep(svg) { flex: none; width: 18px; height: 18px; color: $color-accent; }
+  &:hover { background: $color-hover; }
+  &:focus-visible { outline: 2px solid $color-focus; outline-offset: 2px; }
 }
 
-// Видимость рецензии — одной строкой вместо поля.
-.detail-visibility {
-  position: relative;
-  display: inline-flex;
+// Всё остальное — тихий список: подпись слева, значение справа.
+.detail-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid $color-border;
+
+  > li { border-bottom: 1px solid $color-border; }
+}
+
+.detail-row {
+  display: flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 12px;
-  color: $color-muted;
-  font-size: 13px;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: $color-text;
+  font: 400 14px/1.35 $font-body;
+  text-align: left;
 
-  :deep(svg) { flex: none; width: 15px; height: 15px; }
+  :deep(svg) { flex: none; width: 18px; height: 18px; color: $color-muted; }
+  :deep(svg.detail-row-chevron) { width: 16px; height: 16px; }
+  &:is(button) { cursor: pointer; }
+  &:is(button):hover .detail-row-value { color: $color-accent; }
+  &:focus-visible { outline: 2px solid $color-focus; outline-offset: 2px; border-radius: 4px; }
+}
 
+.detail-row-label { flex: none; color: $color-muted; }
+
+.detail-row-value {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+  text-align: right;
+  overflow-wrap: anywhere;
+
+  &--add { color: $color-accent; }
+}
+
+.detail-visibility {
   :deep(.dropdown-trigger) {
-    min-height: 32px;
-    gap: 4px;
-    padding: 2px 4px;
-    color: $color-accent;
-    font: 500 13px $font-body;
+    width: 100%;
+    min-height: 48px;
+    padding: 0;
     cursor: pointer;
 
-    &:hover { background: $color-hover; }
+    &:hover .detail-row-value { color: $color-accent; }
     &:focus-visible { outline: 2px solid $color-focus; outline-offset: 2px; }
   }
 
   // Строка стоит низко, над панелью кнопок: меню раскрывается вверх.
   :deep(.dropdown-panel) { top: auto; bottom: calc(100% + 6px); width: min(300px, 80vw); }
-
   .detail-visibility-menu :deep(svg.is-placeholder) { visibility: hidden; }
-
-  .detail-visibility-chevron {
-    width: 13px;
-    height: 13px;
-    color: $color-accent;
-  }
-}
-
-.detail-more {
-  margin-top: 22px;
-  padding-top: 18px;
-  border-top: 1px solid $color-border;
-}
-
-.detail-fields {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px 18px;
-  margin: 0;
-
-  dt { color: $color-muted; font-size: 12px; }
-  dd { margin: 2px 0 0; font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
-
-  @include respond-below('mobile') { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-.detail-people {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 10px;
-  margin-top: 16px;
-
-  .detail-label { margin: 0 4px 0 0; }
-}
-
-.detail-people-list {
-  display: contents;
-  list-style: none;
-
-  li {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    height: 34px;
-    padding: 0 12px 0 4px;
-    border-radius: $radius-control;
-    background: $color-soft;
-    font-size: 14px;
-    font-weight: 500;
-  }
-
-  li span {
-    display: grid;
-    place-items: center;
-    width: 26px;
-    height: 26px;
-    border-radius: 50%;
-    background: $color-accent-soft;
-    color: $color-accent;
-    font-size: 11px;
-    font-weight: 600;
-  }
-}
-
-.detail-people-empty { color: $color-muted; font-size: 14px; }
-
-.detail-link {
-  padding: 4px 2px;
-  border: 0;
-  background: none;
-  color: $color-accent;
-  font: 500 14px $font-body;
-  cursor: pointer;
-
-  &:focus-visible { outline: 2px solid $color-focus; outline-offset: 2px; border-radius: 4px; }
 }
 
 .detail-desktop-actions {
@@ -304,15 +216,19 @@
     align-items: stretch;
     gap: 10px;
 
+    // Обе кнопки помещаются и на 320px.
+    :deep(.button) { min-width: 0; padding-inline: 8px; white-space: nowrap; @media (max-width: 359px) { font-size: 14px; } }
     > :deep(.button) { flex: 1; width: auto; }
     > span:empty { display: none; }
 
     .detail-actions-main {
       flex: 1;
+      min-width: 0;
       flex-direction: row;
       gap: 10px;
 
-      :deep(.button) { flex: 1; width: auto; }
+      // «Завершить и оценить» длиннее: ширина делится по подписям.
+      :deep(.button) { flex: 1 1 auto; width: auto; }
     }
   }
 }

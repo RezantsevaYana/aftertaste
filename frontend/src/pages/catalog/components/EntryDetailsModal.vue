@@ -3,7 +3,6 @@
     ref="modal"
     :before-close="() => !savingVisibility"
     :title="entry.title"
-    :eyebrow="eyebrow"
     compact
     wide
     @close="emit('close')"
@@ -29,42 +28,52 @@
         </template>
       </BaseDropdown>
     </template>
+    <template v-if="!isPlan" #title-aside>
+      <p
+        class="detail-score"
+        :class="{ 'detail-score--favorite': entry.rating === RATING_MAX, 'detail-score--low': entry.rating === 1 }"
+        :aria-label="`Оценка ${entry.rating} из ${RATING_MAX}`"
+        role="img"
+      >{{ entry.rating }}<small>/{{ RATING_MAX }}</small></p>
+    </template>
     <template #subtitle>
-      <p v-if="byline" class="detail-byline">{{ byline }}</p>
+      <p class="detail-meta">{{ meta }}</p>
     </template>
 
-    <div v-if="isPlan" class="detail-plan">
-      <BaseIcon icon="lucide:bookmark" />
-      <div>
-        <strong>{{ entry.plannedDate ? `Хочу: ${formatDate(entry.plannedDate)}` : 'Когда захочется' }}</strong>
-        <span v-if="entry.source">{{ entrySourceLabel(entry.source) }}</span>
-      </div>
-    </div>
-    <div
-      v-else
-      class="detail-score"
-      :class="{ 'detail-score--favorite': entry.rating === RATING_MAX, 'detail-score--low': entry.rating === 1 }"
-      :aria-label="`Оценка ${entry.rating} из ${RATING_MAX}`"
-      role="img"
-    >
-      <b aria-hidden="true">{{ entry.rating }}<small>/{{ RATING_MAX }}</small></b>
-      <span aria-hidden="true">Оценка · {{ entryDate }}</span>
-    </div>
+    <p v-if="isPlan" class="detail-want">
+      <BaseIcon icon="lucide:bookmark" />{{ entry.plannedDate ? `Хочу: ${formatDate(entry.plannedDate)}` : 'Когда захочется' }}
+    </p>
 
-    <section class="detail-review-block" :aria-label="isPlan ? 'Заметка' : 'Рецензия'">
-      <h3 v-if="isPlan" class="detail-label">Заметка</h3>
+    <section class="detail-text" :aria-label="isPlan ? 'Заметка' : 'Рецензия'">
       <p v-if="entry.review" class="detail-review">{{ entry.review }}</p>
-      <div v-else class="detail-review-empty">
-        <p>{{ isPlan ? 'Пока без заметки.' : 'Пока без рецензии. Пара строк — и через год вспомнишь, почему именно так.' }}</p>
-        <BaseButton size="dense" variant="secondary" @click="modal?.finish(() => emit('edit'))"><BaseIcon icon="lucide:pen-line" />Написать</BaseButton>
-      </div>
-      <div v-if="!isPlan" class="detail-visibility">
-        <BaseIcon icon="lucide:eye" />
-        <span>Рецензию видят:</span>
-        <BaseDropdown :label="`Кто видит рецензию: ${currentVisibility.label}`" :disabled="savingVisibility" align="start">
+      <button v-else type="button" class="detail-write" @click="modal?.finish(() => emit('edit'))">
+        <BaseIcon icon="lucide:pen-line" />{{ isPlan ? 'Добавить заметку' : 'Написать пару строк' }}
+      </button>
+    </section>
+
+    <ul class="detail-rows" aria-label="Подробности">
+      <li v-if="entry.source" class="detail-row">
+        <BaseIcon icon="lucide:message-circle" />
+        <span class="detail-row-label">{{ entrySourcePrefix(entry.source) }}</span>
+        <span class="detail-row-value">{{ entrySourceName(entry.source) }}</span>
+      </li>
+      <li>
+        <button type="button" class="detail-row" @click="companionsOpen = true">
+          <BaseIcon icon="lucide:users-round" />
+          <span class="detail-row-label">С кем</span>
+          <span class="detail-row-value" :class="{ 'detail-row-value--add': !companionNames }">{{ companionNames || 'Добавить' }}</span>
+          <BaseIcon class="detail-row-chevron" icon="lucide:chevron-right" />
+        </button>
+      </li>
+      <li v-if="!isPlan && entry.review">
+        <BaseDropdown class="detail-visibility" :label="`Рецензию видят: ${visibilityName}`" :disabled="savingVisibility">
           <template #trigger>
-            <span class="detail-visibility-value">{{ currentVisibility.label }}</span>
-            <BaseIcon class="detail-visibility-chevron" icon="lucide:chevron-down" />
+            <span class="detail-row">
+              <BaseIcon icon="lucide:eye" />
+              <span class="detail-row-label">Рецензию видят</span>
+              <span class="detail-row-value">{{ visibilityName }}</span>
+              <BaseIcon class="detail-row-chevron" icon="lucide:chevron-down" />
+            </span>
           </template>
           <template #default="{ close }">
             <div class="detail-visibility-menu" role="group" aria-label="Кто видит рецензию">
@@ -76,34 +85,20 @@
                 :aria-current="option.value === currentVisibility.value ? 'true' : undefined"
                 @click="close(); changeVisibility(option.value)"
               >
-                <BaseIcon :icon="option.value === currentVisibility.value ? 'lucide:check' : 'lucide:eye'" :class="{ 'is-placeholder': option.value !== currentVisibility.value }" />{{ option.label }}
+                <BaseIcon icon="lucide:check" :class="{ 'is-placeholder': option.value !== currentVisibility.value }" />{{ option.label }}
               </button>
             </div>
           </template>
         </BaseDropdown>
-      </div>
-    </section>
-
-    <section class="detail-more" aria-label="Подробности">
-      <dl v-if="facts.length" class="detail-fields">
-        <div v-for="fact in facts" :key="fact.label"><dt>{{ fact.label }}</dt><dd>{{ fact.value }}</dd></div>
-      </dl>
-      <div class="detail-people">
-        <span class="detail-label">С кем</span>
-        <ul v-if="entry.companions?.length" class="detail-people-list">
-          <li v-for="person in entry.companions" :key="person.name"><span aria-hidden="true">{{ initials(person.name) }}</span>{{ person.name }}</li>
-        </ul>
-        <span v-else class="detail-people-empty">Пока никого</span>
-        <button type="button" class="detail-link" @click="companionsOpen = true">{{ entry.companions?.length ? 'Изменить' : 'Добавить' }}</button>
-      </div>
-    </section>
+      </li>
+    </ul>
 
     <template #actions>
     <div class="modal__actions detail-actions">
       <BaseButton v-if="!isPlan" variant="secondary" @click="recommendOpen = true">Порекомендовать</BaseButton>
       <span v-else />
       <div class="detail-actions-main">
-        <BaseButton :variant="isPlan ? 'secondary' : 'primary'" @click="modal?.finish(() => emit('edit'))">Редактировать</BaseButton>
+        <BaseButton :variant="isPlan ? 'secondary' : 'primary'" @click="modal?.finish(() => emit('edit'))">{{ isPlan ? 'Изменить' : 'Редактировать' }}</BaseButton>
         <BaseButton v-if="isPlan" @click="modal?.finish(() => emit('complete', entry))">Завершить и оценить</BaseButton>
       </div>
     </div>
@@ -122,7 +117,7 @@ import type { Companion } from '@/api/social'
 import { BaseToast } from '@/shared/ui'
 import { computed, ref } from 'vue'
 import type { Entry } from '@/entities/entry'
-import { getEntryPhotos, getPrimaryPhoto, getEntryCategoryLabel, getCatalogCategory, theatreGenres, RATING_MAX, isPlannedEntry, isMusicType, EntryImage, entrySourceLabel, entrySourcePrefix, entrySourceName } from '@/entities/entry'
+import { getEntryPhotos, getPrimaryPhoto, getEntryCategoryLabel, getCatalogCategory, theatreGenres, RATING_MAX, isPlannedEntry, isMusicType, EntryImage, entrySourcePrefix, entrySourceName } from '@/entities/entry'
 import { formatDate } from '@/shared/lib/date'
 import { BaseModal, PhotoGallery } from '@/shared/ui'
 import { BaseButton, BaseDropdown, BaseIcon, IconButton } from '@/shared/ui'
@@ -148,7 +143,6 @@ const isPlan = computed(() => isPlannedEntry(props.entry))
 const photos = computed(() => getEntryPhotos(props.entry))
 const primaryPhoto = computed(() => getPrimaryPhoto(props.entry))
 const entryDate = computed(() => {
-  if (isPlan.value) return props.entry.plannedDate ? `План на ${formatDate(props.entry.plannedDate)}` : 'Без даты'
   const end = formatDate(props.entry.date ?? props.entry.month ?? '')
   return props.entry.dateStart && props.entry.dateStart !== props.entry.date
     ? `${formatDate(props.entry.dateStart)} — ${end}`
@@ -165,42 +159,40 @@ const emit = defineEmits<{
 
 const preferences = usePreferencesStore()
 const entryTypeLabel = computed(() => getEntryCategoryLabel(props.entry))
+const categoryVisibility = computed(() =>
+  preferences.reviewVisibility(getCatalogCategory(props.entry.type, props.entry.customCategoryId)) === 'private' ? 'только я' : 'друзья')
 const visibilityOptions = computed(() => [
-  { value: 'inherit', label: `Как в категории: ${preferences.reviewVisibility(getCatalogCategory(props.entry.type, props.entry.customCategoryId)) === 'private' ? 'только мне' : 'друзьям'}` },
-  { value: 'private', label: 'Только мне' },
-  { value: 'friends', label: 'Друзьям' },
+  { value: 'inherit', label: `Как в категории: ${categoryVisibility.value}`, name: categoryVisibility.value },
+  { value: 'private', label: 'Только я', name: 'только я' },
+  { value: 'friends', label: 'Друзья', name: 'друзья' },
 ])
 const currentVisibility = computed(() =>
   visibilityOptions.value.find(option => option.value === (props.entry.reviewVisibility ?? 'inherit')) ?? visibilityOptions.value[0]!,
 )
+const visibilityName = computed(() => {
+  const name = currentVisibility.value.name
+  return name[0]!.toUpperCase() + name.slice(1)
+})
 function changeVisibility(value: string | undefined) {
   if (value === 'inherit' || value === 'private' || value === 'friends') emit('visibility', value)
 }
+// «Спектакль · Театр» и «Спектакль · Другое» ничего не добавляют.
 const theatreGenreLabel = computed(() =>
-  theatreGenres.find((genre) => genre.value === props.entry.theatreGenre)?.label,
+  theatreGenres.find(({ value }) => value === props.entry.theatreGenre && value !== 'theatre' && value !== 'other')?.label,
 )
-const eyebrow = computed(() => `${entryTypeLabel.value} · ${isPlan.value ? 'в планах' : entryDate.value}`)
-const byline = computed(() => {
+const companionNames = computed(() => (props.entry.companions ?? []).map(person => person.name).join(', '))
+// Каждый факт — один раз: категория, жанр, кто, где и когда одной строкой.
+const meta = computed(() => {
   const entry = props.entry
   const who = entry.type === 'book' ? entry.author : isMusicType(entry.type) ? entry.artist : entry.director
-  return [who, entry.type === 'theatre' ? entry.venue : undefined].filter(Boolean).join(' · ')
+  const genre = entry.type === 'theatre' ? theatreGenreLabel.value : entry.genre
+  return [
+    entryTypeLabel.value, genre, who,
+    entry.type === 'theatre' ? entry.venue : undefined,
+    // Дата не рвётся между числом и месяцем.
+    isPlan.value ? undefined : entryDate.value.split(' — ').map(date => date.replaceAll(' ', '\u00a0')).join(' — '),
+  ].filter(Boolean).join(' · ')
 })
-const facts = computed(() => {
-  const entry = props.entry
-  const list: { label: string; value: string }[] = []
-  if (entry.type === 'book' && entry.author) list.push({ label: 'Автор', value: entry.author })
-  if (isMusicType(entry.type) && entry.artist) list.push({ label: 'Исполнитель', value: entry.artist })
-  if (entry.director) list.push({ label: 'Режиссёр', value: entry.director })
-  if (entry.genre) list.push({ label: 'Жанр', value: entry.genre })
-  if (entry.type === 'theatre' && theatreGenreLabel.value) list.push({ label: 'Жанр', value: theatreGenreLabel.value })
-  if (entry.type === 'theatre' && entry.venue) list.push({ label: 'Где', value: entry.venue })
-  list.push({ label: isPlan.value ? 'Когда' : 'Дата', value: entryDate.value })
-  if (entry.source && !isPlan.value) list.push({ label: entrySourcePrefix(entry.source), value: entrySourceName(entry.source) })
-  return list
-})
-function initials(name: string) {
-  return name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]?.toUpperCase()).join('')
-}
 </script>
 
 <style scoped lang="scss" src="@/styles/catalog/entry-details-modal.scss"></style>

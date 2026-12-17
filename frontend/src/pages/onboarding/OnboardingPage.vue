@@ -71,6 +71,7 @@
 </template>
 
 <script setup lang="ts">
+import { createId } from '@/shared/lib/uuid'
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import { EntryImage, getTypeForCategory, type Entry, type EntryDraft, type CatalogCategory, type ContentType, type EntryStatus } from '@/entities/entry'
 import BaseButton from '@/shared/ui/buttons/BaseButton.vue'
@@ -239,7 +240,7 @@ function startFirstEntry(status: EntryStatus) {
   }
   formStatus.value = status
   formError.value = ''
-  firstEntryId = crypto.randomUUID()
+  firstEntryId = createId()
   formOpen.value = true
 }
 const randomTitle = ref('')

@@ -9,6 +9,8 @@
       :class="{ 'modal--dragging': dragging, 'modal--closing': closing, 'modal--compact': compact, 'modal--wide': wide, 'modal--cover': !!$slots.cover }"
       :style="style"
       :aria-labelledby="titleId"
+      :autofocus="!!$slots.cover"
+      :tabindex="$slots.cover ? -1 : undefined"
       @cancel.prevent="requestClose"
       @click="closeOnBackdrop"
     >
@@ -33,11 +35,11 @@
           </div>
         </div>
         <header class="modal__header modal__header--cover">
-          <div>
-            <p v-if="eyebrow" class="eyebrow">{{ eyebrow }}</p>
+          <div class="modal__title-row">
             <h2 :id="titleId"><slot name="title">{{ title }}</slot></h2>
-            <slot name="subtitle" />
+            <slot name="title-aside" />
           </div>
+          <slot name="subtitle" />
         </header>
         <div class="modal__cover-body"><slot /></div>
       </div>

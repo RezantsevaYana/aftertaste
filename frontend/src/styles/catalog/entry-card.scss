@@ -99,12 +99,20 @@
   .entry-title {
     min-width: 0;
     margin: 0;
-    overflow: hidden;
     font: 600 26px/1.12 $font-display;
-    white-space: nowrap;
-    text-overflow: ellipsis;
 
     @include respond-below('tablet') { font-size: 21px; }
+  }
+
+  // Длинное название переносится на вторую строку; дальше — многоточие, а не обрез по букве.
+  .entry-title-text {
+    display: -webkit-box;
+    overflow: hidden;
+    padding-bottom: 0.12em;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow-wrap: anywhere;
   }
 
   .entry-leader {
@@ -160,7 +168,7 @@
     flex: none;
     color: $color-text;
     font: 600 46px/1 $font-display;
-    font-variant-numeric: lining-nums;
+    @include lining-nums;
     white-space: nowrap;
 
     small {
@@ -230,6 +238,11 @@
     }
 
     &:has(.entry-open:focus-visible) { outline-color: $color-text; }
+  }
+
+  // На телефоне строки идут вплотную: две карточки 10/10 подряд не должны слипаться.
+  &--favorite + &--favorite {
+    @include respond-below('tablet') { margin-top: 6px; }
   }
 
   // Соседняя строка не рисует разделитель над бордовой карточкой (телефон).

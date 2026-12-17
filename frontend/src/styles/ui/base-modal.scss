@@ -187,7 +187,8 @@
     @include respond-below('mobile') {
       display: block;
       min-height: 0;
-      overflow-y: auto;
+      // Одна ось auto превращает вторую в auto: без hidden окно ездит вбок.
+      overflow: hidden auto;
       overscroll-behavior-y: contain;
     }
   }
@@ -327,6 +328,10 @@
   // На телефоне карточка с обложкой — отдельный экран, а не шторка:
   // «Назад» слева на обложке, действия внизу.
   &--cover {
+    // Фокус при открытии получает само окно, а не кнопка «Назад»: без рамки на обложке.
+    &:focus { outline: none; }
+    .modal__footer { @include respond-above('mobile') { padding-inline: 32px; } }
+
     @include respond-below('mobile') {
       inset: 0;
       height: 100dvh;
@@ -336,7 +341,8 @@
 
       .modal__drag-area { display: none; }
       .modal__body { flex: 1; }
-      .modal__cover { height: 236px; margin: 0; border-radius: 0; }
+      .modal__cover { height: 210px; margin: 0; border-radius: 0; }
+      .modal__footer { padding-top: 12px; border-top: 1px solid $color-border; }
     }
   }
 
@@ -382,10 +388,20 @@
   }
 
   .modal__header--cover {
-    padding: 24px 32px 0;
+    display: block;
+    padding: 26px 32px 0;
     border-bottom: 0;
 
-    @include respond-below('mobile') { align-items: flex-start; padding: 16px 16px 0; }
+    @include respond-below('mobile') { padding: 18px 16px 0; }
+
+    .modal__title-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+
+      h2 { min-width: 0; text-wrap: balance; }
+    }
 
     h2 {
       font-size: 44px;

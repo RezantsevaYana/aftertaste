@@ -17,7 +17,7 @@
             :aria-label="`Открыть запись «${entry.title}»`"
             aria-haspopup="dialog"
             @click="emit('open', entry)"
-          >{{ entry.title }}</button>
+          ><span class="entry-title-text">{{ entry.title }}</span></button>
         </h3>
         <span class="entry-leader" aria-hidden="true"></span>
       </div>

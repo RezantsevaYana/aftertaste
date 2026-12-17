@@ -48,6 +48,7 @@
   </article>
 </template>
 <script setup lang="ts">
+import { createId } from '@/shared/lib/uuid'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import {
   acceptCompanionInvitation,
@@ -74,7 +75,7 @@ const prefill = ref<EntryDraft>()
 const saving = ref(false),
   dismissing = ref(false),
   error = ref('')
-const pendingCategoryId = crypto.randomUUID()
+const pendingCategoryId = createId()
 const senderName = computed(() => personName(props.invitation.person))
 const description = computed(() =>
   [
