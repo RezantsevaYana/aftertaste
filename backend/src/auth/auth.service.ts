@@ -2,7 +2,7 @@ import { assertImageData } from '../media/image-data.js';
 import { validateLegalAcceptance } from '../legal/documents.js';
 import { BadRequestException, ConflictException, Injectable, OnModuleInit, UnauthorizedException } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
-import { Prisma } from '@prisma/client';
+import { Prisma, type UserRole } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { validateProfile } from './profile.js';
 import { validateHandle } from './handle.js';
@@ -19,8 +19,9 @@ export type AuthUser = {
   firstName: string | null;
   lastName: string | null;
   avatar: string | null;
+  role: UserRole;
 };
-const userSelect = { handle: true, id: true, email: true, firstName: true, lastName: true, avatar: true } as const;
+const userSelect = { handle: true, id: true, email: true, firstName: true, lastName: true, avatar: true, role: true } as const;
 const tokenHash = (token: string) => createHash('sha256').update(token).digest('hex');
 
 @Injectable()
@@ -67,7 +68,7 @@ export class AuthService implements OnModuleInit {
     const user = await this.prisma.user.findUnique({ where: { email } });
     const valid = await verifyPassword(password, user?.passwordHash ?? this.dummyHash);
     if (!user || !valid || user.blockedAt) throw new UnauthorizedException('Неверный email или пароль');
-    return { id: user.id, handle: user.handle, email: user.email, firstName: user.firstName, lastName: user.lastName, avatar: user.avatar };
+    return { id: user.id, handle: user.handle, email: user.email, firstName: user.firstName, lastName: user.lastName, avatar: user.avatar, role: user.role };
   }
 
   async updateProfile(userId: string, body: unknown): Promise<AuthUser> {

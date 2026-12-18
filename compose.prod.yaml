@@ -1,0 +1,46 @@
+# Production-надстройка над compose.yaml. На сервере все команды запускаются так:
+#   docker compose -f compose.yaml -f compose.prod.yaml <команда>
+# Порядок действий: docs/DEPLOY.md. Значения берутся из .env рядом с этим файлом
+# (шаблон: deploy/production.env.example).
+services:
+  database:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Задай POSTGRES_PASSWORD в .env}
+    # Наружу БД не публикуется вообще; бэкапы делаются через docker compose exec.
+    ports: !reset []
+
+  backend:
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-aftertaste}:${POSTGRES_PASSWORD:?Задай POSTGRES_PASSWORD в .env}@database:5432/${POSTGRES_DB:-aftertaste}?schema=public
+      FRONTEND_ORIGIN: https://${APP_DOMAIN:?Задай APP_DOMAIN в .env}
+      PUBLIC_APP_URL: https://${APP_DOMAIN:?Задай APP_DOMAIN в .env}
+      COOKIE_SECURE: "true"
+
+  frontend:
+    # Снаружи доступен только Caddy; nginx фронтенда виден лишь внутри сети Docker.
+    ports: !reset []
+
+  database-viewer:
+    # Adminer не запускается по умолчанию. Когда нужен: docs/DEPLOY.md, раздел «Adminer».
+    profiles: [tools]
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: ${DOCKER_NAME:-aftertaste}_caddy
+    environment:
+      APP_DOMAIN: ${APP_DOMAIN:?Задай APP_DOMAIN в .env}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - frontend
+    restart: unless-stopped
+
+volumes:
+  caddy-data:
+  caddy-config:

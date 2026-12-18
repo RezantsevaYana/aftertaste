@@ -1,0 +1,7 @@
+# Caddy принимает HTTPS, сам получает и продлевает сертификат Let's Encrypt
+# и перенаправляет http:// на https://. Дальше запрос идёт в nginx фронтенда.
+{$APP_DOMAIN} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy frontend:80
+}

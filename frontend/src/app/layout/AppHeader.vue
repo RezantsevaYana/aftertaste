@@ -31,6 +31,7 @@
                   <button type="button" @click="close(); emit('navigate', 'people')"><BaseIcon icon="lucide:users-round" />Люди</button>
                   <button type="button" @click="close(); emit('navigate', 'recommendations')"><BaseIcon icon="lucide:bell" />Уведомления</button>
                   <button type="button" @click="openProfile(close)"><BaseIcon icon="lucide:user-round" />Личный кабинет</button>
+                  <a v-if="auth.user.role === 'admin'" href="/admin" @click="close()"><BaseIcon icon="lucide:shield" />Админка</a>
                   <button v-if="pwa.available" type="button" @click="close(); pwa.openGuide()"><BaseIcon icon="lucide:download" />Установить приложение</button>
                   <button type="button" class="account-logout" :disabled="auth.loading" @click="signOut(close)"><BaseIcon icon="lucide:log-out" />Выйти</button>
                 </nav>

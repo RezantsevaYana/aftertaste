@@ -39,7 +39,8 @@
 
     &--start { right: auto; left: 0; }
 
-    :deep(button) {
+    :deep(button),
+    :deep(a) {
       display: flex;
       align-items: center;
       gap: 12px;
@@ -53,6 +54,7 @@
       text-align: left;
       font-size: 15px;
       font-weight: 500;
+      text-decoration: none;
 
       &:hover { background: $color-hover; }
       &[aria-current] { color: $color-accent; svg { color: $color-accent; } }

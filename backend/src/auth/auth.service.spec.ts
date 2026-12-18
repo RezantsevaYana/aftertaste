@@ -81,7 +81,7 @@ describe('Authentication and ownership', () => {
     expect(data.firstName).toBe('Анна');
     expect(data.lastName).toBe('Иванова');
     expect(data.avatar).toBeNull();
-    expect(prisma.user.create.mock.calls[0]![0].select).toEqual({ handle: true, id: true, email: true, firstName: true, lastName: true, avatar: true });
+    expect(prisma.user.create.mock.calls[0]![0].select).toEqual({ handle: true, id: true, email: true, firstName: true, lastName: true, avatar: true, role: true });
   });
 
   it('rejects malformed registration without accessing the database', async () => {

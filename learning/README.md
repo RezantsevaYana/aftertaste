@@ -19,6 +19,9 @@
 
 - [PWA](pwa.md) — установка, определение устройства и режим отдельного приложения.
 
+- [Деплой](deploy.md) — VPS, SSH, DNS, HTTPS и Let's Encrypt, reverse proxy и реальный IP,
+  Docker Compose на сервере, SMTP/SPF/DKIM/DMARC, миграции и бэкапы.
+
 ## Как ведём конспекты
 
 - Каждой теме или технологии — отдельный Markdown-файл с именем в kebab-case.
