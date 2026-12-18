@@ -10,7 +10,7 @@
       <template v-if="step === 0">
         <div class="onboarding-story">
           <h1 id="onboarding-title" ref="heading" tabindex="-1">Всё, что хочется <em>запомнить</em></h1>
-          <p class="lead">Книги, фильмы, музыка — твои планы и впечатления в одном месте.</p>
+          <p class="lead">Книги, фильмы, музыка: что уже было и что в планах, всё в одном месте.</p>
           <nav v-sliding-tabs class="onboarding-tabs" aria-label="Пример записи">
             <button v-for="item in sections" :key="item.value" type="button" :aria-current="section === item.value ? 'page' : undefined" @click="section = item.value">{{ item.label }}</button>
           </nav>
@@ -39,7 +39,7 @@
       <template v-else-if="step === 2">
         <div class="onboarding-story">
           <h1 id="onboarding-title" ref="heading" tabindex="-1">Делись с <em>друзьями</em></h1>
-          <p class="lead">Советуй понравившееся и сохраняй рекомендации.</p>
+          <p class="lead">Советуй то, что понравилось, и смотри, что советуют тебе.</p>
           <p class="explanation">Смотрели вместе? Отметь друга в «С кем» — у друга появится приглашение добавить запись со своей оценкой.</p>
           
         </div>
@@ -179,7 +179,7 @@ async function saveFirstEntry(draft: EntryDraft) {
 }
 const blocked = computed(() => moving.value || saving.value || props.finishing || formSaving.value || formOpen.value || customSaving.value)
 const sections: { value: EntryStatus; label: string }[] = [{ value: 'done', label: 'Впечатления' }, { value: 'plan', label: 'Планы' }]
-const sectionDescription = computed(() => section.value === 'done' ? 'Ставь оценки, оставляй отзывы и фото — чтобы вспомнить, как это было.' : 'Сохраняй то, до чего хочется добраться. Когда придёт время, выбирай из своих планов.')
+const sectionDescription = computed(() => section.value === 'done' ? 'Ставь оценки, оставляй отзывы и фото — чтобы вспомнить, как это было.' : 'Складывай сюда всё, что советуют и что попалось на глаза. Потом будет из чего выбрать.')
 const skipLabel = computed(() => step.value === 1 ? 'Настрою позже' : 'Сразу в коллекцию')
 const nextLabel = computed(() => step.value === 1 ? 'Сохранить выбор' : step.value === 2 ? 'Начать коллекцию' : 'Выбрать категории')
 const notifications = [
@@ -187,8 +187,8 @@ const notifications = [
   { name: 'Саша', title: 'Саша: отметка «С кем»', description: 'Добавь общее впечатление со своей оценкой.' },
 ]
 const firstChoices: { status: EntryStatus; image: ContentType; title: string; description: string }[] = [
-  { status: 'done', image: 'book', title: 'Сохранить впечатление', description: 'Уже прочитано, просмотрено или услышано.' },
-  { status: 'plan', image: 'album', title: 'Добавить в планы', description: 'То, что ещё впереди.' },
+  { status: 'done', image: 'book', title: 'Сохранить впечатление', description: 'Уже было, есть что сказать.' },
+  { status: 'plan', image: 'album', title: 'Добавить в планы', description: 'Ещё не было, но хочется.' },
 ]
 async function changeStep(destination: number) {
   if (blocked.value || destination === step.value) return

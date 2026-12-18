@@ -3,7 +3,7 @@
     <div class="intro-copy">
       <h1>Моя <em>коллекция</em></h1>
       <p class="intro-description">
-        То, что осталось со мной. И то, что ещё впереди.
+        Что уже было и до чего ещё не дошли руки.
       </p>
     </div>
     <div class="catalog-add-action">

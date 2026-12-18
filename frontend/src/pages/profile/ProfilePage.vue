@@ -16,7 +16,7 @@
     <div class="profile-main">
       <div class="profile-page-heading">
         <h1 id="profile-title" ref="heading" tabindex="-1">Личный кабинет</h1>
-        <p>Твой профиль и твои правила коллекции.</p>
+        <p>Профиль, пароль, категории и приватность.</p>
       </div>
       <div class="profile-mobile-collection-action"><CollectionReturnButton @click="emit('back')" /></div>
       <nav v-sliding-tabs class="profile-tabs" aria-label="Разделы кабинета">

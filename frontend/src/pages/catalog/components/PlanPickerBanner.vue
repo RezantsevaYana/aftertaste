@@ -5,7 +5,7 @@
       <img class="plan-picker-banner-card plan-picker-banner-card--middle" src="/category-covers/avant-garde-v1/theatre.jpg" alt="" width="84" height="56" />
       <img class="plan-picker-banner-card plan-picker-banner-card--front" src="/category-covers/avant-garde-v1/film.jpg" alt="" width="84" height="56" />
     </div>
-    <div class="plan-picker-banner-copy"><h2>Что выберем сегодня?</h2><p>Твои планы, нужный жанр — и немного случая.</p></div>
+    <div class="plan-picker-banner-copy"><h2>Не можешь выбрать?</h2><p>Достанем что-нибудь наугад из твоих планов.</p></div>
     <BaseButton size="compact" variant="secondary" shuffle-hover :disabled="disabled" aria-haspopup="dialog" @click="emit('open')"><BaseIcon icon="lucide:shuffle" />Выбрать за меня</BaseButton>
   </section>
 </template>

@@ -1,7 +1,7 @@
 <template>
   <section class="people-page">
     <template v-if="!selectedId">
-      <div class="social-heading"><h1>Люди</h1><p>Находи знакомых и тех, чей вкус тебе интересен.</p></div>
+      <div class="social-heading"><h1>Люди</h1><p>Ищи друзей и подглядывай, что они смотрят и читают.</p></div>
       <nav v-sliding-tabs class="social-tabs" aria-label="Люди"><button v-for="item in tabs" :key="item.value" type="button" :aria-current="tab === item.value ? 'page' : undefined" @click="tab = item.value; query = ''">{{ item.label }}<span v-if="item.count !== undefined">{{ item.count }}</span></button></nav>
       <div class="people-search"><BaseInput id="people-search" v-model="query" type="search" label="Имя или ник" maxlength="100" /></div>
       <p v-if="error" class="social-error" role="alert">{{ error }} <button type="button" @click="load()">Попробовать снова</button></p>
@@ -57,7 +57,7 @@ const copyingId = ref(''), copiedIds = ref(new Set<string>())
 let version = 0, profileVersion = 0, timer: ReturnType<typeof setTimeout> | undefined
 const tabs = computed(() => [{ value: 'search', label: 'Поиск', count: undefined }, { value: 'friends', label: 'Друзья', count: counts.value.friends }, { value: 'following', label: 'Подписки', count: counts.value.following }, { value: 'requests', label: 'Заявки', count: counts.value.requests || undefined }])
 const emptyTitle = computed(() => query.value ? 'Никого не нашли' : tab.value === 'requests' ? 'Заявок нет' : tab.value === 'friends' ? 'Здесь будут твои друзья' : tab.value === 'following' ? 'Здесь будут твои подписки' : 'Кого ищем?')
-const emptyText = computed(() => query.value ? 'Попробуй другое имя или ник.' : tab.value === 'search' ? 'Введи имя, фамилию или ник — покажем совпадения.' : 'Найди человека через поиск и открой коллекцию.')
+const emptyText = computed(() => query.value ? 'Попробуй другое имя или ник.' : tab.value === 'search' ? 'Введи имя, фамилию или ник — покажем совпадения.' : 'Найди кого-нибудь через поиск и загляни в коллекцию.')
 // Во вкладке заявок сначала ждущие ответа, затем отправленные — с подзаголовками.
 const sortedUsers = computed(() => tab.value !== 'requests' ? users.value : [...users.value].sort((a, b) => Number(a.request !== 'incoming') - Number(b.request !== 'incoming')))
 function requestHeading(index: number) {

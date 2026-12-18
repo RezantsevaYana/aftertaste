@@ -76,7 +76,7 @@ export function useCatalog(activeSection: Ref<EntryStatus>, pageSize: Ref<number
       entries.value = entries.value.map(entry => entry.id === restored.id ? restored : entry)
       completedPlan.value = undefined
       await reload()
-      toast.value = 'Запись возвращена в планы'
+      toast.value = 'Вернули в планы'
     } catch {
       notification.value = { status: 'error', title: 'Не удалось вернуть запись', message: 'Проверь подключение и попробуй ещё раз. Впечатление сохранено.' }
     } finally {
@@ -163,7 +163,7 @@ export function useCatalog(activeSection: Ref<EntryStatus>, pageSize: Ref<number
         selectedEntry.value = undefined
       }
       await reload()
-      toast.value = `«${entry.title}» удалена из каталога`
+      toast.value = `Запись «${entry.title}» удалена`
     } catch {
       notification.value = {
         status: 'error',

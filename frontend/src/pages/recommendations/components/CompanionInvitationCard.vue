@@ -12,7 +12,7 @@
       /><span>{{ senderName }}</span>
     </button>
     <p class="invitation-message">
-      Тебя отметили в «С кем». Добавить совместное впечатление в свою коллекцию?
+      Тебя отметили в «С кем». Добавишь запись к себе, со своей оценкой?
     </p>
     <div class="invitation-work">
       <EntryImage :type="invitation.work.type" />

@@ -52,7 +52,7 @@ const platformOptions: { value: InstallPlatform; label: string }[] = [{ value: '
 const platform = ref<InstallPlatform>(pwa.device.platform)
 watch(() => pwa.guideOpen, open => { if (open) platform.value = pwa.device.platform })
 const offerDescription = computed(() => pwa.device.mobile
-  ? 'Добавь на главный экран — открывай одним касанием.'
+  ? 'Добавь на главный экран, чтобы не искать вкладку.'
   : 'Установи Aftertaste — открывай коллекцию в отдельном окне.')
 const description = computed(() => pwa.device.mobile
   ? 'Открывай коллекцию с главного экрана.'

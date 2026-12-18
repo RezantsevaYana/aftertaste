@@ -34,12 +34,12 @@ const homeUrl = import.meta.env.BASE_URL
 const heading = ref<HTMLHeadingElement>()
 const firstDigit = computed(() => props.status === 404 ? '4' : '5')
 const lastDigit = computed(() => props.status === 404 ? '4' : '0')
-const title = computed(() => props.status === 404 ? 'Эта страница не нашлась' : 'Что-то пошло не так')
+const title = computed(() => props.status === 404 ? 'Тут ничего нет' : 'Что-то сломалось')
 const description = computed(() => props.status === 404
   ? 'Возможно, в адресе опечатка или ссылка уже не работает.'
-  : 'Не удалось открыть страницу. Попробуй ещё раз через некоторое время.')
+  : 'Страница не открылась. Попробуй ещё раз.')
 const caption = computed(() => props.status === 404
-  ? 'Вернись на главную, чтобы продолжить.'
+  ? 'Зато на главной есть на что посмотреть.'
   : 'Если ошибка повторяется, зайди чуть позже.')
 function goHome() { window.location.assign(homeUrl) }
 onMounted(() => {

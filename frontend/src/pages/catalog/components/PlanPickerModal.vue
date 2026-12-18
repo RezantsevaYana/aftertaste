@@ -9,7 +9,7 @@
           <Transition name="picker-step" @after-enter="focusHeading">
             <section v-if="step === 'category'" key="category" class="picker-step">
               <h3 ref="stepHeading" tabindex="-1">С чего начнём?</h3>
-              <p class="picker-description">Выбираем из всех твоих планов, без ограничений по датам.</p>
+              <p class="picker-description">Смотрим по всем твоим планам, даты не важны.</p>
               <div v-if="optionsLoading" class="picker-category-grid" role="status" aria-label="Загружаем категории"><BaseSkeleton v-for="index in 6" :key="index" class="picker-category-skeleton" /></div>
               <div v-else-if="optionsError" class="picker-load-error"><p role="alert">{{ optionsError }}</p><BaseButton variant="text" rotate-icon @click="loadOptions"><BaseIcon icon="lucide:rotate-ccw" />Попробовать снова</BaseButton></div>
               <fieldset v-else class="picker-category-grid"><legend class="picker-sr-only">Выбери категорию</legend>
@@ -31,7 +31,7 @@
               <p class="picker-matches" role="status">Планов на выбор: <strong>{{ candidateCount }}</strong></p>
             </section>
             <section v-else-if="step === 'drawing'" key="drawing" class="picker-step picker-drawing">
-              <h3 ref="stepHeading" tabindex="-1">Выбираем твой план</h3>
+              <h3 ref="stepHeading" tabindex="-1">Сейчас что-нибудь найдём</h3>
               <p class="picker-description">{{ categoryLabel }} · {{ selectionLabel }}</p>
               <div v-if="rouletteTitles.length" class="picker-roulette" role="status" aria-label="Выбираем случайный план">
                 <BaseIcon class="picker-roulette-pointer" icon="lucide:chevron-right" />
@@ -48,7 +48,7 @@
                 <div v-if="accepting" class="picker-celebration">
                   <span v-for="particle in celebrationParticles" :key="particle.id" class="picker-confetti" :style="particle.style" aria-hidden="true" />
                   <span class="picker-celebration-check" aria-hidden="true"><BaseIcon icon="lucide:check" /></span>
-                  <p class="picker-accepted-message" role="status">Отлично, выбор сделан!</p>
+                  <p class="picker-accepted-message" role="status">Отлично, решено!</p>
                 </div>
               </div>
               <h3 ref="stepHeading" tabindex="-1">{{ result.title }}</h3>
@@ -111,7 +111,7 @@ const steps = computed<{ value: PickerStep; label: string; available: boolean; d
   { value: 'genres', label: 'Жанры', available: step.value !== 'category', done: step.value === 'result' || step.value === 'drawing' },
   { value: 'result', label: 'Твой план', available: step.value === 'result', done: false },
 ])
-const genreHeading = computed(() => availableGenres.value.length ? 'Какие жанры тебе подойдут?' : 'Можно сразу выбирать')
+const genreHeading = computed(() => availableGenres.value.length ? 'Что по жанрам?' : 'Можно сразу выбирать')
 const genreDescription = computed(() => availableGenres.value.length
   ? `${categoryLabel.value}. Можно выбрать несколько — подойдёт любой из них.`
   : `${categoryLabel.value}. В этих планах жанры пока не указаны.`)
