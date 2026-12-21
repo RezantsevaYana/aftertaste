@@ -46,7 +46,7 @@
       gap: 5px;
       color: $color-muted;
       text-decoration: none;
-      font-size: 12px;
+      font-size: 14px;
       &:hover {
         color: $color-accent;
       }
@@ -73,18 +73,14 @@
         height: 25px;
       }
     }
+    // В установленном приложении нет кнопки «Назад»: выход подписан и на телефоне.
     > div > a {
-      justify-content: center;
-      min-width: 38px;
       min-height: 38px;
-      border: 1px solid $color-border;
+      padding: 0 10px;
+      border: 1px solid $color-frame;
       border-radius: $radius-button;
-      span {
-        display: none;
-      }
-      :deep(.base-icon) {
-        font-size: 16px;
-      }
+      color: $color-text;
+      white-space: nowrap;
     }
   }
 }

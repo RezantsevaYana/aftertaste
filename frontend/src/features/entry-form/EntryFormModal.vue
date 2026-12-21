@@ -280,7 +280,8 @@ const draft = reactive<EntryDraft>(
     : props.prefill
       ? { ...props.prefill }
       : {
-          type: props.initialType ?? 'book',
+          // «custom» без своей категории — «ещё не выбрано»: форма нейтральна и без выбора не сохранится.
+          type: props.initialType ?? 'custom',
           customCategoryId: props.initialCustomCategoryId,
           reviewVisibility: 'inherit',
           title: '',
@@ -292,9 +293,16 @@ const draft = reactive<EntryDraft>(
 const lastMusicType = ref<ContentType>(
   isMusicType(draft.type) ? draft.type : 'song',
 )
-const category = computed<CatalogCategory>({
-  get: () => getCatalogCategory(draft.type, draft.customCategoryId),
+const categoryChosen = computed(
+  () => draft.type !== 'custom' || !!draft.customCategoryId,
+)
+const category = computed<CatalogCategory | ''>({
+  get: () =>
+    categoryChosen.value
+      ? getCatalogCategory(draft.type, draft.customCategoryId)
+      : '',
   set: (value) => {
+    if (!value) return
     if (isMusicType(draft.type)) lastMusicType.value = draft.type
     draft.customCategoryId = value.startsWith('custom:')
       ? value.slice(7)
@@ -307,7 +315,10 @@ const categoryOptions = computed(() => {
   const options = preferences.ready
     ? [...preferences.categoryOptions]
     : [...catalogCategories]
-  if (!options.some((option) => option.value === category.value)) {
+  if (
+    categoryChosen.value &&
+    !options.some((option) => option.value === category.value)
+  ) {
     const current = preferences.categories.find(
       (item) => item.key === category.value,
     )
@@ -317,7 +328,7 @@ const categoryOptions = computed(() => {
       category.value === `custom:${props.suggestedCategory.id}`
     )
       options.push({
-        value: category.value,
+        value: `custom:${props.suggestedCategory.id}`,
         label: `${props.suggestedCategory.name} (создастся)`,
       })
   }
@@ -326,7 +337,9 @@ const categoryOptions = computed(() => {
 const visibilityOptions = computed(() => [
   {
     value: 'inherit',
-    label: `Как в категории: ${preferences.reviewVisibility(category.value) === 'private' ? 'только мне' : 'друзьям'}`,
+    label: category.value
+      ? `Как в категории: ${preferences.reviewVisibility(category.value) === 'private' ? 'только мне' : 'друзьям'}`
+      : 'Как в категории',
   },
   { value: 'private', label: 'Только мне' },
   { value: 'friends', label: 'Друзьям' },
@@ -335,7 +348,9 @@ const isMusic = computed(() => isMusicType(draft.type))
 const hasDirector = computed(() =>
   ['film', 'series', 'theatre'].includes(draft.type),
 )
-const hasGenre = computed(() => supportsGenre(draft.type))
+const hasGenre = computed(
+  () => categoryChosen.value && supportsGenre(draft.type),
+)
 const genreOptions = computed(() => {
   const suggestions = props.genreSuggestions ?? {}
   const savedGenres = isMusic.value

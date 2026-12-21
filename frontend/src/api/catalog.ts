@@ -1,7 +1,7 @@
 import type { CatalogCategory, ContentType, Entry, EntryStatus } from '@/entities/entry'
-import { apiRequest } from '@/api/http'
+import { ApiError, apiRequest, type ApiRequestOptions } from '@/api/http'
 
-const request = <T>(path: string, options?: RequestInit) => apiRequest<T>(`/entries${path}`, options)
+const request = <T>(path: string, options?: ApiRequestOptions) => apiRequest<T>(`/entries${path}`, options)
 
 export interface CatalogQuery {
   status: EntryStatus
@@ -53,8 +53,14 @@ export function loadRandomPlan(filters: RandomPlanFilters, excludeId?: string, s
   return request<RandomPlanResult>(`/random?${params}`, { signal })
 }
 
-export function createEntry(entry: Entry): Promise<Entry> {
-  return request<Entry>('', { method: 'POST', body: JSON.stringify(entry) })
+export async function createEntry(entry: Entry): Promise<Entry> {
+  try {
+    return await request<Entry>('', { method: 'POST', body: JSON.stringify(entry), retry: true })
+  } catch (error) {
+    // id создаёт клиент. Если он занят, прошлая попытка дошла до сервера, а ответ потерялся: дубль не нужен.
+    if (error instanceof ApiError && error.status === 409) return updateEntry(entry)
+    throw error
+  }
 }
 
 export function updateEntry(entry: Entry): Promise<Entry> {

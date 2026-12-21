@@ -6,8 +6,49 @@ export class ApiError extends Error {
   }
 }
 
-export async function apiRequest<T>(path: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_URL}/api${path}`, {
+// Мобильная сеть иногда обрывает запрос до сервера, поэтому безопасные запросы повторяем сами.
+const RETRY_DELAYS = [400, 1200]
+// Сервер начинает отвечать на чтение за доли секунды: если ответа нет так долго, соединение зависло.
+const READ_TIMEOUT = 8_000
+
+export interface ApiRequestOptions extends RequestInit {
+  /** Можно ли повторить запрос после обрыва связи. По умолчанию — только чтение и PUT. */
+  retry?: boolean
+}
+
+async function send(url: string, init: RequestInit, timeout: number) {
+  const controller = new AbortController()
+  const outer = init.signal
+  const abort = () => controller.abort(outer?.reason)
+  if (outer?.aborted) abort()
+  outer?.addEventListener('abort', abort, { once: true })
+  const timer = timeout ? window.setTimeout(() => controller.abort(), timeout) : undefined
+  try {
+    return await fetch(url, { ...init, signal: controller.signal })
+  } finally {
+    // Ограничиваем только ожидание ответа, а не загрузку его содержимого.
+    window.clearTimeout(timer)
+  }
+}
+
+async function sendWithRetry(url: string, { retry, ...init }: ApiRequestOptions) {
+  const method = init.method ?? 'GET'
+  const delays = retry ?? ['GET', 'PUT'].includes(method) ? RETRY_DELAYS : []
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await send(url, init, method === 'GET' ? READ_TIMEOUT : 0)
+    } catch (error) {
+      if (init.signal?.aborted) throw error
+      const delay = delays[attempt]
+      if (delay === undefined) throw new Error('Нет связи с сервером. Проверь интернет и попробуй ещё раз.')
+      await new Promise(resolve => window.setTimeout(resolve, delay))
+      init.signal?.throwIfAborted()
+    }
+  }
+}
+
+export async function apiRequest<T>(path: string, options?: ApiRequestOptions): Promise<T> {
+  const response = await sendWithRetry(`${API_URL}/api${path}`, {
     ...options,
     credentials: 'include',
     headers: { 'Content-Type': 'application/json', 'X-Aftertaste-Request': '1', ...options?.headers },

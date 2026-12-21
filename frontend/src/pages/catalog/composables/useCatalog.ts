@@ -21,10 +21,14 @@ export function useCatalog(activeSection: Ref<EntryStatus>, pageSize: Ref<number
   const isDeleting = ref(false)
   const toast = ref('')
   const completingPlan = ref(false)
+  // Новая запись, которой нет среди загруженных строк: список идёт по дате, и она могла встать далеко внизу.
+  const addedEntry = ref<Entry>()
   const completedPlan = ref<Entry>()
   const isUndoingCompletion = ref(false)
   const formOpen = ref(false)
   const editingEntry = ref<Entry>()
+  // Один id на все попытки сохранить новую запись, чтобы повтор не создал вторую.
+  let newEntryId: string | undefined
   const selectedEntry = ref<Entry>()
   const entryToDelete = ref<Entry>()
   const visibleEntries = entries
@@ -32,6 +36,7 @@ export function useCatalog(activeSection: Ref<EntryStatus>, pageSize: Ref<number
     if (catalog.isLoading.value || catalog.loadError.value) return
     if (!preferences.enabledCategories.length) { toast.value = 'Сначала включи категории в личном кабинете'; return }
     editingEntry.value = undefined
+    newEntryId = undefined
     completingPlan.value = false
     formOpen.value = true
   }
@@ -83,6 +88,10 @@ export function useCatalog(activeSection: Ref<EntryStatus>, pageSize: Ref<number
       isUndoingCompletion.value = false
     }
   }
+  function showAddedEntry() {
+    selectedEntry.value = addedEntry.value
+    addedEntry.value = undefined
+  }
   async function editEntry() {
     completingPlan.value = false
     editingEntry.value = selectedEntry.value
@@ -94,14 +103,16 @@ export function useCatalog(activeSection: Ref<EntryStatus>, pageSize: Ref<number
     if (isSaving.value) return
     isSaving.value = true
     toast.value = ''
+    addedEntry.value = undefined
     const isEditing = !!editingEntry.value
     const planBeforeSave = completingPlan.value && editingEntry.value ? { ...editingEntry.value } : undefined
     try {
       const entry: Entry = {
         ...draft,
-        id: editingEntry.value?.id ?? createId(),
+        id: editingEntry.value?.id ?? (newEntryId ??= createId()),
       }
       const savedEntry = isEditing ? await updateEntry(entry) : await createEntry(entry)
+      newEntryId = undefined
       const updated = isEditing
         ? entries.value.map((item) => (item.id === savedEntry.id ? savedEntry : item))
         : [savedEntry, ...entries.value]
@@ -116,6 +127,10 @@ export function useCatalog(activeSection: Ref<EntryStatus>, pageSize: Ref<number
         const card = document.getElementById(`entry-${savedEntry.id}`)
         card?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
         card?.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true })
+        if (!card) {
+          addedEntry.value = savedEntry
+          return
+        }
       }
       completedPlan.value = planBeforeSave
       toast.value = planBeforeSave ? '' : isEditing ? 'Изменения сохранены' : isPlannedEntry(savedEntry) ? 'Добавлено в планы' : 'Впечатление сохранено'
@@ -156,6 +171,7 @@ export function useCatalog(activeSection: Ref<EntryStatus>, pageSize: Ref<number
       const updated = entries.value.filter((item) => item.id !== entry.id)
       entries.value = updated
       if (completedPlan.value?.id === entry.id) completedPlan.value = undefined
+      if (addedEntry.value?.id === entry.id) addedEntry.value = undefined
       await dismissModal(Array.from(document.querySelectorAll<HTMLDialogElement>('dialog[open]')).at(-1) ?? null)
       entryToDelete.value = undefined
       if (selectedEntry.value?.id === entry.id) {
@@ -181,7 +197,7 @@ export function useCatalog(activeSection: Ref<EntryStatus>, pageSize: Ref<number
     entries, notification, activeType, search, dateFilter, yearFilter, hasFilters, formOpen, editingEntry,
     selectedEntry, entryToDelete, visibleEntries, addEntry, editEntry,
     activeSection, changeSection, completingPlan, completeEntry, completedPlan,
-    isUndoingCompletion, showCompletedEntry, undoCompletion,
+    addedEntry, showAddedEntry, isUndoingCompletion, showCompletedEntry, undoCompletion,
     save, requestEntryDeletion, deleteEntry, changeReviewVisibility,
   }
 }

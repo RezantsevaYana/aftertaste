@@ -1,5 +1,5 @@
 <template>
-  <Teleport to="body">
+  <Teleport :to="host">
     <Transition name="toast-motion" @after-leave="emit('close')">
       <div
         v-if="visible"
@@ -27,7 +27,7 @@
 </template>
 
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, useSlots, watch } from 'vue'
+import { nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useSlots, watch } from 'vue'
 import IconButton from '@/shared/ui/buttons/IconButton.vue'
 import BaseIcon from '@/shared/ui/icons/BaseIcon.vue'
 
@@ -41,6 +41,21 @@ const emit = defineEmits<{
 }>()
 const slots = useSlots()
 const toast = ref<HTMLElement>()
+// Открытый modal-dialog делает всё вне себя неактивным: нажатия проходили бы сквозь уведомление на форму.
+// Поэтому уведомление живёт внутри верхнего окна, а когда окон нет — в body.
+const host = shallowRef<HTMLElement>(topHost())
+function topHost(): HTMLElement {
+  return [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].at(-1) ?? document.body
+}
+async function syncHost() {
+  const next = topHost()
+  if (next === host.value) return
+  host.value = next
+  await nextTick()
+  // Перенос узла закрывает popover.
+  if (visible.value && toast.value && !toast.value.matches(':popover-open')) toast.value.showPopover?.()
+}
+const hostObserver = new MutationObserver(syncHost)
 const visible = ref(false)
 const hovered = ref(false)
 const focused = ref(false)
@@ -78,9 +93,12 @@ async function start() {
   if (toast.value) getComputedStyle(toast.value).opacity
   frame = requestAnimationFrame(tick)
 }
-onMounted(start)
+onMounted(() => {
+  hostObserver.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['open'] })
+  void start()
+})
 watch(() => props.message, start)
-onBeforeUnmount(() => { generation++; cancelAnimationFrame(frame) })
+onBeforeUnmount(() => { hostObserver.disconnect(); generation++; cancelAnimationFrame(frame) })
 </script>
 
 <style scoped lang="scss" src="@/styles/ui/base-toast.scss"></style>

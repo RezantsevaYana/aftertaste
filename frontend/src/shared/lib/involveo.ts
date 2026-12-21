@@ -6,6 +6,8 @@
 declare global {
   interface Window {
     involveo?: { openPopup?: (id: 'backlog') => void }
+    __involveoWidgetLoaderInitialized?: boolean
+    __involveoWidgetRuntimeState?: unknown
   }
 }
 
@@ -14,12 +16,15 @@ const SCRIPT_URL = 'https://involveo.ru/widget.js'
 // Публичный идентификатор проекта, не секрет: он виден в коде страницы.
 const PROJECT_TOKEN = '11cc655a-0686-4f74-9845-cbe213056198'
 const LOAD_TIMEOUT = 15_000
+// Первый файл весит 3 КБ: если он не пришёл за это время, сервис не отвечает и ждать дальше незачем.
+const CONNECT_TIMEOUT = 6_000
 // Части виджета, нужные для окна идей (ключи его manifest.json).
 const POPUP_ENTRIES = ['src/main.tsx', 'PopupLauncher.tsx', 'PopupWidget.tsx', 'GeneralPopup.tsx']
 
 type Manifest = Record<string, { file: string; imports?: string[] }>
 
 let loading: Promise<void> | null = null
+let attempt = 0
 let styledRoot: ShadowRoot | null = null
 
 const widgetRoot = () => document.querySelector('involveo-widget')?.shadowRoot ?? null
@@ -82,26 +87,40 @@ function hideFloatingButton(root: ShadowRoot) {
   root.append(style)
 }
 
+/** Стирает следы неудачной загрузки: иначе widget.js считает себя запущенным и повтор ничего не делает. */
+function resetLoader(script: HTMLScriptElement) {
+  script.remove()
+  document.querySelectorAll(`script[data-involveo], link[rel="modulepreload"][href^="${new URL(SCRIPT_URL).origin}"]`).forEach((element) => element.remove())
+  delete window.__involveoWidgetLoaderInitialized
+  delete window.__involveoWidgetRuntimeState
+}
+
 function loadWidget() {
   loading ??= (async () => {
     const script = document.createElement('script')
     script.id = SCRIPT_ID
     script.type = 'module'
-    script.src = SCRIPT_URL
+    // Браузер может запомнить неудачу модуля по адресу, поэтому у повтора адрес свой.
+    script.src = attempt ? `${SCRIPT_URL}?retry=${attempt}` : SCRIPT_URL
+    attempt++
     script.dataset.token = PROJECT_TOKEN
 
     // widget.js сам догружает основной код, поэтому ждём не onload, а появления метода.
     const method = waitFor(() => !!window.involveo?.openPopup)
+    const connectTimer = window.setTimeout(method.stop, CONNECT_TIMEOUT)
+    script.onload = () => window.clearTimeout(connectTimer)
     script.onerror = method.stop
     document.body.append(script)
     preloadWidgetFiles().catch(() => {})
     try {
       await method.done
     } catch (error) {
-      // Убираем скрипт, чтобы следующее нажатие попробовало загрузить его заново.
-      script.remove()
+      // Следующее нажатие попробует загрузить виджет заново.
+      resetLoader(script)
       loading = null
       throw error
+    } finally {
+      window.clearTimeout(connectTimer)
     }
   })()
   return loading

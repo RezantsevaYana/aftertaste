@@ -10,9 +10,7 @@
         />aftertaste<span>Управление</span></a
       >
       <div>
-        <a href="/" aria-label="Открыть сервис"
-          ><span>Открыть сервис</span
-          ><BaseIcon icon="lucide:arrow-up-right" /></a
+        <a href="/"><BaseIcon icon="lucide:arrow-left" />Моя коллекция</a
         ><BaseButton
           v-if="user"
           variant="text"

@@ -95,6 +95,11 @@
     </template>
   </BaseModal>
   <BaseToast v-if="toast" :message="toast" @close="toast = ''" />
+  <BaseToast v-if="addedEntry" :key="addedEntry.id" status="success" :title="addedTitle" :message="`«${addedEntry.title}»`" @close="addedEntry = undefined">
+    <template #actions>
+      <BaseButton size="dense" variant="secondary" @click="showAddedEntry">Показать</BaseButton>
+    </template>
+  </BaseToast>
   <BaseToast v-if="completedPlan" :message="completionMessage" @close="completedPlan = undefined">
     <template #actions>
       <BaseButton size="dense" variant="secondary" :disabled="isUndoingCompletion" @click="showCompletedEntry">Посмотреть</BaseButton>
@@ -156,7 +161,8 @@
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
-import { EntryListSkeleton, getTypeForCategory } from '@/entities/entry'
+import { EntryListSkeleton, getTypeForCategory, isPlannedEntry } from '@/entities/entry'
+import { formatDate, formatMonth } from '@/shared/lib/date'
 import { usePreferencesStore } from '@/stores/preferences'
 import type { EntryStatus } from '@/entities/entry'
 import { BaseButton, BaseIcon, BaseInput, BaseModal, BaseSkeleton, NotificationModal, ConfirmationModal, BaseToast, IconButton, SmoothReveal } from '@/shared/ui'
@@ -188,7 +194,7 @@ const {
   entries, notification, activeType, search, dateFilter, yearFilter, yearOptions, hasFilters, formOpen, editingEntry,
   selectedEntry, entryToDelete, visibleEntries, addEntry, editEntry,
   genreSuggestions, activeSection, sections, changeSection: setSection, completingPlan, completeEntry, completedPlan,
-  isUndoingCompletion, showCompletedEntry, undoCompletion,
+  addedEntry, showAddedEntry, isUndoingCompletion, showCompletedEntry, undoCompletion,
   save, requestEntryDeletion, deleteEntry, changeReviewVisibility,
   total, groupCounts, hasMore, isLoadingMore, isRefreshing, moreError, loadMore: fetchNextPage,
 } = useCatalog(section, pageSize, measure)
@@ -254,6 +260,12 @@ async function sendInvites() {
     invitePrompt.value = undefined
   }
 }
+const addedTitle = computed(() => {
+  const entry = addedEntry.value
+  if (!entry) return ''
+  if (isPlannedEntry(entry)) return entry.plannedDate ? `Добавлено в планы на ${formatDate(entry.plannedDate)}` : 'Добавлено в планы'
+  return entry.month ? `Добавлено в ${formatMonth(entry.month)}` : 'Впечатление сохранено'
+})
 const completionMessage = computed(() => `«${completedPlan.value?.title}» теперь во «Впечатлениях»`)
 
 const controlsSentinel = ref<HTMLElement>()
@@ -298,9 +310,10 @@ onBeforeUnmount(() => {
 
 const filterModal = ref<InstanceType<typeof BaseModal>>()
 const filtersOpen = ref(false)
-const newEntryCategory = computed(() => activeType.value === 'all' ? preferences.enabledCategories[0]?.key ?? 'book' : activeType.value)
-const newEntryType = computed(() => getTypeForCategory(newEntryCategory.value))
-const newEntryCustomCategoryId = computed(() => newEntryCategory.value.startsWith('custom:') ? newEntryCategory.value.slice(7) : undefined)
+// Во «Всех» категорию не угадываем, чтобы фильм не сохранился книгой. Единственную включённую подставляем.
+const newEntryCategory = computed(() => activeType.value !== 'all' ? activeType.value : preferences.enabledCategories.length === 1 ? preferences.enabledCategories[0]?.key : undefined)
+const newEntryType = computed(() => newEntryCategory.value && getTypeForCategory(newEntryCategory.value))
+const newEntryCustomCategoryId = computed(() => newEntryCategory.value?.startsWith('custom:') ? newEntryCategory.value.slice(7) : undefined)
 const activeFilterCount = computed(() => Number(!!dateFilter.value.length) + Number(!!yearFilter.value))
 const hasDateFilters = computed(() => activeFilterCount.value > 0)
 function resetDateFilters() {
