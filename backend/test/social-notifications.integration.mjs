@@ -106,6 +106,50 @@ assert.equal(done.status, 200, JSON.stringify(done.body))
 const inv = await api(`/social/entries/${pid}/companions`, 'PUT', { companions: plan.companions }, A.cookie)
 assert.equal(inv.body.invitationsSent, 1); ok('после завершения плана приглашение уходит отмеченному другу')
 
+// A finished plan becomes a new event for the adviser, with the friend's current rating.
+await api('/social/notifications/seen', 'POST', { scope: 'sent' }, A.cookie)
+const film = { type: 'film', title: 'Сталкер', director: 'Тарковский', review: '', date: '2026-12-12', month: '2026-12' }
+const doneB = await api(`/entries/${planB.id}`, 'PUT', { ...film, id: planB.id, status: 'done', rating: 9 }, B.cookie)
+assert.equal(doneB.status, 200, JSON.stringify(doneB.body))
+const sentTo = async (person, entryId) => (await api('/social/recommendations', 'GET', undefined, A.cookie)).body.sent.find(s => s.person.id === person.id && s.entryId === entryId)
+let answer = await sentTo(B, id)
+assert.deepEqual([answer.status, answer.rating, answer.seen], ['completed', 9, false]); ok('завершённый план: «теперь во впечатлениях» с оценкой, новое событие')
+await api('/social/notifications/seen', 'POST', { scope: 'sent' }, A.cookie)
+await api(`/entries/${planB.id}`, 'PUT', { ...film, id: planB.id, status: 'done', rating: 7 }, B.cookie)
+answer = await sentTo(B, id)
+assert.deepEqual([answer.rating, answer.seen], [7, true]); ok('правка оценки видна, но не шумит новым событием')
+
+// «Уже знакомо»: without an impression the form is required, future dates are refused.
+const incomingC = async () => (await api('/social/recommendations', 'GET', undefined, C.cookie)).body.incoming[0]
+let adviceC = await incomingC()
+assert.equal(adviceC.ownStatus, null)
+const known = body => api(`/social/recommendations/${adviceC.id}/known`, 'POST', body, C.cookie)
+assert.equal((await known({})).status, 400)
+assert.equal((await known({ ...film, rating: 6, date: '2099-01-01', month: '2099-01' })).status, 400)
+assert.equal((await api(`/social/recommendations/${adviceC.id}/known`, 'POST', { ...film, rating: 6 }, B.cookie)).status, 404)
+const knownC = await known({ ...film, rating: 6 })
+assert.equal(knownC.status, 201, JSON.stringify(knownC.body))
+answer = await sentTo(C, id)
+assert.deepEqual([answer.status, answer.rating, answer.seen], ['known', 6, false]); ok('«уже знакомо» сохраняет впечатление и сообщает другу')
+assert.equal((await api(`/entries/${knownC.body.id}`, 'GET', undefined, C.cookie)).body.source, undefined); ok('знакомая запись не помечена «по совету»')
+
+// With an impression already saved one click is enough; a matching plan becomes the impression.
+for (const [title, status] of [['Зеркало', 'done'], ['Солярис', 'plan']]) {
+  const own = randomUUID(), advised = randomUUID()
+  const work = { type: 'film', title, director: 'Тарковский', review: '' }
+  const finished = { status: 'done', date: '2026-12-01', month: '2026-12' }
+  await api('/entries', 'POST', { ...work, id: advised, ...finished, rating: 10 }, A.cookie)
+  await api('/entries', 'POST', { ...work, id: own, ...(status === 'done' ? { ...finished, rating: 5 } : { status, rating: null, month: null }) }, C.cookie)
+  await api('/social/recommendations', 'POST', { recipientIds: [C.id], entryId: advised }, A.cookie)
+  adviceC = await incomingC()
+  assert.equal(adviceC.ownStatus, status)
+  const result = await known(status === 'done' ? {} : { ...work, ...finished, rating: 5 })
+  assert.equal(result.status, 201, JSON.stringify(result.body)); assert.equal(result.body.id, own)
+  answer = await sentTo(C, advised)
+  assert.deepEqual([answer.status, answer.rating], ['known', 5])
+}
+ok('своё впечатление отвечает сразу, свой план превращается во впечатление без дубля')
+
 // Unfriend → pending advice becomes "unfriended".
 const id2 = randomUUID()
 await api('/entries', 'POST', { id: id2, type: 'book', title: 'Пикник', status: 'done', rating: 9, review: '', date: '2026-12-02', month: '2026-12', author: 'Стругацкие' }, A.cookie)
@@ -120,9 +164,8 @@ assert.equal(wrong.status, 401); ok('удаление с неверным пар
 const del = await api('/auth/account', 'DELETE', { password: A.password }, A.cookie)
 assert.equal(del.status, 204); ok('аккаунт удалён')
 assert.equal((await api('/auth/me', 'GET', undefined, A.cookie)).status, 401); ok('сессия удалённого аккаунта закрыта')
-const bAfter = await api('/entries?status=plan', 'GET', undefined, B.cookie)
-const planAfter = (bAfter.body.entries ?? bAfter.body.items ?? bAfter.body).find?.(e => e.title === 'Сталкер')
-assert.equal(planAfter?.source?.kind, 'recommendation'); assert.equal(planAfter.source.userId, null); ok('у друга план остался с пометкой «по совету», без ссылки на профиль')
+const planAfter = (await api(`/entries/${planB.id}`, 'GET', undefined, B.cookie)).body
+assert.equal(planAfter?.source?.kind, 'recommendation'); assert.equal(planAfter.source.userId, null); ok('у друга запись осталась с пометкой «по совету», без ссылки на профиль')
 console.log('PASS social notifications: requests, events, statuses, resend, sender rating, search privacy, plan invitations, self-service deletion')
 } finally {
   for (const account of created) await api('/auth/account', 'DELETE', { password: account.password }, account.cookie).catch(() => {})

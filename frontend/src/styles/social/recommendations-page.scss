@@ -113,6 +113,12 @@
     align-items: center;
     flex-wrap: wrap;
     gap: 8px;
+
+    // На телефоне три ответа — это главный во всю ширину и два тихих под ним.
+    @include respond-below("mobile") {
+      > * { flex: 1; }
+      > :first-child:nth-last-child(3) { flex-basis: 100%; }
+    }
   }
 
   // Оценка отправителя — под именем, чтобы было ясно, чья она.
@@ -171,7 +177,7 @@
     font-size: 14px;
     white-space: nowrap;
 
-    &--accepted { color: $color-accent; font-weight: 600; }
+    &--accepted, &--completed, &--known { color: $color-accent; font-weight: 600; }
     &--declined, &--unfriended, &--closed { color: $color-muted; }
   }
 

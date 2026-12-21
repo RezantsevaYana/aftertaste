@@ -2,6 +2,7 @@ import { validEntryImageFields } from '../media/image-data.js';
 
 export const contentTypes = ['book', 'film', 'series', 'theatre', 'song', 'album', 'exhibition', 'concert', 'podcast', 'lecture', 'custom'] as const;
 export const theatreGenres = ['theatre', 'opera', 'ballet', 'musical', 'other'] as const;
+export const futureDateMessage = 'Дата ещё не наступила. Выбери сегодня или раньше.';
 export const lectureFormats = ['online', 'offline'] as const;
 
 export interface Entry {

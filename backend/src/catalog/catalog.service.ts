@@ -9,10 +9,9 @@ import { Prisma, type Entry as DatabaseEntry } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { readCompanions, personName, publicUserSelect, type PublicUser } from '../social/social-data.js';
 import { parseRandomGenres, randomGenreExpression, randomGenreWhere } from './random-plan-query.js';
-import { isFutureImpression, type Entry } from './entry.js';
+import { completeAdvice } from '../social/advice.js';
+import { futureDateMessage, isFutureImpression, type Entry } from './entry.js';
 import { catalogCursor, catalogWhere, categoryExpression, enabledEntries, parseCatalogQuery } from './catalog-query.js';
-
-const futureDateMessage = 'Дата ещё не наступила. Выбери сегодня или раньше.';
 
 @Injectable()
 export class CatalogService {
@@ -141,6 +140,7 @@ export class CatalogService {
         data: this.toUpdateData(entry),
         include: { customCategory: true, sourceUser: { select: publicUserSelect } },
       });
+      if (row.status === 'done') await completeAdvice(this.prisma, userId, id);
       return this.toEntry(row);
     } catch (error) {
       if (this.isPrismaError(error, 'P2025')) {

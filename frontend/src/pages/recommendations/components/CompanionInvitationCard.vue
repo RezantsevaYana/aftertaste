@@ -48,7 +48,6 @@
   </article>
 </template>
 <script setup lang="ts">
-import { createId } from '@/shared/lib/uuid'
 import { computed, onBeforeUnmount, ref } from 'vue'
 import {
   acceptCompanionInvitation,
@@ -60,7 +59,7 @@ import { contentTypes, EntryImage, type EntryDraft } from '@/entities/entry'
 import { EntryFormModal } from '@/features/entry-form'
 import { BaseButton } from '@/shared/ui'
 import UserAvatar from '@/shared/ui/avatar/UserAvatar.vue'
-import { usePreferencesStore } from '@/stores/preferences'
+import { useWorkPrefill } from '@/pages/recommendations/composables/useWorkPrefill'
 import { dismissModal } from '@/shared/lib/modal'
 const props = defineProps<{
   invitation: CompanionInvitation
@@ -70,12 +69,10 @@ const emit = defineEmits<{
   changed: [saved: boolean]
   editing: [id: string, open: boolean]
 }>()
-const preferences = usePreferencesStore()
 const prefill = ref<EntryDraft>()
 const saving = ref(false),
   dismissing = ref(false),
   error = ref('')
-const pendingCategoryId = createId()
 const senderName = computed(() => personName(props.invitation.person))
 const description = computed(() =>
   [
@@ -90,50 +87,20 @@ const description = computed(() =>
     .filter(Boolean)
     .join(' · '),
 )
-const matchingCategory = computed(() =>
-  preferences.categories.find(
-    (category) =>
-      category.custom &&
-      category.name.normalize('NFKC').trim().toLocaleLowerCase('ru') ===
-        props.invitation.work.customCategoryName
-          ?.normalize('NFKC')
-          .trim()
-          .toLocaleLowerCase('ru'),
-  ),
-)
-const suggestedCategory = computed(() =>
-  props.invitation.work.type === 'custom' && !matchingCategory.value
-    ? {
-        id: pendingCategoryId,
-        name: props.invitation.work.customCategoryName || 'Своя категория',
-      }
-    : undefined,
+const { suggestedCategory, createDraft, usesSourceCategory } = useWorkPrefill(
+  () => props.invitation.work,
 )
 function open() {
   error.value = ''
   const work = props.invitation.work
   prefill.value = {
-    type: work.type,
-    title: work.title,
-    status: 'done',
-    rating: null,
-    review: '',
-    photos: [],
+    ...createDraft(),
     month: work.month,
-    author: work.author ?? undefined,
-    artist: work.artist ?? undefined,
-    director: work.director ?? undefined,
-    genre: work.genre ?? undefined,
     lectureFormat: work.lectureFormat ?? undefined,
     venue: work.venue ?? undefined,
     theatreGenre: work.theatreGenre ?? undefined,
     date: work.date ?? undefined,
     dateStart: work.dateStart ?? undefined,
-    customCategoryId:
-      work.type === 'custom'
-        ? (matchingCategory.value?.customCategoryId ?? pendingCategoryId)
-        : undefined,
-    reviewVisibility: 'inherit',
   }
   emit('editing', props.invitation.id, true)
 }
@@ -149,7 +116,7 @@ async function save(draft: EntryDraft) {
     await acceptCompanionInvitation(
       props.invitation.id,
       draft,
-      draft.type === 'custom' && draft.customCategoryId === pendingCategoryId,
+      usesSourceCategory(draft),
     )
     await dismissModal(document.querySelector('dialog:has(.entry-form)'))
     close()

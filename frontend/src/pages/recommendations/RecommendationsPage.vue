@@ -149,17 +149,25 @@
         </div>
         <div class="recommendation-actions">
           <BaseButton
+            v-if="item.ownStatus !== 'done'"
             size="compact"
-            :loading="busyId === item.id && accepting"
+            :loading="busyId === item.id && action === 'accept'"
             :disabled="!!busyId"
-            @click="handle(item.id, true)"
+            @click="handle(item.id, 'accept')"
           >Добавить в планы</BaseButton>
           <BaseButton
             size="compact"
-            variant="secondary"
-            :loading="busyId === item.id && !accepting"
+            :variant="item.ownStatus === 'done' ? 'primary' : 'secondary'"
+            :loading="busyId === item.id && action === 'known'"
             :disabled="!!busyId"
-            @click="handle(item.id, false)"
+            @click="markKnown(item)"
+          >Уже знакомо</BaseButton>
+          <BaseButton
+            size="compact"
+            variant="secondary"
+            :loading="busyId === item.id && action === 'decline'"
+            :disabled="!!busyId"
+            @click="handle(item.id, 'decline')"
           >Отклонить</BaseButton>
         </div>
       </article>
@@ -170,6 +178,12 @@
       </div>
     </div>
 
+    <KnownWorkModal
+      v-if="knownItem"
+      :recommendation="knownItem"
+      @saved="knownSaved"
+      @close="knownItem = undefined"
+    />
     <SharedEntryDetails
       v-if="openedEntry"
       :entry="openedEntry.entry"
@@ -190,6 +204,7 @@ import {
   acceptRecommendation,
   dismissRecommendation,
   loadEntryLink,
+  markRecommendationKnown,
   removeFriend,
   sendRecommendation,
   type Recommendation,
@@ -200,6 +215,7 @@ import {
 } from '@/api/social'
 import { personName } from '@/entities/person'
 import CompanionInvitationCard from '@/pages/recommendations/components/CompanionInvitationCard.vue'
+import KnownWorkModal from '@/pages/recommendations/components/KnownWorkModal.vue'
 import SocialEventRow from '@/pages/recommendations/components/SocialEventRow.vue'
 import { contentTypes, EntryImage, RATING_MAX } from '@/entities/entry'
 import { SharedEntryDetails } from '@/features/entry-sharing'
@@ -249,6 +265,8 @@ const busyId = ref(''),
   openingId = ref(''),
   error = ref(''),
   toast = ref('')
+const action = ref<'accept' | 'known' | 'decline'>()
+const knownItem = ref<Recommendation>()
 const openedEntry = ref<{ recommendationId: string; entry: RemoteEntry }>()
 
 const formatDay = (value: string) =>
@@ -268,25 +286,31 @@ const decorate = <T extends Recommendation>(item: T) => ({
   description: describe(item.work),
 })
 const incomingItems = computed(() => social.incoming.map(decorate))
-const sentItems = computed(() => social.sent.map(decorate))
+// Свежие ответы — сверху, даже если сам совет отправлен давно.
+const sentItems = computed(() =>
+  social.sent.map(decorate).sort((a, b) => Number(fresh.value.has(b.id)) - Number(fresh.value.has(a.id))),
+)
 const friendEvents = computed(() => social.events.filter(event => event.kind === 'friend'))
 const jointEvents = computed(() => social.events.filter(event => event.kind === 'companion'))
 
 function statusLabel(item: SentRecommendation) {
   if (item.status === 'pending') return 'Ждёт ответа'
   if (item.status === 'accepted') return `В планах · ${formatDay(item.handledAt ?? item.createdAt)}`
+  const rating = item.rating ? ` · ${item.rating}/${RATING_MAX}` : ''
+  if (item.status === 'completed') return `Теперь во впечатлениях${rating}`
+  if (item.status === 'known') return `Уже знакомо${rating}`
   if (item.status === 'declined') return 'Отклонено'
   if (item.status === 'unfriended') return 'Вы больше не друзья'
   return 'Закрыто'
 }
 
-async function handle(id: string, accept: boolean) {
+async function handle(id: string, answer: 'accept' | 'known' | 'decline') {
   if (busyId.value) return
   busyId.value = id
-  accepting.value = accept
+  action.value = answer
   error.value = ''
   try {
-    if (accept) {
+    if (answer === 'accept') {
       const result = await acceptRecommendation(id)
       await social.catalogChanged()
       toast.value = !result.categoryEnabled
@@ -294,6 +318,9 @@ async function handle(id: string, accept: boolean) {
         : result.created
           ? 'Добавлено в планы. В карточке видно, кто посоветовал.'
           : 'Запись уже есть в твоей коллекции.'
+    } else if (answer === 'known') {
+      await markRecommendationKnown(id)
+      toast.value = 'Друг увидит, что это тебе уже знакомо.'
     } else {
       await dismissRecommendation(id)
       toast.value = 'Совет отклонён'
@@ -309,6 +336,18 @@ async function handle(id: string, accept: boolean) {
     busyId.value = ''
   }
 }
+// Своё впечатление уже есть — отвечаем сразу, иначе сначала форма.
+function markKnown(item: Recommendation) {
+  if (busyId.value) return
+  if (item.ownStatus === 'done') void handle(item.id, 'known')
+  else knownItem.value = item
+}
+async function knownSaved() {
+  knownItem.value = undefined
+  toast.value = 'Впечатление добавлено в твою коллекцию'
+  await social.catalogChanged()
+  await social.load()
+}
 async function openSenderEntry(item: Recommendation) {
   if (!item.senderEntry || busyId.value) return
   busyId.value = openingId.value = item.id
@@ -323,7 +362,7 @@ async function openSenderEntry(item: Recommendation) {
   }
 }
 function acceptOpened() {
-  if (openedEntry.value) void handle(openedEntry.value.recommendationId, true)
+  if (openedEntry.value) void handle(openedEntry.value.recommendationId, 'accept')
 }
 async function answerRequest(personId: string, accept: boolean) {
   if (busyId.value) return
@@ -356,7 +395,7 @@ async function resend(item: SentRecommendation) {
   }
 }
 onMounted(() => void social.load())
-defineExpose({ canLeave: () => !busyId.value && !editing.value.size })
+defineExpose({ canLeave: () => !busyId.value && !knownItem.value && !editing.value.size })
 </script>
 <style
   scoped

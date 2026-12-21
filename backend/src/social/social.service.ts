@@ -1,5 +1,10 @@
 import { assertEntryImages } from '../media/image-data.js';
-import { validateEntry } from '../catalog/entry.js';
+import {
+  futureDateMessage,
+  isFutureImpression,
+  validateEntry,
+} from '../catalog/entry.js';
+import { completeAdvice, positiveOutcomes } from './advice.js';
 import { entryCreateData } from '../catalog/entry-data.js';
 import {
   defaultCategoryEnabled,
@@ -30,6 +35,35 @@ import {
 } from './social-data.js';
 
 type Transaction = Prisma.TransactionClient;
+
+// Only what identifies a work: photos and reviews of a whole collection are never loaded for it.
+const ownedWorkSelect = {
+  id: true,
+  status: true,
+  socialKey: true,
+  type: true,
+  title: true,
+  artist: true,
+  author: true,
+  director: true,
+  customCategory: { select: { name: true } },
+} as const;
+type OwnedWork = Prisma.EntryGetPayload<{ select: typeof ownedWorkSelect }>;
+// An impression wins over a plan of the same work.
+function ownedWork(entries: OwnedWork[], key: string) {
+  const matches = entries.filter(
+    (entry) =>
+      entry.socialKey === key ||
+      workKey({
+        ...entry,
+        customCategoryName:
+          entry.type === 'custom'
+            ? (entry.customCategory?.name ?? 'Своя категория')
+            : null,
+      }) === key,
+  );
+  return matches.find((entry) => entry.status === 'done') ?? matches[0];
+}
 @Injectable()
 export class SocialService {
   constructor(private readonly prisma: PrismaService) {}
@@ -369,14 +403,7 @@ export class SocialService {
     sourceKind: 'collection' | 'recommendation',
   ) {
     const key = workKey(snapshot);
-    const owned = await tx.entry.findMany({
-      where: { userId },
-      include: { customCategory: true },
-    });
-    const existing = owned.find(
-      (entry) =>
-        entry.socialKey === key || workKey(workSnapshot(entry)) === key,
-    );
+    const existing = await this.findOwned(tx, userId, key);
     if (existing)
       return {
         id: existing.id,
@@ -507,8 +534,10 @@ export class SocialService {
       });
       if (!entry) throw new NotFoundException('Запись не найдена');
       const created: { recipientId: string; id: string }[] = [];
-      const skipped: { recipientId: string; reason: 'pending' | 'accepted' }[] =
-        [];
+      const skipped: {
+        recipientId: string;
+        reason: 'pending' | 'accepted' | 'done';
+      }[] = [];
       for (const recipientId of recipients) {
         const existing = await tx.recommendation.findUnique({
           where: {
@@ -527,12 +556,17 @@ export class SocialService {
           skipped.push({ recipientId, reason: 'accepted' });
           continue;
         }
+        if (existing?.outcome && positiveOutcomes.includes(existing.outcome)) {
+          skipped.push({ recipientId, reason: 'done' });
+          continue;
+        }
         const data = {
           entryId,
           snapshot: workSnapshot(entry),
           note: note.trim(),
           handledAt: null,
           outcome: null,
+          resultEntryId: null,
           senderSeenAt: null,
           createdAt: new Date(),
         };
@@ -548,7 +582,9 @@ export class SocialService {
         throw new ConflictException(
           skipped.every((item) => item.reason === 'accepted')
             ? 'Этот совет уже в планах у друга'
-            : 'Этот совет уже ждёт ответа',
+            : skipped.some((item) => item.reason === 'pending')
+              ? 'Этот совет уже ждёт ответа'
+              : 'Друг уже ответил на этот совет',
         );
       return { id: created[0]!.id, sent: created, skipped };
     });
@@ -579,6 +615,17 @@ export class SocialService {
               user: { select: { categorySettings: true } },
             },
           },
+          resultEntry: {
+            select: {
+              id: true,
+              userId: true,
+              type: true,
+              status: true,
+              rating: true,
+              customCategoryId: true,
+              user: { select: { categorySettings: true } },
+            },
+          },
         },
         orderBy: { createdAt: 'desc' },
       }),
@@ -587,10 +634,12 @@ export class SocialService {
       links.map((link) => (link.lowId === userId ? link.highId : link.lowId)),
     );
     const defaults = await loadBuiltInCategories(this.prisma);
-    // The sender's rating is public like on their profile: done entry in an enabled category.
-    const senderEntry = (row: (typeof rows)[number]) => {
-      const entry = row.entry;
-      if (!entry || entry.userId !== row.senderId || entry.status !== 'done')
+    // A rating is public like on the owner's profile: done entry in an enabled category.
+    const publicRating = (
+      entry: (typeof rows)[number]['resultEntry'],
+      ownerId: string,
+    ) => {
+      if (!entry || entry.userId !== ownerId || entry.status !== 'done')
         return null;
       const key = categoryKey(entry);
       const enabled =
@@ -607,12 +656,25 @@ export class SocialService {
       createdAt: row.createdAt,
       person: row.senderId === userId ? row.recipient : row.sender,
     });
+    const incoming = rows.filter(
+      (row) => row.recipientId === userId && friends.has(row.senderId),
+    );
+    const owned = incoming.length
+      ? await this.prisma.entry.findMany({
+          where: { userId },
+          select: ownedWorkSelect,
+        })
+      : [];
     return {
-      incoming: rows
-        .filter(
-          (row) => row.recipientId === userId && friends.has(row.senderId),
-        )
-        .map((row) => ({ ...dto(row), senderEntry: senderEntry(row) })),
+      incoming: incoming.map((row) => {
+        const key = workKey(readSnapshot(row.snapshot));
+        return {
+          ...dto(row),
+          senderEntry: publicRating(row.entry, row.senderId),
+          // What the recipient already has: an impression needs no form to answer.
+          ownStatus: ownedWork(owned, key)?.status ?? null,
+        };
+      }),
       sent: rows
         .filter((row) => row.senderId === userId)
         .map((row) => ({
@@ -621,6 +683,7 @@ export class SocialService {
           status: row.handledAt ? (row.outcome ?? 'closed') : 'pending',
           handledAt: row.handledAt,
           seen: Boolean(row.senderSeenAt),
+          rating: publicRating(row.resultEntry, row.recipientId)?.rating ?? null,
         })),
     };
   }
@@ -658,7 +721,7 @@ export class SocialService {
       this.prisma.recommendation.findMany({
         where: {
           senderId: userId,
-          outcome: 'accepted',
+          outcome: { in: positiveOutcomes },
           handledAt: { gte: since },
           recipient: { blockedAt: null },
         },
@@ -718,23 +781,27 @@ export class SocialService {
         where: {
           senderId: userId,
           kind: scope === 'sent' ? 'recommendation' : 'companion',
-          outcome: 'accepted',
+          outcome: { in: positiveOutcomes },
           senderSeenAt: null,
         },
         data: { senderSeenAt: now },
       });
     else throw new BadRequestException('Некорректный раздел уведомлений');
   }
+  private async openAdvice(tx: Transaction, userId: string, id: string) {
+    const row = await tx.recommendation.findFirst({
+      where: { id, recipientId: userId, kind: 'recommendation' },
+    });
+    if (!row) throw new NotFoundException('Рекомендация не найдена');
+    if (row.handledAt)
+      throw new ConflictException('Эта рекомендация уже обработана');
+    if (!(await this.areFriends(tx, userId, row.senderId)))
+      throw new ForbiddenException('Вы больше не друзья');
+    return row;
+  }
   async handleRecommendation(userId: string, id: string, accept: boolean) {
     return this.transaction(async (tx) => {
-      const row = await tx.recommendation.findFirst({
-        where: { id, recipientId: userId, kind: 'recommendation' },
-      });
-      if (!row) throw new NotFoundException('Рекомендация не найдена');
-      if (row.handledAt)
-        throw new ConflictException('Эта рекомендация уже обработана');
-      if (!(await this.areFriends(tx, userId, row.senderId)))
-        throw new ForbiddenException('Вы больше не друзья');
+      const row = await this.openAdvice(tx, userId, id);
       const result = accept
         ? await this.copyPlan(
             tx,
@@ -749,10 +816,58 @@ export class SocialService {
         where: { id },
         data: {
           handledAt: new Date(),
-          outcome: accept ? 'accepted' : 'declined',
+          // An impression that already exists is not a plan: the sender must not see «В планах».
+          outcome: !result
+            ? 'declined'
+            : result.status === 'done'
+              ? 'known'
+              : 'accepted',
+          resultEntryId: result?.id ?? null,
         },
       });
       return result;
+    });
+  }
+  // «Уже знакомо»: an existing impression answers at once; otherwise the recipient fills in
+  // their own one, and a matching plan turns into it.
+  async knownRecommendation(userId: string, id: string, body?: unknown) {
+    const draft =
+      body && typeof body === 'object' && Object.keys(body).length
+        ? (body as Record<string, unknown>)
+        : undefined;
+    // Decode before opening a database transaction; retries must not repeat image work.
+    if (draft) await assertEntryImages(draft);
+    return this.transaction(async (tx) => {
+      const row = await this.openAdvice(tx, userId, id);
+      const snapshot = readSnapshot(row.snapshot);
+      const existing = await this.findOwned(tx, userId, workKey(snapshot));
+      let entryId = existing?.id;
+      if (existing?.status !== 'done') {
+        if (!draft) throw new BadRequestException('Заполни своё впечатление');
+        // Known before the advice, so the new entry is not marked «По совету».
+        const saved = await this.saveImpression(
+          tx,
+          userId,
+          draft,
+          snapshot,
+          {},
+          existing?.id,
+        );
+        entryId = saved.id;
+        await completeAdvice(tx, userId, saved.id);
+      } else if (draft)
+        throw new ConflictException(
+          'Такая запись уже есть в твоей коллекции. Можно закрыть форму и открыть свою запись.',
+        );
+      await tx.recommendation.update({
+        where: { id },
+        data: {
+          handledAt: new Date(),
+          outcome: 'known',
+          resultEntryId: entryId!,
+        },
+      });
+      return { id: entryId!, created: !existing };
     });
   }
   async companionInvitations(userId: string) {
@@ -784,6 +899,78 @@ export class SocialService {
         createdAt: row.createdAt,
       }));
   }
+  // Saves the recipient's own impression from the prefilled form. A matching plan, when given,
+  // becomes this impression instead of leaving a duplicate.
+  private async saveImpression(
+    tx: Transaction,
+    userId: string,
+    value: Record<string, unknown>,
+    snapshot: WorkSnapshot,
+    source: Pick<
+      Prisma.EntryUncheckedCreateInput,
+      'sourceUserId' | 'sourceEntryKey' | 'sourceKind'
+    >,
+    planId?: string,
+  ) {
+    let customCategoryId = value.customCategoryId;
+    if (value.type === 'custom' && value.useSourceCategory === true) {
+      if (snapshot.type !== 'custom' || !snapshot.customCategoryName)
+        throw new BadRequestException('Выбери свою категорию');
+      const name = snapshot.customCategoryName;
+      const category = await tx.customCategory.upsert({
+        where: {
+          userId_normalizedName: {
+            userId,
+            normalizedName: normalizeCategoryName(name),
+          },
+        },
+        create: { userId, name, normalizedName: normalizeCategoryName(name) },
+        update: {},
+      });
+      customCategoryId = category.id;
+    }
+    const draft = {
+      ...value,
+      id: planId ?? randomUUID(),
+      status: 'done',
+      customCategoryId: value.type === 'custom' ? customCategoryId : undefined,
+    };
+    if (!validateEntry(draft))
+      throw new BadRequestException('Проверь поля и выбери свою оценку');
+    if (isFutureImpression(draft))
+      throw new BadRequestException(futureDateMessage);
+    const selectedCategory =
+      draft.type === 'custom'
+        ? await tx.customCategory.findFirst({
+            where: { id: draft.customCategoryId, userId },
+          })
+        : null;
+    if (draft.type === 'custom' && !selectedCategory)
+      throw new BadRequestException('Выбери свою категорию');
+    const key = workKey({
+      ...draft,
+      artist: draft.artist ?? null,
+      author: draft.author ?? null,
+      director: draft.director ?? null,
+      customCategoryName: selectedCategory?.name ?? null,
+    });
+    const existing = await this.findOwned(tx, userId, key);
+    if (existing && existing.id !== planId)
+      throw new ConflictException(
+        'Такая запись уже есть в твоей коллекции. Можно закрыть форму и открыть свою запись.',
+      );
+    const data = entryCreateData(draft);
+    return planId
+      ? tx.entry.update({ where: { id: planId, userId }, data })
+      : tx.entry.create({ data: { ...data, userId, socialKey: key, ...source } });
+  }
+  private async findOwned(tx: Transaction, userId: string, key: string) {
+    const owned = await tx.entry.findMany({
+      where: { userId },
+      select: ownedWorkSelect,
+    });
+    return ownedWork(owned, key);
+  }
   async handleCompanionInvitation(userId: string, id: string, body?: unknown) {
     // Decode before opening a database transaction; retries must not repeat image work.
     if (body !== undefined) await assertEntryImages(body);
@@ -805,84 +992,17 @@ export class SocialService {
       }
       if (!body || typeof body !== 'object' || Array.isArray(body))
         throw new BadRequestException('Заполни своё впечатление');
-      const value = body as Record<string, unknown>;
-      const snapshot = row.snapshot as unknown as ReturnType<
-        typeof companionSnapshot
-      >;
-      let customCategoryId = value.customCategoryId;
-      if (value.type === 'custom' && value.useSourceCategory === true) {
-        if (snapshot.type !== 'custom' || !snapshot.customCategoryName)
-          throw new BadRequestException('Выбери свою категорию');
-        const name = snapshot.customCategoryName;
-        const category = await tx.customCategory.upsert({
-          where: {
-            userId_normalizedName: {
-              userId,
-              normalizedName: normalizeCategoryName(name),
-            },
-          },
-          create: { userId, name, normalizedName: normalizeCategoryName(name) },
-          update: {},
-        });
-        customCategoryId = category.id;
-      }
-      const draft = {
-        ...value,
-        id: randomUUID(),
-        status: 'done',
-        customCategoryId:
-          value.type === 'custom' ? customCategoryId : undefined,
-      };
-      if (!validateEntry(draft))
-        throw new BadRequestException('Проверь поля и выбери свою оценку');
-      const selectedCategory =
-        draft.type === 'custom'
-          ? await tx.customCategory.findFirst({
-              where: { id: draft.customCategoryId, userId },
-            })
-          : null;
-      if (draft.type === 'custom' && !selectedCategory)
-        throw new BadRequestException('Выбери свою категорию');
-      const key = workKey({
-        ...draft,
-        artist: draft.artist ?? null,
-        author: draft.author ?? null,
-        director: draft.director ?? null,
-        customCategoryName: selectedCategory?.name ?? null,
-      });
-      const owned = await tx.entry.findMany({
-        where: { userId },
-        select: {
-          type: true,
-          title: true,
-          artist: true,
-          author: true,
-          director: true,
-          customCategory: { select: { name: true } },
-        },
-      });
-      if (
-        owned.some(
-          (entry) =>
-            workKey({
-              ...entry,
-              customCategoryName: entry.customCategory?.name ?? null,
-            }) === key,
-        )
-      )
-        throw new ConflictException(
-          'Такая запись уже есть в твоей коллекции. Можно убрать приглашение и открыть свою запись.',
-        );
-      const saved = await tx.entry.create({
-        data: {
-          ...entryCreateData(draft),
-          userId,
-          socialKey: key,
+      const saved = await this.saveImpression(
+        tx,
+        userId,
+        body as Record<string, unknown>,
+        readSnapshot(row.snapshot),
+        {
           sourceUserId: row.senderId,
           sourceEntryKey: row.entryId,
           sourceKind: 'companion',
         },
-      });
+      );
       await tx.recommendation.update({
         where: { id },
         data: { handledAt: new Date(), outcome: 'accepted' },

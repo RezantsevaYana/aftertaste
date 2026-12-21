@@ -27,7 +27,7 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import type { Entry } from '@/entities/entry'
 import { personName, type SocialPerson } from '@/entities/person'
-import { findPeople, sendRecommendation } from '@/api/social'
+import { findPeople, sendRecommendation, type SentStatus } from '@/api/social'
 import { BaseModal, BaseInput, BaseTextarea, BaseButton, ConfirmationModal } from '@/shared/ui'
 import UserAvatar from '@/shared/ui/avatar/UserAvatar.vue'
 import { useUnsavedChanges } from '@/shared/composables/useUnsavedChanges'
@@ -46,7 +46,13 @@ let version = 0, timer: ReturnType<typeof setTimeout> | undefined
 const social = useSocialStore()
 // Что уже случилось с этим советом у каждого друга: повторно отправить можно только после отказа.
 const previous = computed(() => new Map(social.sent.filter(item => item.entryId === props.entry.id).map(item => [item.person.id, item.status])))
-const blocked = (id: string) => previous.value.get(id) === 'pending' ? 'Совет ждёт ответа' : previous.value.get(id) === 'accepted' ? 'Уже в планах' : undefined
+const answers: Partial<Record<SentStatus, string>> = {
+  pending: 'Совет ждёт ответа',
+  accepted: 'Уже в планах',
+  completed: 'Уже во впечатлениях',
+  known: 'Уже знакомо',
+}
+const blocked = (id: string) => answers[previous.value.get(id) ?? 'closed']
 const hint = (id: string) => previous.value.get(id) === 'declined' ? 'Раньше отклонено — можно отправить снова' : undefined
 const recipientError = computed(() => attempted.value && !selected.value.size ? 'Выбери хотя бы одного друга' : '')
 const noteError = computed(() => attempted.value && note.value.length > 500 ? 'Не больше 500 символов' : '')

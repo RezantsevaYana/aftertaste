@@ -124,6 +124,7 @@ model Entry {
   sourceKind        String?      @db.VarChar(20)
   sourceEntryKey    String?
   recommendations   Recommendation[]
+  answeredAdvice    Recommendation[] @relation("RecommendationResult")
   createdAt         DateTime     @default(now())
   updatedAt         DateTime     @updatedAt
 
@@ -249,6 +250,8 @@ model Recommendation {
   entryId String?
   entry Entry? @relation(fields: [entryId], references: [id], onDelete: SetNull)
   sourceKey String
+  resultEntryId String?
+  resultEntry Entry? @relation("RecommendationResult", fields: [resultEntryId], references: [id], onDelete: SetNull)
   snapshot Json
   note String @default("") @db.VarChar(500)
   handledAt DateTime?
@@ -257,6 +260,7 @@ model Recommendation {
   createdAt DateTime @default(now())
   @@unique([senderId, recipientId, sourceKey])
   @@index([senderId, outcome, senderSeenAt])
+  @@index([resultEntryId])
   @@index([recipientId, handledAt, createdAt])
   @@index([recipientId, kind, handledAt, createdAt])
 }

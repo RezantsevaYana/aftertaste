@@ -80,6 +80,14 @@ export class SocialController {
   acceptRecommendation(@Req() req: AuthRequest, @Param('id') id: string) {
     return this.social.handleRecommendation(req.user.id, id, true);
   }
+  @Post('recommendations/:id/known')
+  knownRecommendation(
+    @Req() req: AuthRequest,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    return this.social.knownRecommendation(req.user.id, id, body);
+  }
   @Delete('recommendations/:id')
   @HttpCode(204)
   async dismiss(@Req() req: AuthRequest, @Param('id') id: string) {

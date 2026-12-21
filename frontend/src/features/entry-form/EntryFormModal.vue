@@ -17,8 +17,7 @@
         :aria-busy="saving"
       >
         <p v-if="prefill" class="entry-form__completion">
-          Всё основное уже заполнено. С тебя оценка, а отзыв и фото — если
-          захочется.
+          {{ intro ?? 'Всё основное уже заполнено. С тебя оценка, а отзыв и фото — если захочется.' }}
         </p>
         <p v-if="completing" class="entry-form__completion">
           Добавь оценку и дату — запись перейдёт во «Впечатления».
@@ -262,6 +261,9 @@ const modal = ref<InstanceType<typeof BaseModal>>()
 const props = defineProps<{
   entry?: Entry
   prefill?: EntryDraft
+  /** Заголовок и пояснение предзаполненной формы; по умолчанию — совместное впечатление. */
+  heading?: string
+  intro?: string
   suggestedCategory?: { id: string; name: string }
   saveError?: string
   initialType?: ContentType
@@ -382,7 +384,7 @@ const statusOptions: { value: EntryStatus; label: string }[] = [
 const isPlan = computed(() => status.value === 'plan')
 const modalTitle = computed(() =>
   props.prefill
-    ? 'Совместное впечатление'
+    ? (props.heading ?? 'Совместное впечатление')
     : props.completing
       ? 'Как впечатления?'
       : props.entry
