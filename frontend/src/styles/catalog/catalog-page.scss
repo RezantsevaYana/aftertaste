@@ -215,6 +215,9 @@
       padding: 6px 5vw;
       margin: -6px -5vw;
       scroll-padding-inline: 5vw;
+      // Лента листается пальцем: полоса под тегами только мешает.
+      scrollbar-width: none;
+      &::-webkit-scrollbar { display: none; }
 
       > :deep(.button) {
         flex-shrink: 0;

@@ -17,7 +17,7 @@
           @change="selectAvatar"
         />
       </label>
-      <small :id="hintId">Необязательно · JPG, PNG, WebP до 2 МБ</small>
+      <small :id="hintId">Необязательно</small>
       <BaseButton v-if="model" variant="secondary" size="compact" :disabled="disabled || busy" @click="remove">Удалить аватар</BaseButton>
     </div>
     <p v-if="error" :id="errorId" class="avatar-input__error" role="alert">{{ error }}</p>
@@ -29,6 +29,7 @@
 import { defineAsyncComponent, onBeforeUnmount, ref, useId } from 'vue'
 import BaseIcon from '@/shared/ui/icons/BaseIcon.vue'
 import BaseButton from '@/shared/ui/buttons/BaseButton.vue'
+import { readCompressedImage } from '@/shared/lib/compressed-image'
 import UserAvatar from '@/shared/ui/avatar/UserAvatar.vue'
 
 // Кропер нужен редко, поэтому загружается вместе с первым выбранным фото.
@@ -57,7 +58,6 @@ onBeforeUnmount(() => {
 })
 
 function clearPhoto() {
-  if (photo.value) URL.revokeObjectURL(photo.value.src)
   photo.value = undefined
 }
 
@@ -71,23 +71,16 @@ async function selectAvatar(event: Event) {
   const file = input.files?.[0]
   if (!file || props.disabled || busy.value) return
   error.value = ''
-  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) {
-    error.value = 'Выбери JPG, PNG или WebP до 2 МБ.'
-    input.value = ''
-    return
-  }
   busy.value = true
   emit('busy', true)
-  const src = URL.createObjectURL(file)
   try {
+    const src = await readCompressedImage(file)
     const image = new Image()
     image.src = src
     await Promise.all([image.decode(), loadCropModal()])
-    if (disposed) URL.revokeObjectURL(src)
-    else photo.value = { src, shortSide: Math.min(image.naturalWidth, image.naturalHeight) }
+    if (!disposed) photo.value = { src, shortSide: Math.min(image.naturalWidth, image.naturalHeight) }
   } catch {
-    URL.revokeObjectURL(src)
-    if (!disposed) error.value = 'Не удалось открыть изображение. Выбери другое фото.'
+    if (!disposed) error.value = 'Не удалось открыть фото. Подойдут JPG, PNG или WebP.'
   } finally {
     busy.value = false
     if (!disposed) emit('busy', false)

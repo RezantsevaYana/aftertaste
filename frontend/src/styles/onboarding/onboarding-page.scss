@@ -241,10 +241,7 @@
       font-size: 14px;
 
       #onboarding-category-error {
-        position: absolute;
-        top: 22px;
-        left: 0;
-        right: 0;
+        // В потоке: на телефоне текст бывает в две строки.
         color: $color-danger;
         line-height: 1.4;
       }

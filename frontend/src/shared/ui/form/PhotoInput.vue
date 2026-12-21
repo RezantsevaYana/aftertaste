@@ -50,7 +50,6 @@
       <li v-if="photos.length < MAX_PHOTOS" key="add">
         <label class="photo-strip__add">
           <BaseIcon icon="lucide:plus" />{{ busy ? 'Читаем…' : 'Добавить' }}
-          <small>JPG, PNG, WebP · до 2 МБ</small>
           <input
             type="file"
             multiple
@@ -74,6 +73,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, useId } from 'vue'
 import BaseIcon from '@/shared/ui/icons/BaseIcon.vue'
+import { readCompressedImage } from '@/shared/lib/compressed-image'
 import IconButton from '@/shared/ui/buttons/IconButton.vue'
 import SmoothReveal from '@/shared/ui/motion/SmoothReveal.vue'
 const photos = defineModel<string[]>({ required: true })
@@ -94,28 +94,11 @@ function removePhoto(index: number) {
   else if (index < primaryIndex.value) primaryIndex.value -= 1
 }
 
-function readPhoto(file: File) {
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(String(reader.result))
-    reader.onerror = () => reject(new Error('Не удалось прочитать фото'))
-    reader.onabort = () => reject(new Error('Чтение прервано'))
-    reader.readAsDataURL(file)
-  })
-}
-
 async function selectPhotos(event: Event) {
   const input = event.target as HTMLInputElement
   const files = Array.from(input.files ?? [])
   if (!files.length || busy.value) return
   error.value = ''
-  if (files.some((file) =>
-    !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024,
-  )) {
-    error.value = 'Каждое фото должно быть JPG, PNG или WebP до 2 МБ.'
-    input.value = ''
-    return
-  }
   if (photos.value.length + files.length > MAX_PHOTOS) {
     error.value = 'Можно добавить до 6 фотографий. Удали лишние или выбери меньше файлов.'
     input.value = ''
@@ -124,10 +107,15 @@ async function selectPhotos(event: Event) {
   busy.value = true
   emit('busy', true)
   try {
-    const addedPhotos = await Promise.all(files.map(readPhoto))
-    if (!disposed) photos.value = [...new Set([...photos.value, ...addedPhotos])]
-  } catch {
-    if (!disposed) error.value = 'Не удалось прочитать фото. Попробуй ещё раз.'
+    const added: string[] = []
+    let failed = 0
+    // По одному: несколько больших фото сразу могут не поместиться в память телефона.
+    for (const file of files) {
+      try { added.push(await readCompressedImage(file)) } catch { failed++ }
+    }
+    if (disposed) return
+    photos.value = [...new Set([...photos.value, ...added])]
+    if (failed) error.value = `Не удалось открыть ${files.length > 1 ? `фото: ${failed} из ${files.length}` : 'фото'}. Подойдут JPG, PNG или WebP.`
   } finally {
     busy.value = false
     if (!disposed) emit('busy', false)

@@ -105,7 +105,7 @@
     </template></BaseModal
   >
   <RecommendEntryModal v-if="recommendOpen" ref="recommendModal" :entry="entry" @close="recommendOpen = false" @sent="sent = $event" />
-  <EntryCompanionsModal v-if="companionsOpen" ref="companionsModal" :entry="entry" @close="companionsOpen = false" @saved="companionsSaved" />
+  <EntryCompanionsModal v-if="companionsOpen" ref="companionsModal" :entry-id="entry.id" :companions="entry.companions ?? []" :plan="isPlan" @close="companionsOpen = false" @saved="companionsSaved" />
   <BaseToast v-if="sent" :message="sent > 1 ? `Совет отправлен · друзей: ${sent}` : 'Совет отправлен'" @close="sent = 0" />
   <BaseToast v-if="linkMessage" :message="linkMessage" @close="linkMessage = ''" />
 </template>
@@ -113,7 +113,7 @@
 <script setup lang="ts">
 import RecommendEntryModal from '@/pages/catalog/components/RecommendEntryModal.vue'
 import EntryReview from '@/pages/catalog/components/EntryReview.vue'
-import EntryCompanionsModal from '@/pages/catalog/components/EntryCompanionsModal.vue'
+import { EntryCompanionsModal } from '@/features/entry-companions'
 import type { Companion } from '@/api/social'
 import { BaseToast } from '@/shared/ui'
 import { computed, ref } from 'vue'
@@ -133,7 +133,7 @@ async function copyLink() {
 }
 const recommendModal = ref<InstanceType<typeof RecommendEntryModal>>()
 const companionsModal = ref<InstanceType<typeof EntryCompanionsModal>>()
-function companionsSaved(id: string, companions: Companion[]) { emit('companions', id, companions) }
+function companionsSaved(companions: Companion[]) { emit('companions', props.entry.id, companions) }
 async function canLeave() { return (await recommendModal.value?.canLeave() ?? true) && (await companionsModal.value?.canLeave() ?? true) }
 defineExpose({ canLeave })
 const props = defineProps<{

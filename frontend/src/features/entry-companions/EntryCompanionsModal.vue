@@ -1,6 +1,6 @@
 <template>
   <BaseModal ref="modal" title="С кем" :before-close="beforeClose" @close="emit('close')">
-    <p class="social-modal-note">{{ entry.status === 'plan' ? 'Пока это план, отметки видны только тебе. Когда завершишь план, предложим отправить отмеченным друзьям приглашение.' : 'Отмеченным друзьям придёт приглашение добавить совместное впечатление. Передадим название, автора, жанр, место и даты — без твоей оценки, отзыва и фото.' }}</p>
+    <p class="social-modal-note">{{ plan ? 'Пока это план, отметки видны только тебе. Когда завершишь план, предложим отправить отмеченным друзьям приглашение.' : 'Отмеченным друзьям придёт приглашение добавить совместное впечатление. Передадим название, автора, жанр, место и даты — без твоей оценки, отзыва и фото.' }}</p>
     <TransitionGroup tag="div" name="chip" class="companion-chips"><span v-for="(person, index) in draft" :key="person.userId ?? person.name" class="companion-chip">{{ person.name }}<IconButton icon="lucide:x" :label="`Убрать ${person.name}`" :disabled="saving" @click="draft.splice(index, 1)" /></span><span v-if="!draft.length" key="empty" class="social-modal-note">Никто не выбран</span></TransitionGroup>
     <form id="companions-form" class="social-modal-form" novalidate @submit.prevent="submit">
       <BaseInput id="companion-name" v-model="name" label="Имя человека без аккаунта" maxlength="80" :disabled="saving" :error="nameError" @keydown.enter.prevent="addName()" />
@@ -12,7 +12,7 @@
       <p v-if="!loading && !people.length" class="social-modal-note">Друзей не нашли. Можно вписать имя.</p>
       <p v-if="error" class="social-error" role="alert">{{ error }}</p>
     </form>
-    <template #actions><div class="modal__actions"><BaseButton variant="secondary" :disabled="saving" @click="modal?.requestClose()">Отмена</BaseButton><BaseButton type="submit" form="companions-form" :loading="saving">Сохранить</BaseButton></div></template>
+    <template #actions><div class="modal__actions"><BaseButton variant="secondary" :disabled="saving" @click="modal?.requestClose()">Отмена</BaseButton><BaseButton type="submit" form="companions-form" :loading="saving">{{ entryId ? 'Сохранить' : 'Готово' }}</BaseButton></div></template>
   </BaseModal>
   <ConfirmationModal v-if="confirmLeave" title="Закрыть без сохранения?" message="Личная пометка не сохранится." confirm-label="Закрыть" cancel-label="Продолжить" @confirm="resolveLeave(true)" @close="resolveLeave(false)" />
 </template>
@@ -20,20 +20,22 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import useVuelidate from '@vuelidate/core'
 import { maxLength, required } from '@vuelidate/validators'
-import type { Entry } from '@/entities/entry'
 import { personName, type SocialPerson } from '@/entities/person'
 import { findPeople, saveCompanions, type Companion } from '@/api/social'
 import { BaseModal, BaseInput, BaseButton, IconButton, ConfirmationModal } from '@/shared/ui'
 import UserAvatar from '@/shared/ui/avatar/UserAvatar.vue'
 import { useUnsavedChanges } from '@/shared/composables/useUnsavedChanges'
 const props = defineProps<{
-  entry: Entry
+  companions: Companion[]
+  plan: boolean
+  /** Без id список не уходит на сервер: его сохранит форма вместе с записью. */
+  entryId?: string
 }>()
 const emit = defineEmits<{
   close: []
-  saved: [entryId: string, companions: Companion[]]
+  saved: [companions: Companion[]]
 }>()
-const draft = ref<Companion[]>((props.entry.companions ?? []).map(person => ({ ...person })))
+const draft = ref<Companion[]>(props.companions.map(person => ({ ...person })))
 const initial = JSON.stringify(draft.value), name = ref<string | number>(''), query = ref<string | number>(''), attempted = ref(false)
 const people = ref<SocialPerson[]>([]), cursor = ref<string | null>(null), loading = ref(false), saving = ref(false), error = ref('')
 const modal = ref<InstanceType<typeof BaseModal>>()
@@ -69,7 +71,7 @@ async function submit() {
   if (saving.value) return
   if (String(name.value).trim() && !await addName()) return
   saving.value = true; error.value = ''
-  try { const result = await saveCompanions(props.entry.id, draft.value); emit('saved', props.entry.id, result.companions); modal.value?.finish() }
+  try { const companions = props.entryId ? (await saveCompanions(props.entryId, draft.value)).companions : draft.value; emit('saved', companions); modal.value?.finish() }
   catch (cause) { error.value = cause instanceof Error ? cause.message : 'Не удалось сохранить пометку' }
   finally { saving.value = false }
 }

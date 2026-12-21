@@ -137,6 +137,7 @@
     :initial-custom-category-id="newEntryCustomCategoryId"
     :initial-status="activeSection"
     :completing="completingPlan"
+    :with-companions="!completingPlan"
     :genre-suggestions="genreSuggestions"
     :saving="isSaving"
     @close="formOpen = false"

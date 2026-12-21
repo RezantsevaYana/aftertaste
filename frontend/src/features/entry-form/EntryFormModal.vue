@@ -169,6 +169,7 @@
           :max="maxDate"
         />
         </div>
+        <CompanionsField v-if="withCompanions" v-model="companions" :plan="isPlan" />
       </fieldset>
       <SmoothReveal :show="!!saveError">
         <p class="entry-form__save-error" role="alert">{{ saveError }}</p>
@@ -246,6 +247,7 @@ import {
   RATING_DEFAULT,
   EntryImage,
 } from '@/entities/entry'
+import { CompanionsField } from '@/features/entry-companions'
 import { usePreferencesStore } from '@/stores/preferences'
 import { dismissModal } from '@/shared/lib/modal'
 import { currentMonth, currentDate, isCalendarDate } from '@/shared/lib/date'
@@ -268,6 +270,8 @@ const props = defineProps<{
   completing?: boolean
   genreSuggestions?: Partial<Record<ContentType, string[]>>
   saving?: boolean
+  /** Показывать «С кем». Список приходит в save, сохраняет его владелец формы. */
+  withCompanions?: boolean
 }>()
 const emit = defineEmits<{
   close: []
@@ -432,6 +436,7 @@ watch(status, (value) => {
 })
 // Впечатление — о том, что уже было; вперёд ставят только планы.
 const maxDate = computed(() => isPlan.value ? '2100-12-31' : currentDate())
+const companions = ref([...(props.entry?.companions ?? [])])
 const photos = ref([...getEntryPhotos(draft)])
 const primaryPhotoIndex = ref(draft.primaryPhotoIndex ?? 0)
 const photoBusy = ref(false)
@@ -522,6 +527,7 @@ const formSnapshot = computed(() =>
     venue: draft.venue ?? '',
     rating: rating.value,
     review: draft.review,
+    companions: companions.value,
     date: selectedDate.value,
     theatreGenre: theatreGenre.value,
     lectureFormat: lectureFormat.value,
@@ -688,6 +694,7 @@ async function submit() {
     }
     emit('save', {
       ...draft,
+      companions: [...companions.value],
       photo: undefined,
       photos: [...photos.value],
       primaryPhotoIndex: photos.value.length

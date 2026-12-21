@@ -33,7 +33,7 @@ import { computed, nextTick, ref, useId } from 'vue'
 import useVuelidate from '@vuelidate/core'
 import { maxLength, required } from '@vuelidate/validators'
 import { sendFeedback, type FeedbackKind } from '@/api/feedback'
-import { readScreenshot } from '@/shared/lib/screenshot'
+import { readCompressedImage } from '@/shared/lib/compressed-image'
 import { BaseButton, BaseIcon, BaseModal, BaseTextarea, IconButton, SegmentedControl } from '@/shared/ui'
 import type { FeedbackDraft } from './draft'
 
@@ -78,7 +78,7 @@ async function addPhotos(event: Event) {
   try {
     // По одному: несколько больших картинок сразу могут не поместиться в память телефона.
     for (const file of files.slice(0, free)) {
-      const photo = await readScreenshot(file)
+      const photo = await readCompressedImage(file)
       if (!draft.value.photos.includes(photo)) draft.value.photos.push(photo)
     }
   } catch {

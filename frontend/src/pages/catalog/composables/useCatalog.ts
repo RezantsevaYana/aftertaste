@@ -5,6 +5,7 @@ import { nextTick, ref, type Ref } from 'vue'
 import type { Entry, EntryDraft, EntryStatus } from '@/entities/entry'
 import { isPlannedEntry, getCatalogCategory } from '@/entities/entry'
 import { useCatalogQuery } from '@/pages/catalog/composables/useCatalogQuery'
+import { saveCompanions } from '@/api/social'
 import { createEntry, deleteEntry as deleteCatalogEntry, loadEntry, updateEntry } from '@/api/catalog'
 
 // Состояние и сценарии одного экземпляра страницы каталога.
@@ -111,14 +112,29 @@ export function useCatalog(activeSection: Ref<EntryStatus>, pageSize: Ref<number
         ...draft,
         id: editingEntry.value?.id ?? (newEntryId ??= createId()),
       }
-      const savedEntry = isEditing ? await updateEntry(entry) : await createEntry(entry)
+      let savedEntry = isEditing ? await updateEntry(entry) : await createEntry(entry)
       newEntryId = undefined
+      // «С кем» хранится отдельным запросом: он же рассылает приглашения друзьям.
+      const companions = draft.companions ?? []
+      let companionsError: typeof notification.value
+      if (JSON.stringify(companions) !== JSON.stringify(savedEntry.companions ?? [])) {
+        try {
+          savedEntry = { ...savedEntry, companions: (await saveCompanions(savedEntry.id, companions)).companions }
+        } catch (error) {
+          companionsError = {
+            status: 'error',
+            title: 'Запись сохранена, но без «С кем»',
+            message: `${error instanceof Error ? error.message : 'Не удалось сохранить отметки.'} Отметить людей можно в карточке записи.`,
+          }
+        }
+      }
       const updated = isEditing
         ? entries.value.map((item) => (item.id === savedEntry.id ? savedEntry : item))
         : [savedEntry, ...entries.value]
       entries.value = updated
       await dismissModal(document.querySelector<HTMLDialogElement>('dialog:has(.entry-form)'))
       formOpen.value = false
+      if (companionsError) notification.value = companionsError
       if (!isEditing) resetFilters()
       await nextTick()
       await reload()
@@ -127,11 +143,13 @@ export function useCatalog(activeSection: Ref<EntryStatus>, pageSize: Ref<number
         const card = document.getElementById(`entry-${savedEntry.id}`)
         card?.scrollIntoView({ block: 'nearest', behavior: 'instant' })
         card?.querySelector<HTMLButtonElement>('button')?.focus({ preventScroll: true })
-        if (!card) {
+        if (!card && !companionsError) {
           addedEntry.value = savedEntry
           return
         }
       }
+      // Ошибка уже говорит, что запись сохранена: второе уведомление закрыло бы её.
+      if (companionsError) return
       completedPlan.value = planBeforeSave
       toast.value = planBeforeSave ? '' : isEditing ? 'Изменения сохранены' : isPlannedEntry(savedEntry) ? 'Добавлено в планы' : 'Впечатление сохранено'
     } catch (error) {

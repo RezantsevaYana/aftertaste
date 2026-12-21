@@ -1,0 +1,26 @@
+@use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
+@include field;
+
+.field.field--floating .companions-trigger {
+  display: flex;
+  align-items: center;
+  padding-right: 44px;
+  text-align: left;
+
+  > span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  > .base-icon {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: $color-muted;
+    pointer-events: none;
+  }
+}

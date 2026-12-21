@@ -119,8 +119,8 @@
 
   .entry-line {
     display: flex;
-    align-items: baseline;
-    gap: 10px;
+    // Не baseline: у названия в несколько строк Safari считает её иначе и раздвигает строку.
+    align-items: flex-end;
     margin-top: 5px;
   }
 
@@ -132,7 +132,8 @@
     @include respond-below('tablet') { font-size: 21px; }
   }
 
-  // Длинное название переносится на вторую строку; дальше — многоточие, а не обрез по букве.
+  // Длинное название переносится: на телефоне до трёх строк, шире — до двух.
+  // Дальше — многоточие, а не обрез по букве.
   .entry-title-text {
     display: -webkit-box;
     overflow: hidden;
@@ -141,16 +142,32 @@
     -webkit-line-clamp: 2;
     line-clamp: 2;
     overflow-wrap: anywhere;
+
+    @include respond-below('tablet') { -webkit-line-clamp: 3; line-clamp: 3; }
   }
 
+  // Пунктир занимает только свободное место: если название перенеслось или дошло
+  // почти до оценки, его нет, и вся ширина достаётся названию.
   .entry-leader {
-    flex: 1;
-    min-width: 24px;
-    border-bottom: 2px dotted $color-leader;
-    transform: translateY(-4px);
+    --leader: 2px dotted #{$color-leader};
+    flex: 1 1 0;
+    min-width: 0;
+    container-type: inline-size;
+
+    &::before {
+      content: '';
+      display: block;
+      // На базовой линии названия.
+      margin: 0 0 13px 10px;
+      border-bottom: var(--leader);
+
+      @include respond-below('tablet') { margin-bottom: 11px; }
+      @container (max-width: 34px) { display: none; }
+    }
   }
 
   .entry-open {
+    display: block;
     padding: 0;
     border: 0;
     background: transparent;
@@ -242,7 +259,7 @@
     .entry-kind { color: rgba($color-white, 0.78); }
     .entry-category { background: rgba($color-white, 0.16); color: $color-white; }
     .entry-title { color: $color-white; }
-    .entry-leader { border-bottom-color: rgba($color-white, 0.35); }
+    .entry-leader { --leader: 2px dotted #{rgba($color-white, 0.35)}; }
     .entry-by { color: rgba($color-white, 0.78); }
     .entry-source { color: $color-white; }
     .entry-photo { box-shadow: 0 0 0 1px rgba($color-white, 0.25); }
@@ -325,7 +342,7 @@
 
     .entry-open::before { border-radius: $radius-paper; }
     .entry-photo { border-radius: $radius-paper-cover; }
-    .entry-leader { border-bottom: 1px dotted $color-paper-leader; }
+    .entry-leader { --leader: 1px dotted #{$color-paper-leader}; }
 
     &:not(.entry-card--favorite) {
       .entry-kind, .entry-by, .entry-score small { color: $color-paper-muted; }
@@ -361,7 +378,7 @@
     &.entry-card--favorite {
       background-color: $color-accent;
 
-      .entry-leader { border-bottom-color: rgba($color-white, 0.45); }
+      .entry-leader { --leader: 1px dotted #{rgba($color-white, 0.45)}; }
       .entry-photo { box-shadow: none; }
     }
     &.entry-card--favorite:hover { background-color: $color-accent-hover; box-shadow: 0 12px 28px rgba($color-accent, 0.28); }
