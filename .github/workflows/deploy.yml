@@ -34,3 +34,23 @@ jobs:
       - run: npm run db:generate
       - run: npm run lint
       - run: npm test
+
+  deploy:
+    needs: [frontend, backend]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency: deploy
+    steps:
+      - name: Выложить на сервер
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          SERVER_KEY: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJEVV6pZYcaSXKUJ6SirquxWwYjsp5vtbwlzxp663Rwp
+        run: |
+          mkdir -p ~/.ssh
+          echo "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          echo "212.193.180.94 $SERVER_KEY" > ~/.ssh/known_hosts
+          ssh -nT -o ServerAliveInterval=30 deploy@212.193.180.94
+
+      - name: Проверить, что сайт отвечает
+        run: curl -sS --fail --retry 20 --retry-delay 3 --retry-all-errors -o /dev/null https://myaftertaste.ru/api/legal
