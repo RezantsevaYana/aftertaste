@@ -101,16 +101,6 @@
 // Рецензия — главное в записи: сразу под названием, крупно, без рамок вокруг.
 .detail-text { margin: 24px 0 28px; }
 
-.detail-review {
-  margin: 0;
-  font: 500 25px/1.4 $font-display;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  text-wrap: pretty;
-
-  @include respond-below('mobile') { font-size: 22px; }
-}
-
 .detail-write {
   display: flex;
   align-items: center;

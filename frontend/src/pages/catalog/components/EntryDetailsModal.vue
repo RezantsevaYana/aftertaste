@@ -45,7 +45,7 @@
     </p>
 
     <section class="detail-text" :aria-label="isPlan ? 'Заметка' : 'Рецензия'">
-      <p v-if="entry.review" class="detail-review">{{ entry.review }}</p>
+      <EntryReview v-if="entry.review" :review="entry.review" />
       <button v-else type="button" class="detail-write" @click="modal?.finish(() => emit('edit'))">
         <BaseIcon icon="lucide:pen-line" />{{ isPlan ? 'Добавить заметку' : 'Написать пару строк' }}
       </button>
@@ -112,6 +112,7 @@
 
 <script setup lang="ts">
 import RecommendEntryModal from '@/pages/catalog/components/RecommendEntryModal.vue'
+import EntryReview from '@/pages/catalog/components/EntryReview.vue'
 import EntryCompanionsModal from '@/pages/catalog/components/EntryCompanionsModal.vue'
 import type { Companion } from '@/api/social'
 import { BaseToast } from '@/shared/ui'

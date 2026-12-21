@@ -26,7 +26,7 @@
       <div class="modal__handle" aria-hidden="true"><span /></div>
       </div>
       <div class="modal__body">
-      <div v-if="$slots.cover" class="modal__content modal__content--cover">
+      <template v-if="$slots.cover">
         <div class="modal__cover">
           <slot name="cover" />
           <IconButton class="modal__back" icon="lucide:chevron-left" label="Назад" :tooltip="false" @click="requestClose" />
@@ -35,6 +35,7 @@
             <IconButton class="modal__close" icon="lucide:x" label="Закрыть окно" :tooltip="false" @click="requestClose" />
           </div>
         </div>
+        <div class="modal__content modal__content--cover">
         <header class="modal__header modal__header--cover">
           <div class="modal__title-row">
             <h2 :id="titleId"><slot name="title">{{ title }}</slot></h2>
@@ -43,7 +44,8 @@
           <slot name="subtitle" />
         </header>
         <div class="modal__cover-body"><slot /></div>
-      </div>
+        </div>
+      </template>
       <template v-else>
       <header class="modal__header">
         <div>
