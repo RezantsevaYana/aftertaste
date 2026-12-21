@@ -9,8 +9,7 @@
       :class="{ 'modal--dragging': dragging, 'modal--closing': closing, 'modal--compact': compact, 'modal--wide': wide, 'modal--cover': !!$slots.cover }"
       :style="style"
       :aria-labelledby="titleId"
-      :autofocus="!!$slots.cover"
-      :tabindex="$slots.cover ? -1 : undefined"
+      tabindex="-1"
       @cancel.prevent="requestClose"
       @pointerdown="pressedOnBackdrop = isBackdrop($event)"
       @click="closeOnBackdrop"
@@ -107,6 +106,8 @@ useModalScrollLock()
 onMounted(() => {
   previousFocus = document.activeElement as HTMLElement | null
   dialog.value?.showModal()
+  // showModal отдаёт фокус первой кнопке, а Safari обводит её рамкой даже после касания.
+  dialog.value?.focus({ preventScroll: true })
   // Capture the visible initial state before Vue removes the enter classes.
   if (dialog.value) getComputedStyle(dialog.value).opacity
   dialog.value?.addEventListener('aftertaste:close-modal', onCloseFromAction)

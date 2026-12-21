@@ -48,7 +48,7 @@
   }
 
   @include respond-below('tablet') {
-    // Оставляем место для закреплённого действия каталога и домашнего индикатора.
-    padding: 20px 0 calc(84px + env(safe-area-inset-bottom, 0px));
+    // Место под закреплённую кнопку каталога добавляет app-layout.scss.
+    padding: 16px 0 max(16px, env(safe-area-inset-bottom, 0px));
   }
 }

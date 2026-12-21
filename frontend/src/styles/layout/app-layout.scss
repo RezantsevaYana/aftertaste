@@ -21,6 +21,11 @@
     :deep(.site-footer__inner) { padding-block: 12px max(12px, env(safe-area-inset-bottom, 0px)); }
   }
 
+  // Только здесь внизу плавает «Добавить впечатление»: ссылки футера не должны под ней прятаться.
+  &--catalog :deep(.site-footer__inner) {
+    @include respond-below('tablet') { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+  }
+
   // Вход и регистрация — во всю ширину: бордовая колонка продолжает шапку.
   &--auth {
     .page {

@@ -1,5 +1,5 @@
 <template>
-  <div :style="{ '--sticky-header-height': compactHeader ? '44px' : '0px' }" class="app-layout" :class="{ 'app-layout--auth': authScreen, 'app-layout--onboarding': onboarding, 'app-layout--account': activePage === 'profile' && !authScreen }">
+  <div :style="{ '--sticky-header-height': compactHeader ? '44px' : '0px' }" class="app-layout" :class="{ 'app-layout--auth': authScreen, 'app-layout--onboarding': onboarding, 'app-layout--catalog': activePage === 'catalog' && !authScreen, 'app-layout--account': activePage === 'profile' && !authScreen }">
     <AppHeader :onboarding="onboarding" @compact="compactHeader = $event" :active-page="activePage" :active-section="activeSection" @navigate="emit('navigate', $event)" @profile="emit('profile')" @catalog="emit('catalog', $event)" @logout="emit('logout')" />
     <main class="page">
       <slot />

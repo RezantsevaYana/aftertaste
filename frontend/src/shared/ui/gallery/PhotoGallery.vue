@@ -11,7 +11,7 @@
     </div>
   </div>
   <Teleport to="body">
-    <dialog ref="galleryDialog" class="photo-gallery-dialog" aria-label="Просмотр фотографий" @cancel.prevent.stop="open = false">
+    <dialog ref="galleryDialog" class="photo-gallery-dialog" tabindex="-1" aria-label="Просмотр фотографий" @cancel.prevent.stop="open = false">
       <LightGallery
         v-if="galleryDialog"
         v-model:open="open"
@@ -72,7 +72,8 @@ async function openGallery(index: number) {
 }
 async function focusGallery() {
   await nextTick()
-  galleryDialog.value?.querySelector<HTMLElement>('.lg-close')?.focus()
+  // Не крестик: Safari обводит его рамкой даже после касания.
+  galleryDialog.value?.focus()
 }
 function closeGallery() {
   galleryDialog.value?.close()

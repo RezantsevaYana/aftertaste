@@ -42,6 +42,7 @@
 // Только верхний слой браузера; весь интерфейс просмотра рисует lightGallery.
 
 .photo-gallery-dialog {
+  outline: none;
   position: fixed;
   inset: 0;
   width: 100%;

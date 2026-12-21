@@ -21,6 +21,10 @@
   overflow: hidden;
   width: min(560px, calc(100% - 32px));
 
+  // Фокус при открытии получает само окно, а не первая кнопка: Safari обводит её
+  // рамкой даже после касания, и это выглядит как съехавшая вёрстка.
+  &:focus { outline: none; }
+
   &--wide { width: min(680px, calc(100% - 32px)); }
   max-height: calc(100dvh - 48px);
   box-shadow: $shadow-modal;
@@ -329,8 +333,6 @@
   // На телефоне карточка с обложкой — отдельный экран, а не шторка:
   // «Назад» слева на обложке, действия внизу.
   &--cover {
-    // Фокус при открытии получает само окно, а не кнопка «Назад»: без рамки на обложке.
-    &:focus { outline: none; }
     .modal__footer { @include respond-above('mobile') { padding-inline: 32px; } }
 
     @include respond-below('mobile') {
