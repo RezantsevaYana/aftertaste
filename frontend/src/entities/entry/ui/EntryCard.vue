@@ -8,7 +8,7 @@
     ><template #fallback><EntryImage class="entry-photo-fallback" :type="entry.type" /></template></LazyImage>
     <EntryImage v-else class="entry-photo" :type="entry.type" />
     <div class="entry-body">
-      <p class="entry-kind">{{ kindLabel }}</p>
+      <p class="entry-kind"><span class="entry-category">{{ categoryLabel }}</span><span v-if="entry.genre" class="entry-genre">{{ entry.genre }}</span></p>
       <div class="entry-line">
         <h3 class="entry-title">
           <button
@@ -70,8 +70,8 @@ const cardClasses = computed(() => ({
   'entry-card--plan': isPlan.value,
 }))
 const ratingLabel = computed(() => `Оценка ${props.entry.rating} из ${RATING_MAX}`)
-// Верхняя строка: категория и жанр («Книга · Роман»).
-const kindLabel = computed(() => [getEntryCategoryLabel(props.entry), props.entry.genre].filter(Boolean).join(' · '))
+// Верхняя строка: категория тегом, рядом жанр обычным текстом.
+const categoryLabel = computed(() => getEntryCategoryLabel(props.entry))
 // Под названием: автор, исполнитель или режиссёр; если их нет — площадка.
 const creatorLabel = computed(() => {
   const creator = props.entry.type === 'book' ? props.entry.author : isMusicType(props.entry.type) ? props.entry.artist : props.entry.director

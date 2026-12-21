@@ -54,7 +54,7 @@
     @include respond-below('tablet') { width: 72px; height: 56px; }
   }
   .skeleton-copy { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-  .skeleton-kind { width: 30%; height: 10px; }
+  .skeleton-kind { width: 30%; height: 18px; border-radius: 5px; }
   .skeleton-title { width: 70%; height: 22px; }
   .skeleton-meta { width: 45%; height: 12px; }
   .skeleton-score { flex-shrink: 0; width: 52px; height: 36px; border-radius: 6px; @include respond-below('tablet') { width: 36px; height: 28px; } }

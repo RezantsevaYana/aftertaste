@@ -53,7 +53,10 @@
         <p role="status"><span v-if="isLoading || isRefreshing" class="catalog-results__skeleton"><BaseSkeleton /><span class="visually-hidden">{{ catalogResultsLabel }}</span></span><template v-else>{{ catalogResultsLabel }}</template></p>
         <BaseButton class="catalog-reset" :class="{ 'catalog-reset--hidden': !hasFilters }" :disabled="!hasFilters" variant="text" rotate-icon @click="resetFilters"><BaseIcon icon="lucide:rotate-ccw" /> Сбросить</BaseButton>
       </div>
-    <PlanPickerBanner v-if="activeSection === 'plan'" :disabled="isLoading || loadError" @open="pickerOpen = true" />
+    <!-- Выбирать не из чего — подбор не показываем. -->
+    <SmoothReveal v-if="activeSection === 'plan'" :show="plansCount > 0">
+      <PlanPickerBanner :disabled="isLoading || loadError" @open="pickerOpen = true" />
+    </SmoothReveal>
     <EntryListSkeleton v-if="isLoading || (isRefreshing && !loadError)" :count="pageSize" />
     <div v-else-if="loadError && !visibleEntries.length" class="catalog-status">
       <p role="alert">Не удалось загрузить каталог. Проверь подключение и попробуй снова.</p>
@@ -156,7 +159,7 @@ import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { EntryListSkeleton, getTypeForCategory } from '@/entities/entry'
 import { usePreferencesStore } from '@/stores/preferences'
 import type { EntryStatus } from '@/entities/entry'
-import { BaseButton, BaseIcon, BaseInput, BaseModal, BaseSkeleton, NotificationModal, ConfirmationModal, BaseToast, IconButton } from '@/shared/ui'
+import { BaseButton, BaseIcon, BaseInput, BaseModal, BaseSkeleton, NotificationModal, ConfirmationModal, BaseToast, IconButton, SmoothReveal } from '@/shared/ui'
 import CatalogSections from '@/pages/catalog/components/CatalogSections.vue'
 import CatalogFilters from '@/pages/catalog/components/CatalogFilters.vue'
 import EntryList from '@/pages/catalog/components/EntryList.vue'
@@ -209,6 +212,7 @@ watch(selectedEntry, (entry, previous) => {
   if (!entry && previous && new URL(window.location.href).searchParams.get('entry') === previous.id) clearEntryLink()
 })
 
+const plansCount = computed(() => sections.value.find(item => item.value === 'plan')?.count ?? 0)
 const pickerOpen = ref(false)
 const pickerModal = ref<InstanceType<typeof PlanPickerModal>>()
 const detailsModal = ref<InstanceType<typeof EntryDetailsModal>>()
