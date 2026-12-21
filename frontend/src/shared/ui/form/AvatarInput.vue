@@ -21,14 +21,19 @@
       <BaseButton v-if="model" variant="secondary" size="compact" :disabled="disabled || busy" @click="remove">Удалить аватар</BaseButton>
     </div>
     <p v-if="error" :id="errorId" class="avatar-input__error" role="alert">{{ error }}</p>
+    <AvatarCropModal v-if="photo" :src="photo.src" :short-side="photo.shortSide" @crop="model = $event" @close="clearPhoto" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, ref, useId } from 'vue'
+import { defineAsyncComponent, onBeforeUnmount, ref, useId } from 'vue'
 import BaseIcon from '@/shared/ui/icons/BaseIcon.vue'
 import BaseButton from '@/shared/ui/buttons/BaseButton.vue'
 import UserAvatar from '@/shared/ui/avatar/UserAvatar.vue'
+
+// Кропер нужен редко, поэтому загружается вместе с первым выбранным фото.
+const loadCropModal = () => import('@/shared/ui/modals/AvatarCropModal.vue')
+const AvatarCropModal = defineAsyncComponent(loadCropModal)
 
 const props = defineProps<{
   disabled?: boolean
@@ -44,8 +49,17 @@ const fileInput = ref<HTMLInputElement>()
 const error = ref('')
 const errorId = useId()
 const hintId = useId()
+const photo = ref<{ src: string; shortSide: number }>()
 let disposed = false
-onBeforeUnmount(() => { disposed = true })
+onBeforeUnmount(() => {
+  disposed = true
+  clearPhoto()
+})
+
+function clearPhoto() {
+  if (photo.value) URL.revokeObjectURL(photo.value.src)
+  photo.value = undefined
+}
 
 function remove() {
   model.value = null
@@ -64,22 +78,17 @@ async function selectAvatar(event: Event) {
   }
   busy.value = true
   emit('busy', true)
-  let bitmap: ImageBitmap | undefined
+  const src = URL.createObjectURL(file)
   try {
-    bitmap = await createImageBitmap(file)
-    const size = Math.min(bitmap.width, bitmap.height)
-    const canvas = document.createElement('canvas')
-    canvas.width = 256
-    canvas.height = 256
-    const context = canvas.getContext('2d')
-    if (!context) throw new Error('Canvas unavailable')
-    context.drawImage(bitmap, (bitmap.width - size) / 2, (bitmap.height - size) / 2, size, size, 0, 0, 256, 256)
-    const avatar = canvas.toDataURL('image/webp', 0.85)
-    if (!disposed) model.value = avatar
+    const image = new Image()
+    image.src = src
+    await Promise.all([image.decode(), loadCropModal()])
+    if (disposed) URL.revokeObjectURL(src)
+    else photo.value = { src, shortSide: Math.min(image.naturalWidth, image.naturalHeight) }
   } catch {
+    URL.revokeObjectURL(src)
     if (!disposed) error.value = 'Не удалось открыть изображение. Выбери другое фото.'
   } finally {
-    bitmap?.close()
     busy.value = false
     if (!disposed) emit('busy', false)
     input.value = ''

@@ -49,8 +49,15 @@
     .page { min-height: 0; overflow-y: auto; }
     @media (max-height: 640px) { height: auto; overflow: visible; .page { overflow: visible; } }
   }
+  // Онбординг прокручивается вместе со страницей, а не внутри .page: иначе выделенная
+  // строка примера, выходящая за колонку, обрезается и даёт прокрутку вбок.
   &--onboarding {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+
     .page {
+      overflow: visible;
       @include respond-below('tablet') { align-items: start; padding-block: 18px; }
     }
   }

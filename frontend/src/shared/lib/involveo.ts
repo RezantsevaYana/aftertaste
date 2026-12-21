@@ -14,8 +14,15 @@ const SCRIPT_URL = 'https://involveo.ru/widget.js'
 // Публичный идентификатор проекта, не секрет: он виден в коде страницы.
 const PROJECT_TOKEN = '11cc655a-0686-4f74-9845-cbe213056198'
 const LOAD_TIMEOUT = 15_000
+// Части виджета, нужные для окна идей (ключи его manifest.json).
+const POPUP_ENTRIES = ['src/main.tsx', 'PopupLauncher.tsx', 'PopupWidget.tsx', 'GeneralPopup.tsx']
+
+type Manifest = Record<string, { file: string; imports?: string[] }>
 
 let loading: Promise<void> | null = null
+let styledRoot: ShadowRoot | null = null
+
+const widgetRoot = () => document.querySelector('involveo-widget')?.shadowRoot ?? null
 
 /** Ждёт условие; `stop` прерывает ожидание раньше времени. */
 function waitFor(ready: () => boolean) {
@@ -38,6 +45,43 @@ function waitFor(ready: () => boolean) {
   return { done, stop }
 }
 
+/**
+ * Сам виджет узнаёт о своих файлах по цепочке и скачивает их один за другим.
+ * Запрашиваем их сразу все: modulepreload только скачивает код и не запускает его.
+ * Это ускорение, а не условие: при ошибке виджет загрузится обычным путём.
+ */
+async function preloadWidgetFiles() {
+  const response = await fetch(new URL('/manifest.json', SCRIPT_URL))
+  if (!response.ok) return
+  const manifest = (await response.json()) as Manifest
+  const files = new Set<string>()
+  const collect = (key: string) => {
+    const chunk = manifest[key]
+    if (!chunk?.file.endsWith('.js') || files.has(chunk.file)) return
+    files.add(chunk.file)
+    chunk.imports?.forEach(collect)
+  }
+  for (const entry of POPUP_ENTRIES) {
+    const key = Object.keys(manifest).find((name) => name === entry || name.endsWith(`/${entry}`))
+    if (key) collect(key)
+  }
+  for (const file of files) {
+    const link = document.createElement('link')
+    link.rel = 'modulepreload'
+    // Не задерживаем собственные запросы виджета: одновременно к домену идёт не больше шести.
+    link.fetchPriority = 'low'
+    link.href = new URL(`/widget-assets/${file}`, SCRIPT_URL).href
+    document.head.append(link)
+  }
+}
+
+/** После закрытия окна виджет рисует свою плавающую кнопку внутри shadow DOM: стили сайта туда не доходят. */
+function hideFloatingButton(root: ShadowRoot) {
+  const style = document.createElement('style')
+  style.textContent = '.general-button__container { display: none !important; }'
+  root.append(style)
+}
+
 function loadWidget() {
   loading ??= (async () => {
     const script = document.createElement('script')
@@ -50,6 +94,7 @@ function loadWidget() {
     const method = waitFor(() => !!window.involveo?.openPopup)
     script.onerror = method.stop
     document.body.append(script)
+    preloadWidgetFiles().catch(() => {})
     try {
       await method.done
     } catch (error) {
@@ -66,5 +111,10 @@ export async function openFeedback() {
   await loadWidget()
   window.involveo?.openPopup?.('backlog')
   // Окно появляется позже: виджет ещё запрашивает настройки проекта.
-  await waitFor(() => !!document.querySelector('involveo-widget')?.shadowRoot).done
+  await waitFor(() => !!widgetRoot()).done
+  const root = widgetRoot()
+  if (root && root !== styledRoot) {
+    hideFloatingButton(root)
+    styledRoot = root
+  }
 }

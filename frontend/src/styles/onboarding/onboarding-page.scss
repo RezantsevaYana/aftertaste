@@ -210,20 +210,26 @@
       @include respond-below('tablet') { gap: 8px; margin-top: 20px; }
     }
 
+    // Одна строка высотой с теги категорий: поле, «Добавить» и «Отменить» — по 44px.
     .custom-category {
       display: flex;
       align-items: flex-start;
-      gap: 10px;
-      max-width: 520px;
-      margin-top: 16px;
+      gap: 8px;
+      max-width: 440px;
+      margin-top: 12px;
 
-      > :deep(.field) { flex: 1; min-width: 0; }
-      > :deep(.button) { min-height: 56px; }
-      > :deep(.icon-button) { width: 56px; height: 56px; border: 0; background: transparent; }
+      > :deep(.button) { min-height: 44px; padding: 0 16px; }
+      > :deep(.icon-button) { width: 44px; height: 44px; }
 
-      @include respond-below('tablet') {
-        > :deep(.button) { min-height: 52px; }
-        > :deep(.icon-button) { width: 44px; height: 52px; }
+      > :deep(.field) {
+        flex: 1;
+        min-width: 0;
+
+        input { min-height: 44px; padding: 17px 12px 3px; }
+        .field__label { top: 11px; left: 13px; right: 12px; }
+
+        &.field--filled .field__label,
+        .field__control:focus-within .field__label { top: 5px; }
       }
     }
 

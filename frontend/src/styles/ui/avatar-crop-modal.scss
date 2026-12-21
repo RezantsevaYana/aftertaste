@@ -1,0 +1,52 @@
+@use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
+@include modal-actions;
+
+.avatar-crop__stage {
+  height: min(320px, 45dvh);
+  border-radius: $radius-control;
+  overflow: hidden;
+  background: $color-text;
+  cursor: grab;
+  touch-action: none;
+
+  &:active { cursor: grabbing; }
+  &:focus-visible { outline: 2px solid $color-focus; outline-offset: 3px; }
+}
+
+.avatar-crop__cropper {
+  height: 100%;
+
+  :deep(.vue-advanced-cropper__background),
+  :deep(.vue-advanced-cropper__foreground) { background: $color-text; }
+  :deep(.vue-circle-stencil__preview) { border: 2px solid $color-white; }
+}
+
+.avatar-crop__zoom {
+  display: flex;
+  align-items: center;
+  gap: $space-form-gap;
+  margin-top: $space-form-section;
+  color: $color-muted;
+
+  :deep(svg) { width: 18px; height: 18px; flex-shrink: 0; }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 32px;
+    margin: 0;
+    accent-color: $color-accent;
+    cursor: pointer;
+
+    &:focus-visible { outline: 2px solid $color-focus; outline-offset: 2px; }
+    @include respond-below('tablet') { height: 44px; }
+  }
+}
+
+.avatar-crop__error {
+  margin: $space-form-related 0 0;
+  color: $color-danger;
+  font-size: $font-size-meta;
+  line-height: 1.5;
+}

@@ -22,7 +22,8 @@
     "date-fns": "^4.4.0",
     "lightgallery": "^3.0.0",
     "pinia": "^4.0.3",
-    "vue": "^3.5.42"
+    "vue": "^3.5.42",
+    "vue-advanced-cropper": "^2.8.9"
   },
   "devDependencies": {
     "@tsconfig/node24": "^24.0.5",

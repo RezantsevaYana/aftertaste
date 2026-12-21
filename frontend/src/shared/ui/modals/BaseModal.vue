@@ -12,6 +12,7 @@
       :autofocus="!!$slots.cover"
       :tabindex="$slots.cover ? -1 : undefined"
       @cancel.prevent="requestClose"
+      @pointerdown="pressedOnBackdrop = isBackdrop($event)"
       @click="closeOnBackdrop"
     >
       <div
@@ -122,16 +123,20 @@ function finishClose(element: Element) {
     previousFocus.focus({ preventScroll: true })
   }
 }
-function closeOnBackdrop(event: MouseEvent) {
-  if (event.target !== dialog.value) return
+// Нажатие, начатое внутри окна и отпущенное снаружи (выделение текста, сдвиг фото), его не закрывает.
+const pressedOnBackdrop = ref(false)
+function isBackdrop(event: MouseEvent) {
+  if (!dialog.value || event.target !== dialog.value) return false
   const rect = dialog.value.getBoundingClientRect()
-  if (
+  return (
     event.clientX < rect.left ||
     event.clientX > rect.right ||
     event.clientY < rect.top ||
     event.clientY > rect.bottom
   )
-    requestClose()
+}
+function closeOnBackdrop(event: MouseEvent) {
+  if (pressedOnBackdrop.value && isBackdrop(event)) requestClose()
 }
 </script>
 
