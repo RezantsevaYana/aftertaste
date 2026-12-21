@@ -166,7 +166,7 @@
           :error="fieldErrors.month"
           :label="monthLabel"
           min="1900-01-01"
-          max="2100-12-31"
+          :max="maxDate"
         />
         </div>
       </fieldset>
@@ -430,6 +430,8 @@ watch(status, (value) => {
     ? ''
     : isDateRange.value ? [currentDate(), currentDate()] : currentDate()
 })
+// Впечатление — о том, что уже было; вперёд ставят только планы.
+const maxDate = computed(() => isPlan.value ? '2100-12-31' : currentDate())
 const photos = ref([...getEntryPhotos(draft)])
 const primaryPhotoIndex = ref(draft.primaryPhotoIndex ?? 0)
 const photoBusy = ref(false)
@@ -614,6 +616,13 @@ const rules = computed(() => ({
     ...(isPlan.value
       ? {}
       : { required: helpers.withMessage('Укажи дату.', required) }),
+    past: helpers.withMessage(
+      'Дата ещё не наступила. Выбери сегодня или раньше.',
+      () => {
+        const today = currentDate()
+        return isPlan.value || !endDate.value || endDate.value <= today.slice(0, endDate.value.length)
+      },
+    ),
     format: helpers.withMessage(
       'Выбери дату или полный период от 01.01.1900 до 31.12.2100.',
       (value: string | string[]) => {

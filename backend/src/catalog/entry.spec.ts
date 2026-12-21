@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { validateEntry, type Entry } from './entry.js';
+import { isFutureImpression, validateEntry, type Entry } from './entry.js';
 
 const photo = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==';
 
@@ -10,6 +10,22 @@ const legacy: Entry = {
 const plan: Entry = {
   ...legacy, status: 'plan', rating: null, month: null,
 };
+
+describe('isFutureImpression', () => {
+  const now = new Date('2026-12-21T12:00:00Z');
+  it.each([
+    [{ date: '2026-12-21', month: '2026-12' }, false],
+    // В UTC+14 уже 22 декабря.
+    [{ date: '2026-12-22', month: '2026-12' }, false],
+    [{ date: '2026-12-23', month: '2026-12' }, true],
+    [{ month: '2026-12' }, false],
+    [{ month: '2027-01' }, true],
+    [{ month: null }, false],
+    [{ status: 'plan' as const, month: null, plannedDate: '2027-05-01' }, false],
+  ])('%j → %s', (patch, expected) => {
+    expect(isFutureImpression({ ...legacy, ...patch }, now)).toBe(expected);
+  });
+});
 
 describe('catalog entry states', () => {
   it('keeps legacy impressions without a status or exact day valid', () => {

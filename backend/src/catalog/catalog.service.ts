@@ -9,8 +9,10 @@ import { Prisma, type Entry as DatabaseEntry } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { readCompanions, personName, publicUserSelect, type PublicUser } from '../social/social-data.js';
 import { parseRandomGenres, randomGenreExpression, randomGenreWhere } from './random-plan-query.js';
-import { type Entry } from './entry.js';
+import { isFutureImpression, type Entry } from './entry.js';
 import { catalogCursor, catalogWhere, categoryExpression, enabledEntries, parseCatalogQuery } from './catalog-query.js';
+
+const futureDateMessage = 'Дата ещё не наступила. Выбери сегодня или раньше.';
 
 @Injectable()
 export class CatalogService {
@@ -117,6 +119,7 @@ export class CatalogService {
   }
 
   async create(entry: Entry, userId: string): Promise<Entry> {
+    if (isFutureImpression(entry)) throw new BadRequestException(futureDateMessage);
     await this.assertCategory(entry, userId);
     try {
       const row = await this.prisma.entry.create({ data: { ...entryCreateData(entry), userId }, include: { customCategory: true, sourceUser: { select: publicUserSelect } } });
@@ -130,6 +133,7 @@ export class CatalogService {
   }
 
   async update(id: string, entry: Entry, userId: string): Promise<Entry> {
+    if (isFutureImpression(entry)) await this.assertDateUnchanged(id, entry, userId);
     await this.assertCategory(entry, userId);
     try {
       const row = await this.prisma.entry.update({
@@ -158,6 +162,7 @@ export class CatalogService {
   }
 
   async import(entries: Entry[], userId: string): Promise<Entry[]> {
+    if (entries.some((entry) => isFutureImpression(entry))) throw new BadRequestException(futureDateMessage);
     for (const entry of entries) await this.assertCategory(entry, userId);
     const existingCount = await this.prisma.entry.count({ where: { userId } });
     if (existingCount > 0) return this.findAll(userId);
@@ -224,6 +229,14 @@ export class CatalogService {
       ...(row.director ? { director: row.director } : {}),
       ...(row.genre ? { genre: row.genre } : {}),
     };
+  }
+
+  // Будущая дата могла сохраниться до запрета: видимость такой записи менять можно,
+  // а поставить новую будущую дату — нет.
+  private async assertDateUnchanged(id: string, entry: Entry, userId: string) {
+    const saved = await this.prisma.entry.findFirst({ where: { id, userId }, select: { month: true, date: true } });
+    if (!saved) throw new NotFoundException('Запись не найдена');
+    if (saved.month !== entry.month || saved.date !== (entry.date ?? null)) throw new BadRequestException(futureDateMessage);
   }
 
   private async assertCategory(entry: Entry, userId: string) {

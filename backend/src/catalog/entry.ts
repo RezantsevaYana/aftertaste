@@ -37,6 +37,17 @@ const isDate = (value: unknown): value is string =>
   !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) &&
   new Date(`${value}T00:00:00Z`).toISOString().slice(0, 10) === value;
 
+/**
+ * Впечатление — о том, что уже было. Часового пояса пользователя сервер не знает,
+ * поэтому «сегодня» здесь — самое раннее на Земле (UTC+14); точный день проверяет форма.
+ */
+export function isFutureImpression(entry: Pick<Entry, 'status' | 'date' | 'month'>, now = new Date()): boolean {
+  const date = entry.date ?? entry.month;
+  if (entry.status === 'plan' || !date) return false;
+  const today = new Date(now.getTime() + 14 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  return date > today.slice(0, date.length);
+}
+
 export function validateEntry(value: unknown): value is Entry {
   if (!value || typeof value !== 'object') return false;
   const entry = value as Record<string, unknown>;

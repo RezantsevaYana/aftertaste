@@ -125,8 +125,15 @@ async function changeMode(mode: SelectionMode) {
   await nextTick()
   picker.value?.openMenu()
 }
+// Сохранённая дата позже допустимой: показываем её в поле, а календарь открываем
+// на последнем доступном месяце, иначе выбирать в нём было бы нечего.
+const isAfterMax = computed(() => {
+  const last = Array.isArray(model.value) ? model.value.at(-1) : model.value
+  return !isMonth.value && !!last && last > props.max.slice(0, last.length)
+})
 const pickerValue = computed({
   get: () => {
+    if (isAfterMax.value) return null
     if (isMonth.value) return typeof model.value === 'string' && model.value.length === 2 ? model.value : null
     if (Array.isArray(model.value)) return model.value
     if (model.value?.length !== 10) return null
@@ -162,7 +169,7 @@ const hasValue = computed(() => Array.isArray(model.value) ? model.value.some(Bo
 const clearLabel = computed(() => `Очистить ${props.label.toLowerCase()}`)
 const fieldClasses = computed(() => ({ 'field--validated': props.error !== undefined, 'field--invalid': !!props.error, 'field--filled': hasValue.value || isOpen.value }))
 const yearRange = computed<[number, number]>(() => [Number(props.min.slice(0, 4)), Number(props.max.slice(0, 4))])
-const startDate = computed(() => typeof model.value === 'string' && model.value.length === 7 ? new Date(`${model.value}-01T12:00:00`) : undefined)
+const startDate = computed(() => isAfterMax.value ? maxDate.value : typeof model.value === 'string' && model.value.length === 7 ? new Date(`${model.value}-01T12:00:00`) : undefined)
 const minDate = computed(() => new Date(`${props.min}T00:00:00`))
 const maxDate = computed(() => new Date(`${props.max}T00:00:00`))
 const rangeFormatter = new Intl.DateTimeFormat('ru', { day: '2-digit', month: '2-digit', year: 'numeric' })
