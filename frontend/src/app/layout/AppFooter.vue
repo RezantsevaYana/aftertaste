@@ -3,9 +3,7 @@
     <div class="site-footer__inner">
     <span>Можно не соглашаться с критиками</span>
     <nav aria-label="Документы и приложение">
-      <button type="button" :disabled="feedbackLoading" @click="showFeedback">
-        {{ feedbackLoading ? 'Открываем…' : 'Обратная связь' }}
-      </button>
+      <button type="button" @click="feedbackOpen = true">Обратная связь</button>
       <button v-if="pwa.available" type="button" @click="pwa.openGuide">Установить приложение</button>
       <a href="/legal/privacy" target="_blank" rel="noopener"
         >Конфиденциальность</a
@@ -13,31 +11,25 @@
       ><a href="/legal/cookies" target="_blank" rel="noopener">Cookie</a>
     </nav>
     </div>
-    <p v-if="feedbackError" class="site-footer__error" role="alert">
-      Форма не отвечает. Попробуй ещё раз через минуту. Если не поможет, отключи блокировщик рекламы или VPN.
-    </p>
+    <FeedbackModal v-if="feedbackOpen" v-model="feedbackDraft" @close="feedbackOpen = false" @sent="onSent" />
+    <BaseToast v-if="feedbackSent" status="success" title="Спасибо!" message="Сообщение отправлено" @close="feedbackSent = false" />
   </footer>
 </template>
 
 <script setup lang="ts">
 import { ref } from 'vue'
 import { usePwaStore } from '@/stores/pwa'
-import { openFeedback } from '@/shared/lib/involveo'
+import { FeedbackModal, createFeedbackDraft } from '@/features/feedback'
+import { BaseToast } from '@/shared/ui'
 
 const pwa = usePwaStore()
-const feedbackLoading = ref(false)
-const feedbackError = ref(false)
+const feedbackOpen = ref(false)
+const feedbackSent = ref(false)
+const feedbackDraft = ref(createFeedbackDraft())
 
-async function showFeedback() {
-  feedbackLoading.value = true
-  feedbackError.value = false
-  try {
-    await openFeedback()
-  } catch {
-    feedbackError.value = true
-  } finally {
-    feedbackLoading.value = false
-  }
+function onSent() {
+  feedbackDraft.value = createFeedbackDraft()
+  feedbackSent.value = true
 }
 </script>
 

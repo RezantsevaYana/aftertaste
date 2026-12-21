@@ -33,13 +33,14 @@ const order = [{ createdAt: 'desc' as const }, { id: 'desc' as const }];
 export class AdminService {
   constructor(private readonly prisma: PrismaService) {}
   async summary() {
-    const [users, entries, plans, blocked] = await Promise.all([
+    const [users, entries, plans, blocked, feedback] = await Promise.all([
       this.prisma.user.count(),
       this.prisma.entry.count(),
       this.prisma.entry.count({ where: { status: 'plan' } }),
       this.prisma.user.count({ where: { blockedAt: { not: null } } }),
+      this.prisma.feedback.count(),
     ]);
-    return { users, entries, plans, blocked };
+    return { users, entries, plans, blocked, feedback };
   }
   async users(raw: Record<string, unknown>) {
     const { q, page, take, skip, text } = adminQuery(raw);
@@ -357,6 +358,56 @@ export class AdminService {
       });
       return tx.builtInCategory.findUniqueOrThrow({ where: { key } });
     });
+  }
+  async feedback(raw: Record<string, unknown>) {
+    const { page, take, skip, text } = adminQuery(raw);
+    const kind = text('kind');
+    if (!['', 'bug', 'idea'].includes(kind))
+      throw new BadRequestException('Неизвестный тип сообщения');
+    const where: Prisma.FeedbackWhereInput = kind
+      ? { kind: kind as 'bug' | 'idea' }
+      : {};
+    const [items, total] = await Promise.all([
+      this.prisma.feedback.findMany({
+        where,
+        take,
+        skip,
+        orderBy: order,
+        // Screenshots are heavy: the list only counts them.
+        select: {
+          id: true,
+          kind: true,
+          text: true,
+          createdAt: true,
+          user: { select: { handle: true, email: true } },
+        },
+      }),
+      this.prisma.feedback.count({ where }),
+    ]);
+    const counts = items.length
+      ? await this.prisma.$queryRaw<{ id: string; count: number }[]>`
+        SELECT id, cardinality(photos) AS count FROM "Feedback"
+        WHERE id IN (${Prisma.join(items.map((item) => item.id))})
+      `
+      : [];
+    const photoCounts = new Map(counts.map((item) => [item.id, item.count]));
+    return {
+      items: items.map((item) => ({
+        ...item,
+        photoCount: photoCounts.get(item.id) ?? 0,
+      })),
+      total,
+      page,
+      pageSize: take,
+    };
+  }
+  async feedbackItem(id: string) {
+    const item = await this.prisma.feedback.findUnique({
+      where: { id },
+      include: { user: { select: { handle: true, email: true } } },
+    });
+    if (!item) throw new NotFoundException('Сообщение не найдено или уже удалено');
+    return item;
   }
   async audit(raw: Record<string, unknown>) {
     const { page, take, skip } = adminQuery(raw);

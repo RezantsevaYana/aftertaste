@@ -56,6 +56,12 @@ export class AdminController {
   ) {
     return this.admin.updateCategory(request.user.id, key, body);
   }
+  @Get('feedback') feedback(@Query() query: Record<string, unknown>) {
+    return this.admin.feedback(query);
+  }
+  @Get('feedback/:id') feedbackItem(@Param('id') id: string) {
+    return this.admin.feedbackItem(id);
+  }
   @Get('audit') audit(@Query() query: Record<string, unknown>) {
     return this.admin.audit(query);
   }

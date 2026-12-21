@@ -105,7 +105,9 @@
         /><AdminCategories
           v-else-if="section === 'categories'"
           @changed="loadOverview"
-        /><AdminAudit v-else />
+        /><AdminFeedback v-else-if="section === 'feedback'" /><AdminAudit
+          v-else
+        />
       </main>
     </div>
   </div>
@@ -127,8 +129,9 @@ import { BaseButton, BaseIcon, BaseInput, VinylLoader } from '@/shared/ui'
 import AdminUsers from '@/pages/admin/components/AdminUsers.vue'
 import AdminEntries from '@/pages/admin/components/AdminEntries.vue'
 import AdminCategories from '@/pages/admin/components/AdminCategories.vue'
+import AdminFeedback from '@/pages/admin/components/AdminFeedback.vue'
 import AdminAudit from '@/pages/admin/components/AdminAudit.vue'
-type Section = 'users' | 'entries' | 'categories' | 'audit'
+type Section = 'users' | 'entries' | 'categories' | 'feedback' | 'audit'
 const mode = ref<'checking' | 'login' | 'forbidden' | 'error' | 'panel'>(
   'checking',
 )
@@ -182,6 +185,13 @@ const sections = computed(() => [
     count: undefined,
   },
   {
+    value: 'feedback' as const,
+    label: 'Обратная связь',
+    icon: 'lucide:message-square',
+    href: '/admin/feedback',
+    count: summary.value?.feedback,
+  },
+  {
     value: 'audit' as const,
     label: 'Журнал',
     icon: 'lucide:history',
@@ -191,9 +201,7 @@ const sections = computed(() => [
 ])
 function readSection() {
   const value = location.pathname.split('/')[2]
-  section.value = ['users', 'entries', 'categories', 'audit'].includes(
-    value ?? '',
-  )
+  section.value = sections.value.some((item) => item.value === value)
     ? (value as Section)
     : 'users'
 }

@@ -53,6 +53,7 @@ const adminPath = computed(() =>
     '/admin/users',
     '/admin/entries',
     '/admin/categories',
+    '/admin/feedback',
     '/admin/audit',
   ].includes(path.value.replace(/\/$/, '')),
 )

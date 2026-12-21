@@ -1,0 +1,21 @@
+@use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
+@include modal-actions;
+
+.admin-feedback-meta {
+  margin: 0;
+  color: $color-muted;
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.admin-feedback-error { margin: 0 0 16px; color: $color-danger; }
+
+.admin-feedback-text {
+  margin: 14px 0 20px;
+  font-size: 16px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

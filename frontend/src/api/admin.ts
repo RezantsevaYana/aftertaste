@@ -1,5 +1,6 @@
 import { apiRequest, ApiError } from '@/api/http'
 import type { User } from '@/api/auth'
+import type { FeedbackKind } from '@/api/feedback'
 
 export interface AdminQuery {
   page?: number
@@ -7,6 +8,7 @@ export interface AdminQuery {
   state?: string
   status?: string
   category?: string
+  kind?: string
 }
 export interface AdminList<T> {
   items: T[]
@@ -91,6 +93,14 @@ export interface AdminSummary {
   entries: number
   plans: number
   blocked: number
+  feedback: number
+}
+export interface AdminFeedback {
+  id: string
+  kind: FeedbackKind
+  text: string
+  createdAt: string
+  user: { handle: string; email: string }
 }
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
@@ -120,6 +130,16 @@ export const adminCategories = (query: AdminQuery, signal?: AbortSignal) =>
   request<AdminCategories>(`/categories?${params(query)}`, { signal })
 export const adminAudit = (query: AdminQuery, signal?: AbortSignal) =>
   request<AdminList<AuditItem>>(`/audit?${params(query)}`, { signal })
+export const adminFeedback = (query: AdminQuery, signal?: AbortSignal) =>
+  request<AdminList<AdminFeedback & { photoCount: number }>>(
+    `/feedback?${params(query)}`,
+    { signal },
+  )
+export const adminFeedbackItem = (id: string, signal?: AbortSignal) =>
+  request<AdminFeedback & { photos: string[] }>(
+    `/feedback/${encodeURIComponent(id)}`,
+    { signal },
+  )
 export const setUserBlocked = (user: AdminUser) =>
   request(`/users/${encodeURIComponent(user.id)}/status`, {
     method: 'PATCH',

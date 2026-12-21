@@ -1,5 +1,10 @@
 // Lucide icons, ISC license; bundled locally to avoid third-party requests.
 export const localIcons = {
+  "lucide:message-square": {
+    "width": 24,
+    "height": 24,
+    "body": "<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z\"/>"
+  },
   "lucide:zoom-in": {
     "width": 24,
     "height": 24,

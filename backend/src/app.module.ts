@@ -12,6 +12,8 @@ import { CatalogController } from './catalog/catalog.controller.js';
 import { CatalogService } from './catalog/catalog.service.js';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
+import { FeedbackController } from './feedback/feedback.controller.js';
+import { FeedbackService } from './feedback/feedback.service.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { AccountController } from './account/account.controller.js';
 import { AccountService } from './account/account.service.js';
@@ -20,7 +22,7 @@ import { PasswordResetService } from './auth/password-reset.service.js';
 
 @Module({
   imports: [PrismaModule],
-  controllers: [LegalController, AdminController, AppController, CatalogController, AuthController, AccountController, SocialController],
-  providers: [AdminService, AdminGuard, AppService, CatalogService, AuthService, AuthGuard, AccountService, MailerService, PasswordResetService, SocialService],
+  controllers: [LegalController, AdminController, AppController, CatalogController, AuthController, AccountController, SocialController, FeedbackController],
+  providers: [AdminService, AdminGuard, AppService, CatalogService, AuthService, AuthGuard, AccountService, MailerService, PasswordResetService, SocialService, FeedbackService],
 })
 export class AppModule {}

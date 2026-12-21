@@ -55,8 +55,9 @@ Feature folders in `src/`:
 - `catalog/` — CRUD for `Entry` (books, films, series, theatre, music, exhibitions, podcasts, lectures, custom). Behind `AuthGuard` and scoped to `userId`.
 - `social/` — friendships, follows, recommendations. See `docs/SOCIAL.md`.
 - `admin/` — admin panel API behind `AdminGuard` (checks `role === 'admin'` and not blocked). See `docs/ADMIN.md`.
+- `feedback/` — bug/idea messages with screenshots from the footer form; read in `/admin/feedback`. See `docs/ADMIN.md`.
 - `legal/` — legal documents and consents (registration agreements, cookies). See `docs/LEGAL_AND_COOKIES.md`.
-- `media/image-data.ts` — the only gate for uploaded images. Images arrive as base64 `data:` URLs (JPEG/PNG/WebP only, ≤2 MB, ≤6 photos per entry) and are validated with `sharp`. Both `catalog/entry.ts` and `auth/profile.ts` use it, and new image fields must go through it too.
+- `media/image-data.ts` — the only gate for uploaded images. Images arrive as base64 `data:` URLs (JPEG/PNG/WebP only, ≤2 MB, ≤6 photos per entry) and are validated with `sharp`. `catalog/entry.ts`, `auth/profile.ts` and `feedback/feedback.ts` use it, and new image fields must go through it too.
 
 Every mutating `/api/*` request requires the header `X-Aftertaste-Request: 1` (CSRF belt-and-braces; the frontend sets it in `api/http.ts`).
 

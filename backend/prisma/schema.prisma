@@ -35,6 +35,25 @@ model AdminAuditLog {
   @@index([createdAt, id])
 }
 
+enum FeedbackKind {
+  bug
+  idea
+}
+
+// Сообщения из формы «Обратная связь»; удаляются вместе с аккаунтом автора.
+model Feedback {
+  id        String       @id @db.VarChar(36)
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      FeedbackKind
+  text      String       @db.VarChar(4000)
+  photos    String[]     @default([])
+  createdAt DateTime     @default(now())
+
+  @@index([createdAt, id])
+  @@index([userId, createdAt])
+}
+
 enum ContentType {
   book
   film
@@ -147,6 +166,7 @@ model User {
   sentRecommendations Recommendation[] @relation("RecommendationSender")
   receivedRecommendations Recommendation[] @relation("RecommendationRecipient")
   sourcedEntries Entry[] @relation("EntrySource")
+  feedback Feedback[]
 }
 
 model CategorySetting {
