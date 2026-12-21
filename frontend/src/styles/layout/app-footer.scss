@@ -31,6 +31,7 @@
       background: transparent;
       font: inherit;
       cursor: pointer;
+      &:disabled { cursor: progress; opacity: 0.6; }
     }
     a, button {
       color: inherit;
@@ -50,5 +51,18 @@
   @include respond-below('tablet') {
     // Оставляем место для закреплённого действия каталога и домашнего индикатора.
     padding: 20px 0 calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+.site-footer__error {
+  @include container;
+  margin-block: 0;
+  padding-bottom: 24px;
+  color: $color-danger;
+
+  @include respond-below('tablet') {
+    // Нижний отступ футера уже учитывает плавающую кнопку, здесь поднимаемся над ним.
+    margin-top: calc(-72px - env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
   }
 }
