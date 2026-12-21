@@ -39,6 +39,16 @@
   }
 }
 
+.date-hint {
+  // Место под самую длинную подсказку: сетка дней не сдвигается под пальцем.
+  min-height: 40px;
+  margin: 0;
+  padding: 2px 4px 6px;
+  color: $color-muted;
+  font-size: 12px;
+  line-height: 16px;
+}
+
 .date-modes {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

@@ -25,7 +25,7 @@
           :size="controlsStuck ? 'dense' : 'compact'"
           :variant="activeType === 'all' ? 'primary' : 'secondary'"
           :aria-pressed="activeType === 'all'"
-          @click="activeType = 'all'"
+          @click="changeCategory('all')"
           >Все</BaseButton
         >
         <BaseButton
@@ -34,7 +34,7 @@
           :size="controlsStuck ? 'dense' : 'compact'"
           :variant="activeType === type.value ? 'primary' : 'secondary'"
           :aria-pressed="activeType === type.value"
-          @click="activeType = type.value"
+          @click="changeCategory(type.value)"
           >{{ type.label }}</BaseButton
         >
         <IconButton icon="lucide:plus" label="Настроить категории" :size="controlsStuck ? 'dense' : 'compact'" @click="emit('categories')" />
@@ -164,7 +164,7 @@ import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import { EntryListSkeleton, getTypeForCategory, isPlannedEntry } from '@/entities/entry'
 import { formatDate, formatMonth } from '@/shared/lib/date'
 import { usePreferencesStore } from '@/stores/preferences'
-import type { EntryStatus } from '@/entities/entry'
+import type { CatalogCategory, EntryStatus } from '@/entities/entry'
 import { BaseButton, BaseIcon, BaseInput, BaseModal, BaseSkeleton, NotificationModal, ConfirmationModal, BaseToast, IconButton, SmoothReveal } from '@/shared/ui'
 import CatalogSections from '@/pages/catalog/components/CatalogSections.vue'
 import CatalogFilters from '@/pages/catalog/components/CatalogFilters.vue'
@@ -285,6 +285,14 @@ watch([loadMoreSentinel, prefetchDistance], ([element]) => {
 }, { flush: 'post' })
 watch([isLoadingMore, isRefreshing, hasMore], async () => { await nextTick(); maybeLoadMore() })
 const controlsStuck = ref(false)
+// Из глубины списка возвращаемся к его началу: иначе откроется середина новой категории.
+function changeCategory(value: CatalogCategory | 'all') {
+  if (activeType.value === value) return
+  if (controlsStuck.value && controlsSentinel.value) {
+    window.scrollBy({ top: controlsSentinel.value.getBoundingClientRect().top - 43, behavior: 'instant' })
+  }
+  activeType.value = value
+}
 function syncControls() {
   const element = controlsSentinel.value
   if (element?.getClientRects().length) {

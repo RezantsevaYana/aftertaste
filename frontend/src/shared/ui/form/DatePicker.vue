@@ -22,11 +22,14 @@
         :input-attrs="inputAttrs"
         :aria-labels="ariaLabels"
         :transitions="false"
-        @open="isOpen = true"
+        @open="onOpen"
+        @range-start="onRangeStart"
+        @range-end="rangeStart = ''"
         @closed="onClosed"
       >
-        <template v-if="filterModes" #top-extra>
-          <div class="date-modes" role="group" aria-label="Точность даты">
+        <template v-if="filterModes || isRange" #top-extra>
+          <p v-if="!filterModes" class="date-hint" aria-live="polite">{{ rangeHint }}</p>
+          <div v-else class="date-modes" role="group" aria-label="Точность даты">
             <button
               v-for="mode in modes"
               :key="mode.value"
@@ -76,6 +79,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { VueDatePicker, type FloatingConfig } from '@vuepic/vue-datepicker'
+import { format } from 'date-fns'
 import { ru } from 'date-fns/locale'
 import { formatDate, isCalendarDate } from '@/shared/lib/date'
 import BaseIcon from '@/shared/ui/icons/BaseIcon.vue'
@@ -100,6 +104,11 @@ const trigger = ref<HTMLButtonElement>()
 const picker = ref<InstanceType<typeof VueDatePicker>>()
 const popupTarget = usePopupTarget(root)
 const isOpen = ref(false)
+// Первый день периода, пока не выбран последний. Библиотека при закрытии его теряет, а мы сохраняем как один день.
+const rangeStart = ref('')
+const rangeHint = computed(() => rangeStart.value
+  ? 'Теперь выбери последний день. Если всё за один день — просто закрой календарь.'
+  : 'Выбери первый и последний день.')
 type SelectionMode = 'month' | 'date' | 'period'
 const modes: { value: SelectionMode; label: string }[] = [
   { value: 'month', label: 'Месяц' },
@@ -161,6 +170,7 @@ const monthFormatter = new Intl.DateTimeFormat('ru', { month: 'long' })
 // С заглавной — только первая буква («Декабрь 2026», но «17 декабря 2026 г.»).
 const capitalized = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 const displayValue = computed(() => {
+  if (rangeStart.value) return `${rangeFormatter.format(new Date(`${rangeStart.value}T12:00:00`))} — …`
   if (isMonth.value && typeof model.value === 'string' && /^\d{2}$/.test(model.value)) {
     return capitalized(monthFormatter.format(new Date(2000, Number(model.value) - 1, 1)))
   }
@@ -172,13 +182,23 @@ const displayValue = computed(() => {
   return model.value ? capitalized(formatDate(model.value)) : ''
 })
 const triggerLabel = computed(() => displayValue.value ? `${props.label}: ${displayValue.value}` : props.label)
+function onOpen() {
+  rangeStart.value = ''
+  isOpen.value = true
+}
+function onRangeStart(date: Date) {
+  rangeStart.value = format(date, 'yyyy-MM-dd')
+}
 function clearDate() {
+  rangeStart.value = ''
   picker.value?.clearValue()
   model.value = ''
   picker.value?.closeMenu()
   trigger.value?.focus()
 }
 function onClosed() {
+  if (rangeStart.value) model.value = [rangeStart.value, rangeStart.value]
+  rangeStart.value = ''
   isOpen.value = false
   emit('blur')
 }
@@ -186,6 +206,8 @@ function onEscape(event: KeyboardEvent) {
   if (event.key !== 'Escape' || !isOpen.value) return
   event.preventDefault()
   event.stopPropagation()
+  // Escape отменяет незаконченный выбор.
+  rangeStart.value = ''
   picker.value?.closeMenu()
   trigger.value?.focus()
 }

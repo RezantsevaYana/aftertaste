@@ -6,9 +6,14 @@
   flex-shrink: 0;
   height: 64px;
   z-index: 40;
+  // Сжатая шапка ниже своей оболочки: пустой остаток не должен перехватывать нажатия
+  // по закреплённым категориям под ним.
+  pointer-events: none;
   @include respond-below('tablet') { height: 58px; }
   &--sticky { @include respond-below('tablet') { height: 105px; } }
   &--sticky { position: sticky; top: 0; }
+
+  .site-header { pointer-events: auto; }
 }
 
 .site-header {
