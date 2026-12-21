@@ -74,7 +74,7 @@ components:
 
 ## Typography
 
-Два шрифта, оба самостоятельно размещены в `frontend/public/fonts/` (CSP `font-src 'self'`), лицензии OFL рядом:
+Два шрифта, оба самостоятельно размещены в `frontend/src/assets/fonts/` (CSP `font-src 'self'`), лицензии OFL — в `frontend/public/fonts/`. Каждый — WOFF2 в двух файлах: `core` (латиница, кириллица, знаки; предзагружается в `index.html`) и `full` для редких символов. `font-display: block` — системный шрифт при загрузке не мелькает:
 
 - **Cormorant Garamond** (`$font-display`, вес 500–600, курсив) — заголовки страниц, форм и модалок, названия записей, месяцы, оценки, цитаты рецензий.
 - **Ysabeau Office** (`$font-body`) — весь интерфейс: кнопки, поля, метаданные, подписи.

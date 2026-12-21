@@ -200,14 +200,23 @@
       white-space: nowrap;
     }
 
+    // Имя и почта — одна кнопка, ведёт в личный кабинет.
     .account-identity {
-      padding: 10px 12px 12px;
+      padding-bottom: 6px;
       margin-bottom: 6px;
       border-bottom: 1px solid $color-border;
-      overflow-wrap: anywhere;
 
-      strong { display: block; font-size: 15px; font-weight: 600; }
-      small { display: block; margin-top: 2px; color: $color-muted; font-size: 13px; }
+      button {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+        padding-block: 10px;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
+      }
+
+      strong { font-size: 15px; font-weight: 600; }
+      small { color: $color-muted; font-size: 13px; font-weight: 400; }
     }
 
     .account-menu {

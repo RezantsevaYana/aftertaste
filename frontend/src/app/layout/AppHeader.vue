@@ -23,8 +23,10 @@
             <template #default="{ close }">
               <div class="account-menu">
                 <div class="account-identity">
-                  <strong>{{ accountLabel }}</strong>
-                  <small>{{ auth.user.email }}</small>
+                  <button type="button" @click="openProfile(close)">
+                    <strong>{{ accountLabel }}</strong>
+                    <small>{{ auth.user.email }}</small>
+                  </button>
                 </div>
                 <nav aria-label="Аккаунт">
                   <button type="button" @click="openCollection(close)"><BaseIcon icon="lucide:library" />Коллекция</button>

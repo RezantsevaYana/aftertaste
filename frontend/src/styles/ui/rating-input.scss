@@ -33,22 +33,14 @@
     white-space: nowrap;
   }
 
-  .rating-control { position: relative; }
-
+  // Ошибка стоит в потоке и раздвигает форму: шаг между полями меньше её высоты,
+  // поверх него она заезжала бы под следующее поле.
   .rating-error {
-    position: absolute;
-    top: calc(100% + 2px);
-    left: 0;
-    right: 0;
+    display: block;
+    margin-top: 2px;
     color: $color-danger;
     font-size: 12px;
     line-height: 1.4;
-
-    // На телефоне под лентой пластинок есть нижний отступ для прокрутки —
-    // ошибка встаёт в него и не наезжает на следующее поле.
-    // Телефон: ошибка в потоке под лентой, без резерва высоты.
-    @include respond-below('mobile') { position: static; display: block; margin-top: 2px; }
-    @include respond-below('tablet') { top: calc(100% - 14px); }
   }
 
   .rating-options {

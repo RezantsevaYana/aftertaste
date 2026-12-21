@@ -1,30 +1,38 @@
 @use './variables' as *;
 @use './mixins' as *;
 
+// Каждый шрифт — два файла: core (латиница, кириллица, знаки; ~55 КБ, предзагрузка
+// в index.html) и full для редких символов, который браузер скачивает, только если они
+// встретились. Порядок важен: при пересечении диапазонов побеждает последнее правило.
+// block: до загрузки текст не виден, поэтому не мелькает системный шрифт.
+$font-core-range: U+0020-007E, U+00A0-017F, U+0400-045F, U+0490-0491, U+2010-2027, U+2030-203A, U+20AC, U+20BD,
+  U+2116, U+2122, U+2190-2193, U+2212;
+
+@mixin font-face($family, $file, $weight, $style: normal, $size-adjust: 100%) {
+  @font-face {
+    font-family: $family;
+    src: url('@/assets/fonts/#{$file}-full.woff2') format('woff2');
+    font-style: $style;
+    font-weight: $weight;
+    font-display: block;
+    size-adjust: $size-adjust;
+  }
+  @font-face {
+    font-family: $family;
+    src: url('@/assets/fonts/#{$file}-core.woff2') format('woff2');
+    font-style: $style;
+    font-weight: $weight;
+    font-display: block;
+    size-adjust: $size-adjust;
+    unicode-range: $font-core-range;
+  }
+}
+
 // Ysabeau Office мельче по рисунку, чем прежний Golos: size-adjust поднимает его
 // до того же видимого размера, поэтому кегли в стилях остаются прежними.
-@font-face {
-  font-family: 'Ysabeau Office';
-  src: url('/fonts/ysabeau-office-variable.ttf') format('truetype');
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  size-adjust: 109%;
-}
-@font-face {
-  font-family: 'Cormorant Garamond';
-  src: url('/fonts/cormorant-garamond-variable.ttf') format('truetype');
-  font-style: normal;
-  font-weight: 300 700;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Cormorant Garamond';
-  src: url('/fonts/cormorant-garamond-italic-variable.ttf') format('truetype');
-  font-style: italic;
-  font-weight: 300 700;
-  font-display: swap;
-}
+@include font-face('Ysabeau Office', 'ysabeau-office', 100 900, $size-adjust: 109%);
+@include font-face('Cormorant Garamond', 'cormorant-garamond', 300 700);
+@include font-face('Cormorant Garamond', 'cormorant-garamond-italic', 300 700, italic);
 
 :root {
   scrollbar-gutter: stable;
@@ -107,6 +115,8 @@ textarea {
   font: inherit;
 }
 button {
+  // Без этого iOS красит текст и иконки кнопок в системный синий.
+  color: inherit;
   cursor: pointer;
 }
 button:disabled {
