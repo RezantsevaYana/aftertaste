@@ -67,6 +67,23 @@ try {
     assert.equal(meta.counts.done, expected.length - 1);
     assert.equal(meta.counts.plan, 3);
     assert.deepEqual(meta.years, ['2027', '2026', '2025', '2024']);
+    // Within a month: by viewing day (newest first), month-only entries last, ties by when they were added.
+    const at = (minutes) => new Date(Date.UTC(2023, 4, 1, 0, minutes));
+    await tx.entry.createMany({ data: [
+      make('День 20, добавлен первым', { month: '2023-05', date: '2023-05-20', createdAt: at(1) }),
+      make('День 5', { month: '2023-05', date: '2023-05-05', createdAt: at(2) }),
+      make('День 20, добавлен вторым', { month: '2023-05', date: '2023-05-20', createdAt: at(3) }),
+      make('Без дня', { month: '2023-05', date: null, createdAt: at(4) }),
+      make('День 12', { month: '2023-05', date: '2023-05-12', createdAt: at(5) }),
+    ] });
+    const may = [];
+    let mayCursor;
+    do {
+      const page = await service.list(owner.id, { year: '2023', month: '05', limit: '2', ...(mayCursor ? { cursor: mayCursor } : {}) });
+      may.push(...page.entries.map(entry => entry.title));
+      mayCursor = page.nextCursor;
+    } while (mayCursor);
+    assert.deepEqual(may, ['День 20, добавлен вторым', 'День 20, добавлен первым', 'День 12', 'День 5', 'Без дня']);
     const remaining = fixtures.find(entry => entry.id !== last.id);
     assert.equal((await service.findOne(owner.id, remaining.id)).title, remaining.title);
     await assert.rejects(service.findOne(other.id, remaining.id), /недоступна/);
@@ -126,7 +143,7 @@ try {
     assert.deepEqual(await service.randomPlan(owner.id, { category: 'film' }), { entry: null, total: 0 });
     assert.ok(!(await service.randomPlanOptions(owner.id)).categories.some(item => item.key === 'film'));
     console.log('PASS: random plans over full filtered set, no immediate repeats, single/empty result, category/music/custom, dates/search, disabled/foreign isolation, parameter validation');
-    console.log('PASS: PostgreSQL pagination, tied cursors, deleted cursor, owner isolation, literal search, date periods, legacy months, categories, plan order, full metadata');
+    console.log('PASS: PostgreSQL pagination, viewing-day order within a month, tied cursors, deleted cursor, owner isolation, literal search, date periods, legacy months, categories, plan order, full metadata');
     throw rollback;
   }, { timeout: 30000 });
 } catch (error) {

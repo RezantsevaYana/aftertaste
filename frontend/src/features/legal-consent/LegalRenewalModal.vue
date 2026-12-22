@@ -7,13 +7,13 @@
       :documents="documents"
       :terms-error="attempted && !terms ? 'Подтверди условия использования.' : ''"
       :consent-error="attempted && !consent ? 'Нужно отдельное согласие.' : ''"
-      :disabled="saving"
+      :disabled="saving || leaving || !documents.length"
     />
     <p v-if="error" class="legal-renewal-error" role="alert">{{ error }}</p>
     <template #actions>
       <div class="modal__actions">
-        <BaseButton variant="secondary" :disabled="saving" @click="emit('logout')">Выйти</BaseButton>
-        <BaseButton :loading="saving" loading-label="Сохраняем…" :disabled="!documents.length" @click="accept">Подтвердить</BaseButton>
+        <BaseButton variant="secondary" :loading="leaving" loading-label="Выходим…" :disabled="saving" @click="emit('logout')">Выйти</BaseButton>
+        <BaseButton :loading="saving" loading-label="Сохраняем…" :disabled="leaving || !documents.length" @click="accept">Подтвердить</BaseButton>
       </div>
     </template>
   </BaseModal>
@@ -28,7 +28,8 @@ import LegalChecks from '@/features/legal-consent/LegalChecks.vue'
  * Новая редакция условий или согласия: без подтверждения приложением не пользуются,
  * но выйти из аккаунта можно. Закрыть окно иначе нельзя.
  */
-defineProps<{ summary: string }>()
+/** leaving — идёт выход из аккаунта: остальное заблокировано. */
+const props = defineProps<{ summary: string; leaving?: boolean }>()
 const emit = defineEmits<{ close: []; accepted: []; logout: [] }>()
 const modal = ref<InstanceType<typeof BaseModal>>()
 const documents = ref<LegalMetadata[]>([])
@@ -40,7 +41,7 @@ onMounted(async () => {
 })
 async function accept() {
   attempted.value = true
-  if (!terms.value || !consent.value || saving.value) return
+  if (!terms.value || !consent.value || saving.value || props.leaving) return
   saving.value = true
   error.value = ''
   try {

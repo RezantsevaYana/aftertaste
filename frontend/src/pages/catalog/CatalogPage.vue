@@ -26,7 +26,7 @@
           :variant="activeType === 'all' ? 'primary' : 'secondary'"
           :aria-pressed="activeType === 'all'"
           @click="changeCategory('all')"
-          >Все</BaseButton
+          >Все<span class="filter-count">{{ sectionCount }}</span></BaseButton
         >
         <BaseButton
           v-for="type in preferences.categoryOptions"
@@ -35,7 +35,7 @@
           :variant="activeType === type.value ? 'primary' : 'secondary'"
           :aria-pressed="activeType === type.value"
           @click="changeCategory(type.value)"
-          >{{ type.label }}</BaseButton
+          >{{ type.label }}<span class="filter-count">{{ categoryCounts[type.value] ?? 0 }}</span></BaseButton
         >
         <IconButton icon="lucide:plus" label="Настроить категории" :size="controlsStuck ? 'dense' : 'compact'" @click="emit('categories')" />
       </div>
@@ -197,8 +197,9 @@ const {
   genreSuggestions, activeSection, sections, changeSection: setSection, completingPlan, completeEntry, completedPlan,
   addedEntry, showAddedEntry, isUndoingCompletion, showCompletedEntry, undoCompletion,
   save, requestEntryDeletion, deleteEntry, changeReviewVisibility,
-  total, groupCounts, hasMore, isLoadingMore, isRefreshing, moreError, loadMore: fetchNextPage,
+  total, groupCounts, categoryCounts, hasMore, isLoadingMore, isRefreshing, moreError, loadMore: fetchNextPage,
 } = useCatalog(section, pageSize, measure)
+const sectionCount = computed(() => sections.value.find(item => item.value === activeSection.value)?.count ?? 0)
 
 async function loadMore() {
   measure()

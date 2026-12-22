@@ -24,6 +24,8 @@ export interface CatalogMetadata {
   counts: Record<EntryStatus, number>
   years: string[]
   genreSuggestions: Partial<Record<ContentType, string[]>>
+  /** Записей текущего раздела в каждой категории (ключ — music, book, custom:<id>…). */
+  categories: Record<string, number>
 }
 export function loadEntries(query: CatalogQuery, signal?: AbortSignal): Promise<CatalogPageResult> {
   const params = new URLSearchParams()

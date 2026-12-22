@@ -77,7 +77,8 @@ export class CatalogService {
     const direction = query.status === 'plan' ? Prisma.sql`ASC` : Prisma.sql`DESC`;
     const group = query.status === 'plan' ? Prisma.sql`CASE WHEN e."plannedDate" IS NULL THEN 'undated' ELSE 'dated' END` : Prisma.sql`COALESCE(e.month, '')`;
     const [page, groups] = await Promise.all([
-      this.prisma.$queryRaw<{ id: string; sort: string | null; createdAt: Date }[]>(Prisma.sql`SELECT e.id, ${column} AS sort, e."createdAt" FROM "Entry" e WHERE ${where} ${catalogCursor(query)} ORDER BY ${column} ${direction} NULLS LAST, e."createdAt" DESC, e.id DESC LIMIT ${query.limit + 1}`),
+      // Within a month impressions go by viewing date (newest first, month-only ones last), then by when they were added.
+      this.prisma.$queryRaw<{ id: string; sort: string | null; day: string | null; createdAt: Date }[]>(Prisma.sql`SELECT e.id, ${column} AS sort, e.date AS day, e."createdAt" FROM "Entry" e WHERE ${where} ${catalogCursor(query)} ORDER BY ${column} ${direction} NULLS LAST, ${query.status === 'done' ? Prisma.sql`e.date DESC NULLS LAST,` : Prisma.empty} e."createdAt" DESC, e.id DESC LIMIT ${query.limit + 1}`),
       this.prisma.$queryRaw<{ key: string; count: bigint }[]>(Prisma.sql`SELECT ${group} AS key, count(*) AS count FROM "Entry" e WHERE ${where} GROUP BY 1`),
     ]);
     const ids = page.slice(0, query.limit);
@@ -88,7 +89,7 @@ export class CatalogService {
       entries: ids.flatMap(item => { const row = byId.get(item.id); return row ? [this.toEntry(row)] : []; }),
       total: groups.reduce((sum, group) => sum + Number(group.count), 0),
       groupCounts: Object.fromEntries(groups.map(group => [group.key, Number(group.count)])),
-      nextCursor: page.length > query.limit && last ? Buffer.from(JSON.stringify({ status: query.status, sort: last.sort, createdAt: last.createdAt.toISOString(), id: last.id })).toString('base64url') : null,
+      nextCursor: page.length > query.limit && last ? Buffer.from(JSON.stringify({ status: query.status, sort: last.sort, ...(query.status === 'done' ? { day: last.day } : {}), createdAt: last.createdAt.toISOString(), id: last.id })).toString('base64url') : null,
     };
   }
 
@@ -96,14 +97,16 @@ export class CatalogService {
     const { status } = parseCatalogQuery(raw);
     const first = status === 'plan' ? Prisma.sql`e."plannedDate"` : Prisma.sql`COALESCE(e."dateStart", e.date, e.month)`;
     const last = status === 'plan' ? Prisma.sql`e."plannedDate"` : Prisma.sql`COALESCE(e.date, e.month)`;
-    const [counts, years, genres] = await Promise.all([
+    const [counts, years, genres, categories] = await Promise.all([
       this.prisma.$queryRaw<{ status: 'done' | 'plan'; count: bigint }[]>(Prisma.sql`SELECT e.status, count(*) AS count FROM "Entry" e WHERE ${enabledEntries(userId)} GROUP BY e.status`),
       this.prisma.$queryRaw<{ year: number }[]>(Prisma.sql`SELECT DISTINCT y.year FROM "Entry" e CROSS JOIN LATERAL generate_series(substring(${first}, 1, 4)::int, substring(${last}, 1, 4)::int) AS y(year) WHERE ${enabledEntries(userId)} AND e.status = CAST(${status} AS "EntryStatus") ORDER BY y.year DESC`),
       this.prisma.$queryRaw<{ type: string; genre: string }[]>(Prisma.sql`SELECT DISTINCT e.type::text AS type, e.genre FROM "Entry" e WHERE e."userId" = ${userId} AND e.genre IS NOT NULL ORDER BY e.type::text, e.genre`),
+      // Category filters show how many entries of this section each holds; search and dates do not change it.
+      this.prisma.$queryRaw<{ key: string; count: bigint }[]>(Prisma.sql`SELECT ${categoryExpression} AS key, count(*) AS count FROM "Entry" e WHERE ${enabledEntries(userId)} AND e.status = CAST(${status} AS "EntryStatus") GROUP BY 1`),
     ]);
     const genreSuggestions: Record<string, string[]> = {};
     for (const item of genres) if (item.genre) (genreSuggestions[item.type] ??= []).push(item.genre);
-    return { counts: { done: Number(counts.find(item => item.status === 'done')?.count ?? 0), plan: Number(counts.find(item => item.status === 'plan')?.count ?? 0) }, years: years.map(item => String(item.year)), genreSuggestions };
+    return { counts: { done: Number(counts.find(item => item.status === 'done')?.count ?? 0), plan: Number(counts.find(item => item.status === 'plan')?.count ?? 0) }, years: years.map(item => String(item.year)), genreSuggestions, categories: Object.fromEntries(categories.map(item => [item.key, Number(item.count)])) };
   }
 
   async findOne(userId: string, id: string): Promise<Entry> {

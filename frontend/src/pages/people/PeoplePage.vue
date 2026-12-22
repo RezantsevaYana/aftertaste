@@ -26,7 +26,7 @@
         <section class="person-profile"><UserAvatar :avatar="collection.person.avatar" :first-name="collection.person.firstName" :last-name="collection.person.lastName" size="large" /><div><h1>{{ personName(collection.person) }}</h1><p>@{{ collection.person.handle }}</p></div><PersonActions :person="collection.person" allow-remove :busy="busy" :loading-action="busyPersonId === collection.person.id ? busyAction : ''" @action="act(collection.person, $event)" /></section>
         <nav v-sliding-tabs class="social-tabs" aria-label="Коллекция пользователя"><button type="button" :aria-current="shelf === 'done' ? 'page' : undefined" @click="changeShelf('done')">Впечатления<span>{{ shelfCount('done') }}</span></button><button v-if="collection.canViewPlans" type="button" :aria-current="shelf === 'plan' ? 'page' : undefined" @click="changeShelf('plan')">Планы<span>{{ shelfCount('plan') }}</span></button></nav>
         <p v-if="!collection.canViewPlans" class="public-privacy">{{ preferences.settings.profilesOpen ? 'Планы скрыты владельцем.' : 'Планы доступны друзьям, если владелец разрешил их просмотр. Оценки впечатлений доступны всем.' }}</p>
-        <div v-if="categories.length > 1" class="public-categories" role="group" aria-label="Категории"><BaseButton size="compact" :variant="category === 'all' ? 'primary' : 'secondary'" :aria-pressed="category === 'all'" @click="category = 'all'">Все</BaseButton><BaseButton v-for="item in categories" :key="item.value" size="compact" :variant="category === item.value ? 'primary' : 'secondary'" :aria-pressed="category === item.value" @click="category = item.value">{{ item.label }}</BaseButton></div>
+        <div v-if="categories.length > 1" class="public-categories" role="group" aria-label="Категории"><BaseButton size="compact" :variant="category === 'all' ? 'primary' : 'secondary'" :aria-pressed="category === 'all'" @click="category = 'all'">Все<span class="filter-count">{{ shelfEntries.length }}</span></BaseButton><BaseButton v-for="item in categories" :key="item.value" size="compact" :variant="category === item.value ? 'primary' : 'secondary'" :aria-pressed="category === item.value" @click="category = item.value">{{ item.label }}<span class="filter-count">{{ item.count }}</span></BaseButton></div>
         <div class="public-entry-grid"><EntryCard v-for="entry in visibleEntries" :key="entry.id" :entry="entry" readonly @open="selectedEntry = entry"><template #actions>
           <BaseButton v-if="ownStatus(entry) === 'done'" size="dense" variant="secondary" disabled><BaseIcon icon="lucide:check" />Во впечатлениях</BaseButton>
           <template v-else>
@@ -84,8 +84,9 @@ const entryCategory = (entry: RemoteEntry) => getCatalogCategory(entry.type, ent
 // Как в своей коллекции: фильтр по категориям, только те, что есть на полке.
 const categories = computed(() => {
   const present = new Map(shelfEntries.value.map(entry => [entryCategory(entry), entry]))
-  const builtIn = catalogCategories.filter(item => present.has(item.value))
-  const custom = [...present].filter(([key]) => key.startsWith('custom:')).map(([value, entry]) => ({ value, label: entry.customCategoryName ?? 'Своя категория' })).sort((a, b) => a.label.localeCompare(b.label, 'ru'))
+  const count = (key: string) => shelfEntries.value.filter(entry => entryCategory(entry) === key).length
+  const builtIn = catalogCategories.filter(item => present.has(item.value)).map(item => ({ ...item, count: count(item.value) }))
+  const custom = [...present].filter(([key]) => key.startsWith('custom:')).map(([value, entry]) => ({ value, label: entry.customCategoryName ?? 'Своя категория', count: count(value) })).sort((a, b) => a.label.localeCompare(b.label, 'ru'))
   return [...builtIn, ...custom]
 })
 const visibleEntries = computed(() => category.value === 'all' ? shelfEntries.value : shelfEntries.value.filter(entry => entryCategory(entry) === category.value))

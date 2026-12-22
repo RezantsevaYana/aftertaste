@@ -12,7 +12,7 @@ export function useCatalogQuery(activeSection: Ref<EntryStatus>, pageSize: Ref<n
   const search = ref<string | number>('')
   const dateFilter = ref<string | string[]>('')
   const yearFilter = ref('')
-  const metadata = ref<CatalogMetadata>({ counts: { done: 0, plan: 0 }, years: [], genreSuggestions: {} })
+  const metadata = ref<CatalogMetadata>({ counts: { done: 0, plan: 0 }, years: [], genreSuggestions: {}, categories: {} })
   const total = ref(0)
   const groupCounts = ref<Record<string, number>>({})
   const nextCursor = ref<string | null>(null)
@@ -31,6 +31,7 @@ export function useCatalogQuery(activeSection: Ref<EntryStatus>, pageSize: Ref<n
   const isRefreshing = computed(() => searchPending.value || loading.value && !!entries.value.length)
   const hasFilters = computed(() => !!String(search.value).trim() || !!dateFilter.value.length || !!yearFilter.value)
   const genreSuggestions = computed(() => metadata.value.genreSuggestions)
+  const categoryCounts = computed(() => metadata.value.categories)
   const yearOptions = computed(() => metadata.value.years.map(year => ({ value: year, label: year })))
   const sections = computed(() => [
     { value: 'done' as const, label: 'Впечатления', count: metadata.value.counts.done },
@@ -150,5 +151,5 @@ export function useCatalogQuery(activeSection: Ref<EntryStatus>, pageSize: Ref<n
   onBeforeUnmount(() => { clearTimeout(searchTimer); cancel() })
   onMounted(() => { void refresh(false) })
 
-  return { entries, activeType, search, dateFilter, yearFilter, total, groupCounts, hasMore, isLoading, isLoadingMore, isRefreshing, loadError, moreError, genreSuggestions, yearOptions, sections, hasFilters, resetFilters, reload, loadMore }
+  return { entries, categoryCounts, activeType, search, dateFilter, yearFilter, total, groupCounts, hasMore, isLoading, isLoadingMore, isRefreshing, loadError, moreError, genreSuggestions, yearOptions, sections, hasFilters, resetFilters, reload, loadMore }
 }

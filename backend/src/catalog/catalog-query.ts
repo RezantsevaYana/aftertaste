@@ -11,7 +11,8 @@ export interface CatalogQuery {
   from: string;
   to: string;
   limit: number;
-  cursor?: { status: 'done' | 'plan'; sort: string | null; createdAt: string; id: string };
+  /** day — the viewing date of the last impression: within a month impressions go by it. */
+  cursor?: { status: 'done' | 'plan'; sort: string | null; day?: string | null; createdAt: string; id: string };
 }
 const dateValid = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
 export function parseCatalogQuery(raw: Record<string, unknown>): CatalogQuery {
@@ -38,7 +39,8 @@ export function parseCatalogQuery(raw: Record<string, unknown>): CatalogQuery {
       const value = JSON.parse(Buffer.from(encoded, 'base64url').toString()) as NonNullable<CatalogQuery['cursor']>;
       if (!value || value.status !== status || typeof value.id !== 'string' || !value.id || value.id.length > 200 ||
         typeof value.createdAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T/.test(value.createdAt) || Number.isNaN(Date.parse(value.createdAt)) ||
-        !(value.sort === null || typeof value.sort === 'string' && (status === 'plan' ? dateValid(value.sort) : /^\d{4}-(0[1-9]|1[0-2])$/.test(value.sort)))) throw new Error();
+        !(value.sort === null || typeof value.sort === 'string' && (status === 'plan' ? dateValid(value.sort) : /^\d{4}-(0[1-9]|1[0-2])$/.test(value.sort))) ||
+        status === 'done' && !(value.day === null || typeof value.day === 'string' && dateValid(value.day))) throw new Error();
       cursor = value;
     } catch { throw new BadRequestException('Некорректная страница каталога'); }
   }
@@ -79,7 +81,14 @@ export function catalogCursor(query: CatalogQuery) {
   const { sort, createdAt, id } = query.cursor;
   const column = query.status === 'plan' ? Prisma.sql`e."plannedDate"` : Prisma.sql`e.month`;
   const tie = Prisma.sql`(e."createdAt" < ${new Date(createdAt)} OR (e."createdAt" = ${new Date(createdAt)} AND e.id < ${id}))`;
-  if (sort === null) return Prisma.sql`AND ${column} IS NULL AND ${tie}`;
+  // Impressions of one month go by viewing date, newest first; those without a day come last.
+  const day = query.cursor.day ?? null;
+  const within = query.status === 'plan'
+    ? tie
+    : day === null
+      ? Prisma.sql`(e.date IS NULL AND ${tie})`
+      : Prisma.sql`(e.date < ${day} OR e.date IS NULL OR (e.date = ${day} AND ${tie}))`;
+  if (sort === null) return Prisma.sql`AND ${column} IS NULL AND ${within}`;
   const beyond = query.status === 'plan' ? Prisma.sql`${column} > ${sort}` : Prisma.sql`${column} < ${sort}`;
-  return Prisma.sql`AND (${beyond} OR ${column} IS NULL OR (${column} = ${sort} AND ${tie}))`;
+  return Prisma.sql`AND (${beyond} OR ${column} IS NULL OR (${column} = ${sort} AND ${within}))`;
 }

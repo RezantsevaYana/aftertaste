@@ -117,6 +117,7 @@
   <LegalRenewalModal
     v-if="auth.user && legalRenewal && !resetToken"
     :summary="legalSummary"
+    :leaving="auth.loading"
     @accepted="legalRenewal = false"
     @logout="leaveFromLegal"
     @close="legalRenewal = false"
@@ -385,6 +386,7 @@ async function checkLegal(id: string) {
   } catch { /* Сеть подведёт — спросим при следующем входе. */ }
 }
 async function leaveFromLegal() {
+  if (auth.loading) return
   await auth.logout()
   legalRenewal.value = false
 }

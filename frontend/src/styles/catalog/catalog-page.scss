@@ -202,6 +202,13 @@
     flex-wrap: wrap;
     gap: 8px;
 
+    // Число записей — бледное, рядом с названием: подсказка, а не акцент.
+    .filter-count {
+      margin-left: 6px;
+      font-weight: 400;
+      opacity: 0.5;
+      @include lining-nums;
+    }
     > :deep(.button) { font-weight: 500; }
     > :deep(.button--primary) {
       border-color: $color-text;
