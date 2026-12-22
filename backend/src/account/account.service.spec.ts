@@ -6,7 +6,7 @@ import { validateEntry } from '../catalog/entry.js';
 
 const mock = () => ({
   builtInCategory: categoryFixture(),
-  user: { findUniqueOrThrow: vi.fn().mockResolvedValue({ plansVisible: false }), update: vi.fn() },
+  user: { findUniqueOrThrow: vi.fn().mockResolvedValue({ plansVisible: false, reviewDefault: 'private' }), update: vi.fn() },
   customCategory: { findMany: vi.fn().mockResolvedValue([]), findFirst: vi.fn().mockResolvedValue(null), create: vi.fn() },
   categorySetting: { findMany: vi.fn().mockResolvedValue([]), upsert: vi.fn() },
   entry: { groupBy: vi.fn().mockResolvedValue([]), create: vi.fn(), update: vi.fn() },
@@ -115,6 +115,16 @@ describe('Account categories and privacy', () => {
     expect(settings.categories.find(category => category.key === 'book')).toMatchObject({ count: 2, enabled: true, reviewVisibility: 'private' });
     expect(settings.categories.find(category => category.key === 'music')?.count).toBe(1);
     expect(settings.categories.find(category => category.key === 'podcast')?.enabled).toBe(false);
+  });
+
+  it('new accounts share reviews by default, and a new category row keeps that default', async () => {
+    const prisma = mock();
+    prisma.user.findUniqueOrThrow.mockResolvedValue({ plansVisible: true, reviewDefault: 'friends' });
+    const account = new AccountService(prisma as unknown as PrismaService);
+    const settings = await account.settings('owner');
+    expect(settings.categories.find(category => category.key === 'book')?.reviewVisibility).toBe('friends');
+    await account.updateCategory('owner', 'book', { enabled: false });
+    expect(prisma.categorySetting.upsert.mock.calls[0]![0].create).toMatchObject({ enabled: false, reviewVisibility: 'friends' });
   });
 
   it('hides a category by preference without deleting or changing entries', async () => {

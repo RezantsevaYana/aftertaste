@@ -1,10 +1,10 @@
 <template>
   <section class="account-settings" aria-labelledby="privacy-title" :aria-busy="preferences.saving">
     <div class="settings-heading"><h2 id="privacy-title">Приватность</h2><p>Твои правила для поиска, планов и рецензий.</p></div>
-    <p class="settings-note">Названия записей и оценки доступны другим пользователям. Личные пометки «С кем» видны только тебе.</p>
+    <p class="settings-note">{{ preferences.settings.profilesOpen ? 'Сейчас демо-режим: названия, оценки, фото и открытые рецензии видят все пользователи, не только друзья.' : 'Названия записей и оценки доступны другим пользователям, фото — только друзьям.' }} Личные пометки «С кем» видны только тебе.</p>
     <div class="setting-row">
-      <div><strong>Друзья могут видеть мои планы</strong><p>Названия и запланированные даты.</p></div>
-      <BaseSwitch :model-value="preferences.settings.plansVisible" label="Друзья могут видеть мои планы" :disabled="preferences.saving" @update:model-value="setPlans" />
+      <div><strong>{{ plansLabel }}</strong><p>Названия и запланированные даты.</p></div>
+      <BaseSwitch :model-value="preferences.settings.plansVisible" :label="plansLabel" :disabled="preferences.saving" @update:model-value="setPlans" />
     </div>
     <div class="setting-row">
       <div><strong>Находить меня в поиске</strong><p>По имени и нику в разделе «Люди». Друзья и заявки останутся.</p></div>
@@ -23,7 +23,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import type { CatalogCategory } from '@/entities/entry'
 import { usePreferencesStore } from '@/stores/preferences'
 import BaseSelect from '@/shared/ui/form/BaseSelect.vue'
@@ -33,7 +33,8 @@ import BaseToast from '@/shared/ui/feedback/BaseToast.vue'
 const preferences = usePreferencesStore()
 const error = ref('')
 const saved = ref(false)
-const visibilityOptions = [{ value: 'private', label: 'Только мне' }, { value: 'friends', label: 'Видны друзьям' }]
+const visibilityOptions = computed(() => [{ value: 'private', label: 'Только мне' }, { value: 'friends', label: `Видны ${preferences.audience.dative}` }])
+const plansLabel = computed(() => `${preferences.audience.who} могут видеть мои планы`)
 async function save(action: () => Promise<void>) {
   error.value = ''; saved.value = false
   try { await action(); saved.value = true }

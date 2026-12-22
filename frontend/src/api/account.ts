@@ -16,6 +16,8 @@ export interface AccountSettings {
   plansVisible: boolean
   searchable: boolean
   onboardingCompleted: boolean
+  /** Демо: то, что открыто друзьям, видят все пользователи. */
+  profilesOpen: boolean
   categories: AccountCategory[]
 }
 export const selectCategories = (keys: CatalogCategory[]) =>

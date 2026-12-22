@@ -41,7 +41,7 @@
           <h1 id="onboarding-title" ref="heading" tabindex="-1">Делись с <em>друзьями</em></h1>
           <p class="lead">Советуй то, что понравилось, и смотри, что советуют тебе.</p>
           <p class="explanation">Смотрели вместе? Отметь друга в «С кем» — у друга появится приглашение добавить запись со своей оценкой.</p>
-          
+          <aside class="privacy-later"><strong>{{ preferences.audience.who }} видят твои планы и рецензии.</strong><p>Так проще советовать и выбирать вместе. Скрыть можно в профиле, в разделе «Приватность»: планы — целиком, рецензии — по категориям. Рецензию отдельной записи можно закрыть прямо в ней.</p></aside>
         </div>
         <div class="onboarding-friends">
           <p class="sample-label">Пример уведомлений</p><EntryImage type="album" />

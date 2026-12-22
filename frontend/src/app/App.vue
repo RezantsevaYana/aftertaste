@@ -114,6 +114,13 @@
     @owned="linkedEntryOpen = false"
   />
   <AppInstall :enabled="auth.ready && !resetToken && !onboardingVisible" />
+  <LegalRenewalModal
+    v-if="auth.user && legalRenewal && !resetToken"
+    :summary="legalSummary"
+    @accepted="legalRenewal = false"
+    @logout="leaveFromLegal"
+    @close="legalRenewal = false"
+  />
   <ConfirmationModal
     v-if="logoutConfirmation"
     title="Выйти из аккаунта?"
@@ -148,6 +155,8 @@ import { usePreferencesStore } from '@/stores/preferences'
 import { transitionView } from '@/shared/lib/view-transition'
 import { AppInstall } from '@/features/app-install'
 import { EntryLinkDialog } from '@/features/entry-sharing'
+import { LegalRenewalModal } from '@/features/legal-consent'
+import { loadLegalAcceptance } from '@/api/legal'
 import { clearEntryLink } from '@/shared/lib/entry-link'
 import { parseRoute, routePath, type AppRoute } from '@/shared/lib/app-route'
 
@@ -297,6 +306,8 @@ async function receiveResetToken() {
   resetToken.value = token
 }
 void receiveResetToken()
+// Новая редакция условий или согласия: после входа просим подтвердить её, иначе только выход.
+const legalRenewal = ref(false)
 function finishReset() {
   resetToken.value = ''
   void auth.restore()
@@ -314,9 +325,11 @@ watch(
     onboardingError.value = ''
     preferences.reset()
     social.reset()
+    legalRenewal.value = false
     if (id) {
       void preferences.load()
       void social.load()
+      void checkLegal(id)
     }
   },
   { immediate: true },
@@ -361,6 +374,19 @@ async function openSocialPage(destination: 'people' | 'recommendations') {
 async function openPerson(id: string) {
   await openSocialPage('people')
   if (page.value === 'people') personId.value = id
+}
+const legalSummary = computed(() => preferences.settings.profilesOpen
+  ? 'Сейчас Aftertaste работает в демо-режиме: фото, открытые рецензии и планы видят все пользователи, а не только друзья. Рецензии «Только я» и скрытые планы по-прежнему видны только тебе.'
+  : 'Мы обновили условия использования и согласие на обработку данных.')
+async function checkLegal(id: string) {
+  try {
+    const { accepted } = await loadLegalAcceptance()
+    if (auth.user?.id === id) legalRenewal.value = !accepted
+  } catch { /* Сеть подведёт — спросим при следующем входе. */ }
+}
+async function leaveFromLegal() {
+  await auth.logout()
+  legalRenewal.value = false
 }
 async function logout() {
   if (!(await canLeaveCurrentPage())) return

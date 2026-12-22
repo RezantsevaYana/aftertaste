@@ -1,23 +1,19 @@
 @use "@/styles/variables" as *;
 @use "@/styles/mixins" as *;
-@include modal-actions;
-.public-entry-meta {
+// Чужая запись: остальное оформление — из entry-details-modal.scss, общего со своей.
+.detail-quiet {
   color: $color-muted;
-  font-size: 13px;
-}
-.public-review-note {
-  color: $color-muted;
-  font-size: 13px;
-  margin-top: 10px;
-}
-.public-review {
   font-size: 14px;
-  line-height: 1.7;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  margin: 10px 0 14px;
 }
-.social-error {
+.detail-row--owned {
+  .detail-row-value { color: $color-accent; font-weight: 600; }
+  :deep(svg) { color: $color-accent; }
+}
+.detail-error {
+  margin-top: -12px;
   color: $color-danger;
   font-size: 13px;
+}
+.detail-close--optional {
+  @include respond-below('mobile') { display: none; }
 }

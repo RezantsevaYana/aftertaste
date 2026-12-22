@@ -74,7 +74,10 @@ function fixture(friend = false) {
   );
   return { db, service: new SocialService(db as unknown as PrismaService) };
 }
+// Friends-only access (OPEN_PROFILES=false); the demo mode with open profiles is tested below.
 describe('Social privacy boundaries', () => {
+  beforeEach(() => vi.stubEnv('OPEN_PROFILES', 'false'));
+  afterEach(() => vi.unstubAllEnvs());
   it('opens an owned link without exposing an owner response through public projection', async () => {
     const { service, db } = fixture();
     const user = await db.user.findUnique();
@@ -98,7 +101,9 @@ describe('Social privacy boundaries', () => {
       if (result.owned) throw new Error('Unexpected owned entry');
       expect(result.entry.review).toBe(friend ? 'Друзьям' : '');
       expect(result.entry.reviewHidden).toBe(!friend);
-      expect(result.entry).not.toHaveProperty('photos');
+      // Photos only for friends, like friends-only reviews.
+      if (friend) expect(result.entry.photos).toEqual(['PRIVATE_PHOTO']);
+      else expect(result.entry).not.toHaveProperty('photos');
       expect(result.entry).not.toHaveProperty('companions');
       expect(result.entry).not.toHaveProperty('user');
     },
@@ -200,6 +205,27 @@ describe('Social privacy boundaries', () => {
       }),
     ).rejects.toBeInstanceOf(NotFoundException);
     expect(db.entry.update).not.toHaveBeenCalled();
+  });
+});
+describe('Open profiles (demo)', () => {
+  it('a stranger sees what friends see, but not a private review or hidden plans', async () => {
+    const { service, db } = fixture();
+    const result = await service.profile('viewer', 'owner');
+    expect(result.person.friend).toBe(false);
+    expect(result.canViewPlans).toBe(true);
+    expect(result.entries.map((entry) => entry.review)).toEqual(['Друзьям', '']);
+    expect(result.entries[1]!.reviewHidden).toBe(true);
+    expect(result.entries[0]!.photos).toEqual(['PRIVATE_PHOTO']);
+    expect(JSON.stringify(result)).not.toContain('Личная пометка');
+    expect(JSON.stringify(result)).not.toContain('Только мне');
+
+    const user = await db.user.findUnique();
+    db.user.findFirst.mockResolvedValue({ ...user, plansVisible: false });
+    const hidden = await service.profile('viewer', 'owner');
+    expect(hidden.canViewPlans).toBe(false);
+    expect(db.entry.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { userId: 'owner', status: 'done' } }),
+    );
   });
 });
 describe('Safe recommendation metadata', () => {

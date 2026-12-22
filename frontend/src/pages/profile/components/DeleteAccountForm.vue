@@ -2,7 +2,7 @@
   <section class="password-section delete-account" aria-labelledby="delete-account-title">
     <div class="password-section-heading">
       <h2 id="delete-account-title">Удаление аккаунта</h2>
-      <p>Удалим профиль, все записи и фото, категории, друзей, подписки и советы. Отменить это нельзя. Копии, которые друзья уже сохранили себе, останутся у них без ссылки на твой профиль.</p>
+      <p>Удалим профиль, все записи и фото, категории, друзей и советы. Отменить это нельзя. Копии, которые друзья уже сохранили себе, останутся у них без ссылки на твой профиль.</p>
     </div>
     <form class="password-form" novalidate @submit.prevent="ask">
       <BaseInput id="delete-account-password" v-model="password" label="Пароль для подтверждения" type="password" autocomplete="current-password" :disabled="deleting" :error="passwordError" />

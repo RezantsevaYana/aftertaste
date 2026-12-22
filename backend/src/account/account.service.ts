@@ -1,4 +1,5 @@
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common';
+import { profilesOpen } from '../social/social-data.js';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { builtInCategories, isReviewVisibility, normalizeCategoryName, loadBuiltInCategories } from './categories.js';
@@ -9,7 +10,7 @@ export class AccountService {
 
   async settings(userId: string) {
     const [user, custom, preferences, counts, builtIns] = await Promise.all([
-      this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { plansVisible: true, searchable: true, onboardingCompleted: true } }),
+      this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { plansVisible: true, searchable: true, onboardingCompleted: true, reviewDefault: true } }),
       this.prisma.customCategory.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } }),
       this.prisma.categorySetting.findMany({ where: { userId } }),
       this.prisma.entry.groupBy({ by: ['type', 'customCategoryId'], where: { userId }, _count: { _all: true } }),
@@ -23,13 +24,15 @@ export class AccountService {
       plansVisible: user.plansVisible,
       searchable: user.searchable,
       onboardingCompleted: user.onboardingCompleted,
+      // Demo: what friends see is open to everyone; the interface words its labels by it.
+      profilesOpen: profilesOpen(),
       categories: definitions.map(category => {
         const preference = preferences.find(item => item.categoryKey === category.key);
         const count = counts.filter(item => {
           const key = item.type === 'song' || item.type === 'album' ? 'music' : item.type === 'custom' ? `custom:${item.customCategoryId}` : item.type;
           return key === category.key;
         }).reduce((sum, item) => sum + item._count._all, 0);
-        return { ...category, enabled: preference?.enabled ?? category.defaultEnabled, reviewVisibility: preference?.reviewVisibility ?? 'private', count };
+        return { ...category, enabled: preference?.enabled ?? category.defaultEnabled, reviewVisibility: preference?.reviewVisibility ?? user.reviewDefault, count };
       }),
     };
   }
@@ -48,10 +51,12 @@ export class AccountService {
         new Set(keys).size !== keys.length) {
       throw new BadRequestException('Выбери хотя бы одну из предложенных категорий');
     }
+    const { reviewDefault } = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { reviewDefault: true } });
     // One transaction keeps a failed request from leaving a partially changed selection.
     await this.prisma.$transaction(definitions.map(category => this.prisma.categorySetting.upsert({
       where: { userId_categoryKey: { userId, categoryKey: category.key } },
-      create: { userId, categoryKey: category.key, enabled: keys.includes(category.key) },
+      // A new row keeps the account's review default instead of the column default.
+      create: { userId, categoryKey: category.key, enabled: keys.includes(category.key), reviewVisibility: reviewDefault },
       update: { enabled: keys.includes(category.key) },
     })));
     return this.settings(userId);
@@ -77,9 +82,10 @@ export class AccountService {
     };
     const defaults = await loadBuiltInCategories(this.prisma);
     const defaultEnabled = defaults.find(category => category.key === categoryKey)?.defaultEnabled ?? true;
+    const { reviewDefault } = await this.prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { reviewDefault: true } });
     await this.prisma.categorySetting.upsert({
       where: { userId_categoryKey: { userId, categoryKey } },
-      create: { userId, categoryKey, enabled: defaultEnabled, ...changes },
+      create: { userId, categoryKey, enabled: defaultEnabled, reviewVisibility: reviewDefault, ...changes },
       update: changes,
     });
     return this.settings(userId);

@@ -24,40 +24,53 @@
       <p v-if="error" class="social-error" role="alert">{{ error }} <button type="button" @click="loadProfile()">Попробовать снова</button></p>
       <template v-if="collection && !profileLoading">
         <section class="person-profile"><UserAvatar :avatar="collection.person.avatar" :first-name="collection.person.firstName" :last-name="collection.person.lastName" size="large" /><div><h1>{{ personName(collection.person) }}</h1><p>@{{ collection.person.handle }}</p></div><PersonActions :person="collection.person" allow-remove :busy="busy" :loading-action="busyPersonId === collection.person.id ? busyAction : ''" @action="act(collection.person, $event)" /></section>
-        <nav v-sliding-tabs class="social-tabs" aria-label="Коллекция пользователя"><button type="button" :aria-current="shelf === 'done' ? 'page' : undefined" @click="shelf = 'done'">Впечатления</button><button v-if="collection.canViewPlans" type="button" :aria-current="shelf === 'plan' ? 'page' : undefined" @click="shelf = 'plan'">Планы</button></nav>
-        <p v-if="!collection.canViewPlans" class="public-privacy">Планы доступны друзьям, если владелец разрешил их просмотр. Оценки впечатлений доступны всем.</p>
-        <div class="public-entry-grid"><EntryCard v-for="entry in visibleEntries" :key="entry.id" :entry="entry" readonly @open="selectedEntry = entry"><template #actions><BaseButton size="dense" :variant="copiedIds.has(entry.id) ? 'secondary' : 'primary'" :loading="copyingId === entry.id" :disabled="busy || copiedIds.has(entry.id)" @click="copy(entry)"><BaseIcon :icon="copiedIds.has(entry.id) ? 'lucide:check' : 'lucide:plus'" />{{ copiedIds.has(entry.id) ? 'Уже в коллекции' : 'В мои планы' }}</BaseButton></template></EntryCard></div>
+        <nav v-sliding-tabs class="social-tabs" aria-label="Коллекция пользователя"><button type="button" :aria-current="shelf === 'done' ? 'page' : undefined" @click="changeShelf('done')">Впечатления<span>{{ shelfCount('done') }}</span></button><button v-if="collection.canViewPlans" type="button" :aria-current="shelf === 'plan' ? 'page' : undefined" @click="changeShelf('plan')">Планы<span>{{ shelfCount('plan') }}</span></button></nav>
+        <p v-if="!collection.canViewPlans" class="public-privacy">{{ preferences.settings.profilesOpen ? 'Планы скрыты владельцем.' : 'Планы доступны друзьям, если владелец разрешил их просмотр. Оценки впечатлений доступны всем.' }}</p>
+        <div v-if="categories.length > 1" class="public-categories" role="group" aria-label="Категории"><BaseButton size="compact" :variant="category === 'all' ? 'primary' : 'secondary'" :aria-pressed="category === 'all'" @click="category = 'all'">Все</BaseButton><BaseButton v-for="item in categories" :key="item.value" size="compact" :variant="category === item.value ? 'primary' : 'secondary'" :aria-pressed="category === item.value" @click="category = item.value">{{ item.label }}</BaseButton></div>
+        <div class="public-entry-grid"><EntryCard v-for="entry in visibleEntries" :key="entry.id" :entry="entry" readonly @open="selectedEntry = entry"><template #actions>
+          <BaseButton v-if="ownStatus(entry) === 'done'" size="dense" variant="secondary" disabled><BaseIcon icon="lucide:check" />Во впечатлениях</BaseButton>
+          <template v-else>
+            <BaseButton v-if="ownStatus(entry) === 'plan'" size="dense" variant="secondary" disabled><BaseIcon icon="lucide:check" />В планах</BaseButton>
+            <BaseButton v-else size="dense" :loading="copyingId === entry.id" :disabled="busy" @click="copy(entry)"><BaseIcon icon="lucide:plus" />В мои планы</BaseButton>
+            <BaseButton size="dense" variant="secondary" :disabled="busy" :aria-label="`Уже знакомо: «${entry.title}»`" @click="knownEntry = entry">Уже знакомо</BaseButton>
+          </template>
+        </template></EntryCard></div>
         <div v-if="!visibleEntries.length" class="social-empty"><h2>Здесь пока нет записей</h2></div>
       </template>
     </template>
-    <SharedEntryDetails v-if="selectedEntry" :entry="selectedEntry" :busy="busy" :error="error" @close="selectedEntry = undefined" @copy="copy(selectedEntry)" />
+    <SharedEntryDetails v-if="selectedEntry" :entry="selectedEntry" :own-status="ownStatus(selectedEntry)" allow-known :busy="busy" :error="error" @close="selectedEntry = undefined" @copy="copy(selectedEntry)" @known="openKnown(selectedEntry)" />
+    <KnownWorkModal v-if="knownEntry" :work="knownWork(knownEntry)" :submit="submitKnown(knownEntry)" @saved="knownSaved" @close="knownEntry = undefined" />
     <BaseToast v-if="toast" :message="toast" @close="toast = ''" />
   </section>
 </template>
 <script setup lang="ts">
 import { vSlidingTabs } from '@/shared/directives/sliding-tabs'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { findPeople, loadPerson, requestFriend, acceptFriend, removeFriend, setFollowing, copyToPlans, type PersonCollection, type RemoteEntry } from '@/api/social'
+import { findPeople, loadPerson, requestFriend, acceptFriend, removeFriend, copyToPlans, markCollectionKnown, type PersonCollection, type RemoteEntry, type Work } from '@/api/social'
 import { personName, type SocialPerson } from '@/entities/person'
-import { EntryCard, EntryListSkeleton } from '@/entities/entry'
+import { EntryCard, EntryListSkeleton, catalogCategories, getCatalogCategory, type EntryStatus } from '@/entities/entry'
 import { BaseButton, BaseIcon, BaseInput, BaseToast, VinylLoader } from '@/shared/ui'
 import UserAvatar from '@/shared/ui/avatar/UserAvatar.vue'
 import PersonActions from '@/pages/people/components/PersonActions.vue'
 import { SharedEntryDetails } from '@/features/entry-sharing'
+import { KnownWorkModal } from '@/features/known-work'
 import { useSocialStore } from '@/stores/social'
+import { usePreferencesStore } from '@/stores/preferences'
 const props = defineProps<{ personId?: string }>()
 const emit = defineEmits<{ person: [id: string] }>()
-const social = useSocialStore()
+const social = useSocialStore(), preferences = usePreferencesStore()
 const tab = ref('search'), query = ref<string | number>('')
-const users = ref<SocialPerson[]>([]), counts = ref({ friends: 0, following: 0, requests: 0, outgoing: 0 }), nextCursor = ref<string | null>(null)
+const users = ref<SocialPerson[]>([]), counts = ref({ friends: 0, requests: 0, outgoing: 0 }), nextCursor = ref<string | null>(null)
 const loading = ref(false), loadingMore = ref(false), profileLoading = ref(false), busy = ref(false), error = ref(''), toast = ref('')
 const selectedId = ref(''), collection = ref<PersonCollection>(), shelf = ref<'done' | 'plan'>('done'), selectedEntry = ref<RemoteEntry>()
 const busyPersonId = ref(''), busyAction = ref('')
-const copyingId = ref(''), copiedIds = ref(new Set<string>())
+const copyingId = ref(''), knownEntry = ref<RemoteEntry>(), category = ref('all')
+// Что уже есть у меня: сервер присылает при загрузке, после действий обновляем на месте.
+const owned = ref(new Map<string, 'done' | 'plan'>())
 let version = 0, profileVersion = 0, timer: ReturnType<typeof setTimeout> | undefined
-const tabs = computed(() => [{ value: 'search', label: 'Поиск', count: undefined }, { value: 'friends', label: 'Друзья', count: counts.value.friends }, { value: 'following', label: 'Подписки', count: counts.value.following }, { value: 'requests', label: 'Заявки', count: counts.value.requests || undefined }])
-const emptyTitle = computed(() => query.value ? 'Никого не нашли' : tab.value === 'requests' ? 'Заявок нет' : tab.value === 'friends' ? 'Здесь будут твои друзья' : tab.value === 'following' ? 'Здесь будут твои подписки' : 'Кого ищем?')
-const emptyText = computed(() => query.value ? 'Попробуй другое имя или ник.' : tab.value === 'search' ? 'Введи имя, фамилию или ник — покажем совпадения.' : 'Найди кого-нибудь через поиск и загляни в коллекцию.')
+const tabs = computed(() => [{ value: 'search', label: 'Поиск', count: undefined }, { value: 'friends', label: 'Друзья', count: counts.value.friends }, { value: 'requests', label: 'Заявки', count: counts.value.requests || undefined }])
+const emptyTitle = computed(() => query.value ? 'Никого не нашли' : tab.value === 'requests' ? 'Заявок нет' : tab.value === 'friends' ? 'Здесь будут твои друзья' : 'Пока здесь никого')
+const emptyText = computed(() => query.value ? 'Попробуй другое имя или ник.' : tab.value === 'search' ? 'Когда появятся другие участники, они будут в этом списке.' : 'Найди кого-нибудь через поиск и загляни в коллекцию.')
 // Во вкладке заявок сначала ждущие ответа, затем отправленные — с подзаголовками.
 const sortedUsers = computed(() => tab.value !== 'requests' ? users.value : [...users.value].sort((a, b) => Number(a.request !== 'incoming') - Number(b.request !== 'incoming')))
 function requestHeading(index: number) {
@@ -66,7 +79,32 @@ function requestHeading(index: number) {
   if (current === previous) return ''
   return current === 'incoming' ? 'Ждут твоего ответа' : 'Отправленные заявки'
 }
-const visibleEntries = computed(() => collection.value?.entries.filter(entry => entry.status === shelf.value) ?? [])
+const shelfEntries = computed(() => collection.value?.entries.filter(entry => entry.status === shelf.value) ?? [])
+const entryCategory = (entry: RemoteEntry) => getCatalogCategory(entry.type, entry.customCategoryId)
+// Как в своей коллекции: фильтр по категориям, только те, что есть на полке.
+const categories = computed(() => {
+  const present = new Map(shelfEntries.value.map(entry => [entryCategory(entry), entry]))
+  const builtIn = catalogCategories.filter(item => present.has(item.value))
+  const custom = [...present].filter(([key]) => key.startsWith('custom:')).map(([value, entry]) => ({ value, label: entry.customCategoryName ?? 'Своя категория' })).sort((a, b) => a.label.localeCompare(b.label, 'ru'))
+  return [...builtIn, ...custom]
+})
+const visibleEntries = computed(() => category.value === 'all' ? shelfEntries.value : shelfEntries.value.filter(entry => entryCategory(entry) === category.value))
+const shelfCount = (status: EntryStatus) => collection.value?.entries.filter(entry => entry.status === status).length ?? 0
+const ownStatus = (entry: RemoteEntry) => owned.value.get(entry.id) ?? entry.ownStatus ?? null
+function changeShelf(value: 'done' | 'plan') { shelf.value = value; category.value = 'all' }
+const knownWork = (entry: RemoteEntry): Work => ({ type: entry.type, title: entry.title, artist: entry.artist ?? null, author: entry.author ?? null, director: entry.director ?? null, genre: entry.genre ?? null, customCategoryName: entry.customCategoryName ?? null })
+function openKnown(entry: RemoteEntry) { selectedEntry.value = undefined; knownEntry.value = entry }
+// Окно закрывается раньше события «saved», поэтому запись запоминаем здесь, а не в нём.
+const submitKnown = (entry: RemoteEntry) => async (draft: Parameters<typeof markCollectionKnown>[2]) => {
+  const result = await markCollectionKnown(selectedId.value, entry.id, draft)
+  owned.value.set(entry.id, 'done')
+  return result
+}
+async function knownSaved() {
+  knownEntry.value = undefined
+  await social.catalogChanged()
+  toast.value = 'Впечатление добавлено в твою коллекцию'
+}
 async function load(more = false) {
   if (more && loadingMore.value) return
   const current = ++version
@@ -84,36 +122,35 @@ async function loadProfile() {
   catch (cause) { if (current === profileVersion) { collection.value = undefined; error.value = cause instanceof Error ? cause.message : 'Не удалось загрузить коллекцию' } }
   finally { if (current === profileVersion) profileLoading.value = false }
 }
-function openPerson(id: string) { selectedId.value = id; shelf.value = 'done'; copiedIds.value = new Set(); void loadProfile() }
+function openPerson(id: string) { selectedId.value = id; shelf.value = 'done'; category.value = 'all'; owned.value = new Map(); void loadProfile() }
 function closePerson() { selectedId.value = ''; collection.value = undefined; error.value = ''; void load() }
 // Открытый профиль — часть адреса (/people/<id>); «Назад» в браузере возвращает к списку.
 watch(selectedId, id => emit('person', id))
 watch(() => props.personId, id => { if ((id ?? '') === selectedId.value) return; if (id) openPerson(id); else closePerson() })
-async function act(person: SocialPerson, action: 'accept' | 'remove' | 'request' | 'follow') {
+async function act(person: SocialPerson, action: 'accept' | 'remove' | 'request') {
   if (busy.value) return
   busy.value = true; busyPersonId.value = person.id; busyAction.value = action; error.value = ''
   try {
-    if (action === 'follow') await setFollowing(person.id, !person.following)
-    else if (action === 'request') await requestFriend(person.id)
+    if (action === 'request') await requestFriend(person.id)
     else if (action === 'accept') await acceptFriend(person.id)
     else await removeFriend(person.id)
     if (selectedId.value) await loadProfile()
     else await load()
     await social.load()
-    toast.value = action === 'accept' ? 'Теперь вы друзья. Подписка включена.' : action === 'request' ? 'Заявка отправлена' : 'Связи обновлены'
+    toast.value = action === 'accept' ? 'Теперь вы друзья' : action === 'request' ? 'Заявка отправлена' : 'Связи обновлены'
   } catch (cause) { error.value = cause instanceof Error ? cause.message : 'Не удалось сохранить изменение' }
   finally { busy.value = false; busyPersonId.value = ''; busyAction.value = '' }
 }
 async function copy(entry: RemoteEntry) {
   if (busy.value) return
   busy.value = true; copyingId.value = entry.id; error.value = ''
-  try { const result = await copyToPlans(selectedId.value, entry.id); copiedIds.value.add(entry.id); selectedEntry.value = undefined; await social.catalogChanged(); toast.value = !result.categoryEnabled ? 'План добавлен. Его категория выключена в настройках.' : result.created ? 'Добавлено в планы. Источник сохранён.' : 'Эта запись уже есть в твоей коллекции.' }
+  try { const result = await copyToPlans(selectedId.value, entry.id); owned.value.set(entry.id, result.status); selectedEntry.value = undefined; await social.catalogChanged(); toast.value = !result.categoryEnabled ? 'План добавлен. Его категория выключена в настройках.' : result.created ? 'Добавлено в планы. Источник сохранён.' : 'Эта запись уже есть в твоей коллекции.' }
   catch (cause) { error.value = cause instanceof Error ? cause.message : 'Не удалось добавить в планы' }
   finally { busy.value = false; copyingId.value = '' }
 }
 watch([tab, query], () => { clearTimeout(timer); ++version; loadingMore.value = false; timer = setTimeout(() => void load(), 250) })
 onMounted(() => { if (props.personId) openPerson(props.personId); else void load() })
 onBeforeUnmount(() => { clearTimeout(timer); version++; profileVersion++ })
-defineExpose({ openPerson, canLeave: () => !busy.value })
+defineExpose({ openPerson, canLeave: () => !busy.value && !knownEntry.value })
 </script>
 <style scoped lang="scss" src="@/styles/social/people-page.scss"></style>

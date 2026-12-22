@@ -1,6 +1,19 @@
 @use '@/styles/variables' as *;
 @use '@/styles/mixins' as *;
 
+// Серая плашка-подсказка «это можно поменять потом».
+@mixin onboarding-note {
+  max-width: 520px;
+  margin-top: 8px;
+  padding: 14px 16px;
+  border-radius: $radius-control;
+  background: $color-soft;
+  font-size: 14px;
+  line-height: 1.5;
+
+  strong { font-weight: 600; }
+}
+
 .onboarding-page {
   width: 100%;
   padding-top: 34px;
@@ -154,6 +167,11 @@
   }
 
   .onboarding-story {
+    .privacy-later {
+      @include onboarding-note;
+      max-width: 440px;
+      margin-top: 18px;
+    }
     .explanation {
       max-width: 440px;
       min-height: 48px;
@@ -247,17 +265,7 @@
       }
     }
 
-    .categories-later {
-      max-width: 520px;
-      margin-top: 8px;
-      padding: 14px 16px;
-      border-radius: $radius-control;
-      background: $color-soft;
-      font-size: 14px;
-      line-height: 1.5;
-
-      strong { font-weight: 600; }
-    }
+    .categories-later { @include onboarding-note; }
   }
 
   // Шаг «Начнём»: две карточки выбора и подсказка про случайный выбор.

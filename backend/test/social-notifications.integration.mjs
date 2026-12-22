@@ -1,4 +1,4 @@
-// Notifications, advice statuses, search privacy and self-service deletion against a local deployment.
+// Notifications, advice statuses, search and directory privacy and self-service deletion against a local deployment.
 // Run: node test/social-notifications.integration.mjs (SOCIAL_TEST_URL to change the address).
 // Every synthetic account is deleted through DELETE /api/auth/account in finally.
 import assert from 'node:assert/strict'
@@ -39,14 +39,26 @@ assert.equal(nb.body.requests.length, 1); assert.equal(nb.body.requests[0].perso
 const reqA = await api('/social/people?tab=requests&q=', 'GET', undefined, A.cookie)
 assert.equal(reqA.body.counts.requests, 0); assert.equal(reqA.body.counts.outgoing, 1); ok('у отправителя заявка считается исходящей')
 
-// Empty search does not list the directory; hidden users are not found.
-const empty = await api('/social/people?tab=search&q=', 'GET', undefined, C.cookie)
-assert.equal(empty.body.users.length, 0); ok('пустой поиск не показывает всех')
+// Empty search lists everyone who can be found; hidden users are not listed.
+async function directory(cookie) {
+  const ids = []
+  let cursor = ''
+  for (let page = 0; page < 50; page++) {
+    const r = await api(`/social/people?tab=search&q=${cursor ? `&cursor=${cursor}` : ''}`, 'GET', undefined, cookie)
+    assert.equal(r.status, 200); ids.push(...r.body.users.map(u => u.id))
+    if (!r.body.nextCursor) return ids
+    cursor = r.body.nextCursor
+  }
+  throw new Error('Слишком длинный список людей')
+}
+const listed = await directory(C.cookie)
+assert.ok(listed.includes(B.id) && listed.includes(A.id) && !listed.includes(C.id)); ok('пустой поиск показывает всех, кроме себя')
 const found = await api(`/social/people?tab=search&q=${B.handle}`, 'GET', undefined, C.cookie)
 assert.equal(found.body.users.length, 1); ok('поиск по нику находит')
 await api('/account/privacy', 'PATCH', { searchable: false }, B.cookie)
 const hidden = await api(`/social/people?tab=search&q=${B.handle}`, 'GET', undefined, C.cookie)
 assert.equal(hidden.body.users.length, 0); ok('скрытый из поиска не находится')
+assert.ok(!(await directory(C.cookie)).includes(B.id)); ok('скрытый из поиска не попадает в общий список')
 const st = await api('/account/settings', 'GET', undefined, B.cookie)
 assert.equal(st.body.searchable, false); await api('/account/privacy', 'PATCH', { searchable: true }, B.cookie); ok('настройка поиска сохраняется')
 

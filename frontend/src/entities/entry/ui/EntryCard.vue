@@ -68,6 +68,8 @@ const cardClasses = computed(() => ({
   'entry-card--favorite': props.entry.rating === RATING_MAX,
   'entry-card--low': props.entry.rating === 1,
   'entry-card--plan': isPlan.value,
+  // Чужая запись: свои действия идут строкой под текстом, оценка остаётся у названия.
+  'entry-card--row-actions': props.readonly && !!slots.actions,
 }))
 const ratingLabel = computed(() => `Оценка ${props.entry.rating} из ${RATING_MAX}`)
 // Верхняя строка: категория тегом, рядом жанр обычным текстом.

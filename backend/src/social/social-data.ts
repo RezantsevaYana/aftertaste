@@ -102,3 +102,7 @@ export function companionSnapshot(
     dateStart: entry.dateStart,
   };
 }
+// Demo (2026-12-22): what friends see is open to every signed-in user — photos, reviews
+// shared with friends, plans. A «Только я» review and hidden plans stay closed; advice and
+// «С кем» remain between friends. OPEN_PROFILES=false returns friends-only access.
+export const profilesOpen = () => process.env.OPEN_PROFILES !== 'false';

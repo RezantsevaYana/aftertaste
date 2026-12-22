@@ -12,19 +12,39 @@
     width: 100%;
     @include stagger-children(10, 35ms);
   }
+  // Вся строка открывает профиль (как строка записи); кнопки справа работают отдельно.
   .person-row {
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    padding: 16px 0;
+    margin: 0 -12px;
+    padding: 16px 12px;
     border-bottom: 1px solid $color-border;
+    border-radius: $radius-control $radius-control 0 0;
+    transition: background-color 200ms ease;
+    @media (hover: hover) {
+      &:has(.person-identity:not(:disabled)):hover { background-color: $color-hover; }
+    }
+    &:has(.person-identity:focus-visible) {
+      outline: 2px solid $color-focus;
+      outline-offset: 2px;
+    }
+    @media (prefers-reduced-motion: reduce) { transition: none; }
     @include respond-below("tablet") {
       align-items: start;
       flex-direction: column;
       gap: 12px;
-      padding: 14px 0;
+      padding: 14px 12px;
     }
+    // Пустое место и «Вы друзья» тоже открывают профиль: нажатия ловят только кнопки.
+    :deep(.person-actions) {
+      position: relative;
+      z-index: 1;
+      pointer-events: none;
+    }
+    :deep(.person-actions .button) { pointer-events: auto; }
   }
   .person-identity {
     display: inline-flex;
@@ -51,10 +71,13 @@
       font-size: 13px;
       overflow-wrap: anywhere;
     }
-    &:focus-visible {
-      outline: 2px solid $color-focus;
-      outline-offset: 4px;
+    // Область нажатия — вся строка.
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
     }
+    &:focus-visible { outline: none; }
   }
   .person-profile {
     display: flex;
@@ -98,7 +121,35 @@
     font-size: 14px;
     margin: 0 0 16px;
   }
-  // Чужая коллекция — те же строки, что в каталоге, под каждой кнопка «в планы».
+  // Фильтр по категориям — как в своей коллекции.
+  .public-categories {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 4px 0 8px;
+
+    > :deep(.button) { font-weight: 500; }
+    > :deep(.button--primary) {
+      border-color: $color-text;
+      background: $color-text;
+      &:hover:not(:disabled) { border-color: $color-text; background: $color-text; }
+    }
+
+    // На телефоне лента листается пальцем, как в каталоге.
+    @include respond-below('tablet') {
+      flex-wrap: nowrap;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 6px 5vw;
+      margin: 0 -5vw 4px;
+      scroll-padding-inline: 5vw;
+      scrollbar-width: none;
+      &::-webkit-scrollbar { display: none; }
+
+      > :deep(.button) { flex-shrink: 0; white-space: nowrap; }
+    }
+  }
+  // Чужая коллекция — те же строки, что в каталоге, справа «В мои планы» и «Уже знакомо».
   .public-entry-grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

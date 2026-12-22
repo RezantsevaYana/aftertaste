@@ -12,16 +12,20 @@
 </template>
 <script setup lang="ts">
 import { ref } from 'vue'
-import { markRecommendationKnown, type Recommendation } from '@/api/social'
+import type { Work } from '@/api/social'
 import type { EntryDraft } from '@/entities/entry'
 import { EntryFormModal } from '@/features/entry-form'
-import { useWorkPrefill } from '@/pages/recommendations/composables/useWorkPrefill'
+import { useWorkPrefill } from '@/features/known-work/useWorkPrefill'
 import { dismissModal } from '@/shared/lib/modal'
 
-const props = defineProps<{ recommendation: Recommendation }>()
+/** Форма своего впечатления о чужом произведении; куда сохранять, решает вызывающий. */
+const props = defineProps<{
+  work: Work
+  submit: (draft: EntryDraft & { useSourceCategory: boolean }) => Promise<unknown>
+}>()
 const emit = defineEmits<{ close: []; saved: [] }>()
 const { suggestedCategory, createDraft, usesSourceCategory } = useWorkPrefill(
-  () => props.recommendation.work,
+  () => props.work,
 )
 const prefill = createDraft()
 const saving = ref(false),
@@ -31,7 +35,7 @@ async function save(draft: EntryDraft) {
   saving.value = true
   error.value = ''
   try {
-    await markRecommendationKnown(props.recommendation.id, {
+    await props.submit({
       ...draft,
       useSourceCategory: usesSourceCategory(draft),
     })

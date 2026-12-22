@@ -344,12 +344,13 @@ const visibilityOptions = computed(() => [
   {
     value: 'inherit',
     label: category.value
-      ? `Как в категории: ${preferences.reviewVisibility(category.value) === 'private' ? 'только мне' : 'друзьям'}`
+      ? `Как в категории: ${preferences.reviewVisibility(category.value) === 'private' ? 'только мне' : preferences.audience.dative}`
       : 'Как в категории',
   },
   { value: 'private', label: 'Только мне' },
-  { value: 'friends', label: 'Друзьям' },
+  { value: 'friends', label: capitalize(preferences.audience.dative) },
 ])
+const capitalize = (text: string) => text[0]!.toUpperCase() + text.slice(1)
 const isMusic = computed(() => isMusicType(draft.type))
 const hasDirector = computed(() =>
   ['film', 'series', 'theatre'].includes(draft.type),

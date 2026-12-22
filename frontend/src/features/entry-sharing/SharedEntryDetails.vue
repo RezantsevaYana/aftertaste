@@ -1,31 +1,52 @@
 <template>
-  <BaseModal ref="modal" :title="entry.title" compact :before-close="() => !busy" @close="emit('close')">
+  <EntryDetails ref="modal" :entry="entry" :before-close="() => !busy" @close="emit('close')">
     <template #header-actions><CopyEntryLinkButton :entry-id="entry.id" /></template>
-    <p class="public-entry-meta">{{ categoryLabel }}<span v-if="entry.rating"> · {{ entry.rating }} / 10</span></p>
-    <p v-if="creator" class="public-entry-meta">{{ creator }}</p>
-    <p v-if="entry.reviewHidden" class="public-review-note">Рецензия скрыта владельцем.</p>
-    <p v-else class="public-review">{{ entry.review || 'Пока без рецензии.' }}</p>
-    <p v-if="error" role="alert" class="social-error">{{ error }}</p>
-    <template #actions><div class="modal__actions"><BaseButton variant="secondary" :disabled="busy" @click="modal?.requestClose()">Закрыть</BaseButton><BaseButton :loading="busy" @click="emit('copy')">Добавить в планы</BaseButton></div></template>
-  </BaseModal>
+    <template #empty-review>
+      <p v-if="!isPlan" class="detail-quiet">{{ entry.reviewHidden ? 'Рецензия скрыта владельцем.' : 'Пока без рецензии.' }}</p>
+    </template>
+    <template v-if="ownStatus" #rows>
+      <li class="detail-row detail-row--owned">
+        <BaseIcon icon="lucide:check" />
+        <span class="detail-row-label">У тебя</span>
+        <span class="detail-row-value">{{ ownStatus === 'done' ? 'Во впечатлениях' : 'В планах' }}</span>
+      </li>
+    </template>
+    <p v-if="error" role="alert" class="detail-error">{{ error }}</p>
+    <template #actions>
+      <div class="modal__actions detail-actions">
+        <!-- На телефоне есть «Назад» на обложке: место отдаём действиям. -->
+        <BaseButton :class="{ 'detail-close--optional': ownStatus !== 'done' }" variant="secondary" :disabled="busy" @click="modal?.requestClose()">Закрыть</BaseButton>
+        <div v-if="ownStatus !== 'done'" class="detail-actions-main">
+          <BaseButton v-if="allowKnown" :variant="ownStatus === 'plan' ? 'primary' : 'secondary'" :disabled="busy" @click="emit('known')">Уже знакомо</BaseButton>
+          <BaseButton v-if="ownStatus !== 'plan'" :loading="busy" @click="emit('copy')">В мои планы</BaseButton>
+        </div>
+      </div>
+    </template>
+  </EntryDetails>
 </template>
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { RemoteEntry } from '@/api/social'
-import { getEntryCategoryLabel } from '@/entities/entry'
-import { BaseButton, BaseModal } from '@/shared/ui'
+import { EntryDetails, isPlannedEntry } from '@/entities/entry'
+import { BaseButton, BaseIcon } from '@/shared/ui'
 import CopyEntryLinkButton from '@/features/entry-sharing/CopyEntryLinkButton.vue'
+
+/** Чужая запись в том же окне, что и своя; вместо правки — «В мои планы» и «Уже знакомо». */
 const props = defineProps<{
   entry: RemoteEntry
   busy: boolean
   error: string
+  /** Что из этого уже есть у смотрящего; без него — только «В мои планы». */
+  ownStatus?: 'done' | 'plan' | null
+  allowKnown?: boolean
 }>()
 const emit = defineEmits<{
   close: []
   copy: []
+  known: []
 }>()
-const modal = ref<InstanceType<typeof BaseModal>>()
-const categoryLabel = computed(() => getEntryCategoryLabel(props.entry))
-const creator = computed(() => props.entry.author || props.entry.artist || props.entry.director)
+const modal = ref<InstanceType<typeof EntryDetails>>()
+const isPlan = computed(() => isPlannedEntry(props.entry))
 </script>
+<style scoped lang="scss" src="@/styles/catalog/entry-details-modal.scss"></style>
 <style scoped lang="scss" src="@/styles/social/shared-entry-details.scss"></style>

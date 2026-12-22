@@ -7,7 +7,6 @@ export interface Person {
 }
 export interface SocialPerson extends Person {
   friend: boolean
-  following: boolean
   request: 'incoming' | 'outgoing' | null
 }
 export const personName = (person: Person) => [person.firstName, person.lastName].filter(Boolean).join(' ') || person.handle

@@ -59,7 +59,7 @@ import { contentTypes, EntryImage, type EntryDraft } from '@/entities/entry'
 import { EntryFormModal } from '@/features/entry-form'
 import { BaseButton } from '@/shared/ui'
 import UserAvatar from '@/shared/ui/avatar/UserAvatar.vue'
-import { useWorkPrefill } from '@/pages/recommendations/composables/useWorkPrefill'
+import { useWorkPrefill } from '@/features/known-work'
 import { dismissModal } from '@/shared/lib/modal'
 const props = defineProps<{
   invitation: CompanionInvitation

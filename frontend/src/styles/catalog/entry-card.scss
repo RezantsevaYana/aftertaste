@@ -388,4 +388,35 @@
       &:hover { transform: none; }
     }
   }
+
+  // Чужая запись (две кнопки): действия — отдельной строкой под текстом на любой ширине,
+  // от края текста; оценка остаётся справа от названия, пунктир ведёт к ней.
+  &--row-actions {
+    flex-wrap: wrap;
+    // Соседняя карточка в сетке выше — строки держатся вместе, а не расходятся.
+    align-content: center;
+    row-gap: 10px;
+
+    .entry-aside { display: contents; }
+    .entry-action {
+      order: 3;
+      width: 100%;
+      padding-left: 132px;
+    }
+
+    @include respond-below('tablet') {
+      row-gap: 8px;
+
+      .entry-action { padding-left: 86px; }
+    }
+
+    // Отменяем десктопный угол для одной кнопки: здесь ряд под текстом.
+    @include respond-above('tablet') {
+      &.entry-card--actionable {
+        .entry-action { position: relative; right: auto; bottom: auto; }
+        .entry-by, .entry-source { padding-right: 0; }
+      }
+      &.entry-card--actionable:not(.entry-card--plan) { min-height: 0; }
+    }
+  }
 }

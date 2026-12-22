@@ -5,7 +5,7 @@ import type { ContentType, Entry, EntryDraft } from '@/entities/entry'
 export interface PeopleResult {
   users: SocialPerson[]
   nextCursor: string | null
-  counts: { friends: number; following: number; requests: number; outgoing: number }
+  counts: { friends: number; requests: number; outgoing: number }
 }
 export interface Work {
   type: ContentType
@@ -55,7 +55,8 @@ export interface PlanResult {
   status: 'done' | 'plan'
   categoryEnabled: boolean
 }
-export type RemoteEntry = Entry & { reviewHidden: boolean }
+/** ownStatus — что из этого уже есть у смотрящего (только в коллекции человека). */
+export type RemoteEntry = Entry & { reviewHidden: boolean; ownStatus?: 'done' | 'plan' | null }
 export type LinkedEntry = { owned: true; entryId: string } | { owned: false; ownerId: string; entry: RemoteEntry }
 export async function loadEntryLink(id: string): Promise<LinkedEntry> {
   const data = await apiRequest<LinkedEntry>(`/social/entries/${path(id)}`)
@@ -84,8 +85,8 @@ export async function loadPerson(id: string): Promise<PersonCollection> {
 export const requestFriend = (id: string) => apiRequest<void>(`/social/friends/${path(id)}`, { method: 'POST' })
 export const acceptFriend = (id: string) => apiRequest<void>(`/social/friends/${path(id)}/accept`, { method: 'POST' })
 export const removeFriend = (id: string) => apiRequest<void>(`/social/friends/${path(id)}`, { method: 'DELETE' })
-export const setFollowing = (id: string, enabled: boolean) => apiRequest<void>(`/social/following/${path(id)}`, { method: enabled ? 'PUT' : 'DELETE' })
 export const copyToPlans = (personId: string, entryId: string) => apiRequest<PlanResult>(`/social/people/${path(personId)}/entries/${path(entryId)}/plan`, { method: 'POST' })
+export const markCollectionKnown = (personId: string, entryId: string, draft: EntryDraft & { useSourceCategory: boolean }) => apiRequest<{ id: string; created: boolean }>(`/social/people/${path(personId)}/entries/${path(entryId)}/known`, { method: 'POST', body: JSON.stringify(draft) })
 export const loadRecommendations = () => apiRequest<{ incoming: Recommendation[]; sent: SentRecommendation[] }>('/social/recommendations')
 export const sendRecommendation = (entryId: string, recipientIds: string[], note: string) => apiRequest<{ id: string; sent: { recipientId: string; id: string }[]; skipped: { recipientId: string; reason: 'pending' | 'accepted' | 'done' }[] }>('/social/recommendations', { method: 'POST', body: JSON.stringify({ entryId, recipientIds, note }) })
 export const loadNotifications = () => apiRequest<{ requests: FriendRequest[]; events: SocialEvent[] }>('/social/notifications')

@@ -27,6 +27,7 @@ import {
   normalize,
   pair,
   personName,
+  profilesOpen,
   publicUserSelect,
   readSnapshot,
   workKey,
@@ -142,9 +143,7 @@ export class SocialService {
         (link) => !link.accepted && link.requestedById === userId,
       ).length,
     };
-    // The directory is not listed without a query: people are found by name or nickname.
-    if (tab === 'search' && !words.length)
-      return { users: [], nextCursor: null, counts };
+    // An empty search lists everyone who allows being found: the community is still small.
     const users = await this.prisma.user.findMany({
       where: {
         id: { not: userId, ...(ids ? { in: ids } : {}) },
@@ -266,6 +265,7 @@ export class SocialService {
       select: {
         ...publicUserSelect,
         plansVisible: true,
+        reviewDefault: true,
         categorySettings: true,
       },
     });
@@ -281,13 +281,21 @@ export class SocialService {
         },
       }),
     );
-    const canViewPlans = friend && user.plansVisible;
+    // Friends' access, or everyone's while profiles are open.
+    const shared = friend || profilesOpen();
+    const canViewPlans = shared && user.plansVisible;
     const entries = await this.prisma.entry.findMany({
       where: { userId: targetId, ...(canViewPlans ? {} : { status: 'done' }) },
       include: { customCategory: true },
       orderBy: { createdAt: 'desc' },
     });
-    const defaults = await loadBuiltInCategories(this.prisma);
+    const [defaults, owned] = await Promise.all([
+      loadBuiltInCategories(this.prisma),
+      this.prisma.entry.findMany({
+        where: { userId },
+        select: ownedWorkSelect,
+      }),
+    ]);
     const safeEntries = entries
       .filter((entry) => {
         const setting = user.categorySettings.find(
@@ -300,11 +308,19 @@ export class SocialService {
           true
         );
       })
-      .map((entry) => {
-        return this.readableEntry(entry, friend, user.categorySettings);
-      });
+      .map((entry) => ({
+        ...this.readableEntry(
+          entry,
+          shared,
+          user.categorySettings,
+          user.reviewDefault,
+        ),
+        // What the viewer already has of this work: buttons depend on it.
+        ownStatus: ownedWork(owned, workKey(workSnapshot(entry)))?.status ?? null,
+      }));
     const {
       plansVisible: _plans,
+      reviewDefault: _reviews,
       categorySettings: _settings,
       ...person
     } = user;
@@ -327,19 +343,21 @@ export class SocialService {
 
   private readableEntry(
     entry: Prisma.EntryGetPayload<{ include: { customCategory: true } }>,
-    friend: boolean,
+    shared: boolean,
     settings: {
       categoryKey: string;
       reviewVisibility: 'private' | 'friends';
     }[],
+    // The owner's default for categories without their own setting.
+    reviewDefault: 'private' | 'friends',
   ) {
     const setting = settings.find(
       (item) => item.categoryKey === categoryKey(entry),
     );
     const canRead =
       entry.status === 'done' &&
-      friend &&
-      (entry.reviewVisibility ?? setting?.reviewVisibility ?? 'private') ===
+      shared &&
+      (entry.reviewVisibility ?? setting?.reviewVisibility ?? reviewDefault) ===
         'friends';
     return {
       id: entry.id,
@@ -351,6 +369,17 @@ export class SocialService {
       date: entry.date,
       dateStart: entry.dateStart,
       plannedDate: entry.plannedDate,
+      // Photos are shown with friends' access only.
+      ...(shared
+        ? {
+            photo: entry.photo,
+            photos: entry.photos,
+            primaryPhotoIndex: entry.primaryPhotoIndex,
+          }
+        : {}),
+      venue: entry.venue,
+      theatreGenre: entry.theatreGenre,
+      lectureFormat: entry.lectureFormat,
       review: canRead ? entry.review : '',
       reviewHidden: Boolean(entry.review) && !canRead,
     };
@@ -365,6 +394,7 @@ export class SocialService {
           select: {
             id: true,
             plansVisible: true,
+            reviewDefault: true,
             categorySettings: true,
             blockedAt: true,
           },
@@ -375,7 +405,9 @@ export class SocialService {
       throw new NotFoundException('Запись недоступна');
     if (entry.userId === userId)
       return { owned: true as const, entryId: entry.id };
-    const friend = await this.areFriends(this.prisma, userId, entry.user.id);
+    const shared =
+      profilesOpen() ||
+      (await this.areFriends(this.prisma, userId, entry.user.id));
     const setting = entry.user.categorySettings.find(
       (item) => item.categoryKey === categoryKey(entry),
     );
@@ -384,13 +416,18 @@ export class SocialService {
       (await defaultCategoryEnabled(this.prisma, categoryKey(entry)));
     if (
       !enabled ||
-      (entry.status === 'plan' && !(friend && entry.user.plansVisible))
+      (entry.status === 'plan' && !(shared && entry.user.plansVisible))
     )
       throw new NotFoundException('Запись недоступна');
     return {
       owned: false as const,
       ownerId: entry.user.id,
-      entry: this.readableEntry(entry, friend, entry.user.categorySettings),
+      entry: this.readableEntry(
+        entry,
+        shared,
+        entry.user.categorySettings,
+        entry.user.reviewDefault,
+      ),
     };
   }
 
@@ -461,35 +498,48 @@ export class SocialService {
         (await defaultCategoryEnabled(tx, categoryKey(entry))),
     };
   }
+  // A friend's entry the user may see: an enabled category, and plans only when shared.
+  private async sharedEntry(
+    tx: Transaction,
+    userId: string,
+    ownerId: string,
+    entryId: string,
+  ) {
+    const owner = await this.target(tx, userId, ownerId);
+    const user = await tx.user.findUniqueOrThrow({
+      where: { id: owner.id },
+      select: { plansVisible: true },
+    });
+    const entry = await tx.entry.findFirst({
+      where: { id: entryId, userId: ownerId },
+      include: { customCategory: true },
+    });
+    if (!entry) throw new NotFoundException('Запись не найдена');
+    const setting = await tx.categorySetting.findUnique({
+      where: {
+        userId_categoryKey: {
+          userId: ownerId,
+          categoryKey: categoryKey(entry),
+        },
+      },
+    });
+    if (
+      !(
+        setting?.enabled ??
+        (await defaultCategoryEnabled(tx, categoryKey(entry)))
+      ) ||
+      (entry.status === 'plan' &&
+        !(
+          user.plansVisible &&
+          (profilesOpen() || (await this.areFriends(tx, userId, ownerId)))
+        ))
+    )
+      throw new NotFoundException('Запись не найдена');
+    return entry;
+  }
   async addPlan(userId: string, ownerId: string, entryId: string) {
     return this.transaction(async (tx) => {
-      const owner = await this.target(tx, userId, ownerId);
-      const user = await tx.user.findUniqueOrThrow({
-        where: { id: owner.id },
-        select: { plansVisible: true },
-      });
-      const entry = await tx.entry.findFirst({
-        where: { id: entryId, userId: ownerId },
-        include: { customCategory: true },
-      });
-      if (!entry) throw new NotFoundException('Запись не найдена');
-      const setting = await tx.categorySetting.findUnique({
-        where: {
-          userId_categoryKey: {
-            userId: ownerId,
-            categoryKey: categoryKey(entry),
-          },
-        },
-      });
-      if (
-        !(
-          setting?.enabled ??
-          (await defaultCategoryEnabled(tx, categoryKey(entry)))
-        ) ||
-        (entry.status === 'plan' &&
-          !(user.plansVisible && (await this.areFriends(tx, userId, ownerId))))
-      )
-        throw new NotFoundException('Запись не найдена');
+      const entry = await this.sharedEntry(tx, userId, ownerId, entryId);
       return this.copyPlan(
         tx,
         userId,
@@ -498,6 +548,39 @@ export class SocialService {
         workSnapshot(entry),
         'collection',
       );
+    });
+  }
+  // «Уже знакомо» from someone's collection: the user's own impression, without a source.
+  async addKnown(
+    userId: string,
+    ownerId: string,
+    entryId: string,
+    body: unknown,
+  ) {
+    if (!body || typeof body !== 'object' || !Object.keys(body).length)
+      throw new BadRequestException('Заполни своё впечатление');
+    const draft = body as Record<string, unknown>;
+    // Decode before opening a database transaction; retries must not repeat image work.
+    await assertEntryImages(draft);
+    return this.transaction(async (tx) => {
+      const entry = await this.sharedEntry(tx, userId, ownerId, entryId);
+      const snapshot = workSnapshot(entry);
+      const existing = await this.findOwned(tx, userId, workKey(snapshot));
+      if (existing?.status === 'done')
+        throw new ConflictException(
+          'Такая запись уже есть в твоей коллекции. Можно закрыть форму и открыть свою запись.',
+        );
+      const saved = await this.saveImpression(
+        tx,
+        userId,
+        draft,
+        snapshot,
+        {},
+        existing?.id,
+      );
+      // A plan taken on advice is now done: its sender sees the result.
+      if (existing) await completeAdvice(tx, userId, saved.id);
+      return { id: saved.id, created: !existing };
     });
   }
   async recommend(userId: string, body: unknown) {

@@ -116,7 +116,8 @@ try {
   assert.equal(detail.body.director, 'Тестовый режиссёр');
   assert.equal(detail.body.plannedDate, '2026-12-10');
   assert.equal(detail.body.user.id, ids[1]);
-  assert.equal(detail.body.effectiveReviewVisibility, 'private');
+  // New accounts share reviews by default (User.reviewDefault).
+  assert.equal(detail.body.effectiveReviewVisibility, 'friends');
   for (const privateField of [
     'review',
     'photos',

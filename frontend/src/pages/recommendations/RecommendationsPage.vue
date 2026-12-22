@@ -60,7 +60,7 @@
           <UserAvatar :avatar="request.person.avatar" :first-name="request.person.firstName" :last-name="request.person.lastName" size="medium" />
           <span><strong>{{ personName(request.person) }}</strong><small>@{{ request.person.handle }} · {{ formatDay(request.createdAt) }}</small></span>
         </button>
-        <p class="social-event-text">Хочет добавить тебя в друзья. Друзья видят открытые им рецензии и могут присылать советы.</p>
+        <p class="social-event-text">Хочет добавить тебя в друзья. {{ preferences.settings.profilesOpen ? 'Друзья могут присылать советы и отмечать друг друга в «С кем».' : 'Друзья видят открытые им рецензии и могут присылать советы.' }}</p>
         <div class="recommendation-actions">
           <BaseButton size="compact" :loading="busyId === request.person.id && accepting" :disabled="!!busyId" @click="answerRequest(request.person.id, true)">Принять</BaseButton>
           <BaseButton size="compact" variant="secondary" :loading="busyId === request.person.id && !accepting" :disabled="!!busyId" @click="answerRequest(request.person.id, false)">Отклонить</BaseButton>
@@ -180,7 +180,8 @@
 
     <KnownWorkModal
       v-if="knownItem"
-      :recommendation="knownItem"
+      :work="knownItem.work"
+      :submit="draft => markRecommendationKnown(knownItem!.id, draft)"
       @saved="knownSaved"
       @close="knownItem = undefined"
     />
@@ -199,6 +200,7 @@
 import { vSlidingTabs } from '@/shared/directives/sliding-tabs'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useSocialStore, eventScope } from '@/stores/social'
+import { usePreferencesStore } from '@/stores/preferences'
 import {
   acceptFriend,
   acceptRecommendation,
@@ -215,7 +217,7 @@ import {
 } from '@/api/social'
 import { personName } from '@/entities/person'
 import CompanionInvitationCard from '@/pages/recommendations/components/CompanionInvitationCard.vue'
-import KnownWorkModal from '@/pages/recommendations/components/KnownWorkModal.vue'
+import { KnownWorkModal } from '@/features/known-work'
 import SocialEventRow from '@/pages/recommendations/components/SocialEventRow.vue'
 import { contentTypes, EntryImage, RATING_MAX } from '@/entities/entry'
 import { SharedEntryDetails } from '@/features/entry-sharing'
@@ -228,7 +230,7 @@ const emit = defineEmits<{
   people: []
   catalog: []
 }>()
-const social = useSocialStore()
+const social = useSocialStore(), preferences = usePreferencesStore()
 const firstWithNews = (['incoming', 'joint', 'friends', 'sent'] as const).find(key => social.counts[key] > 0)
 const tab = ref<Tab>(firstWithNews ?? 'incoming')
 const tabs = computed(() => [
@@ -372,7 +374,7 @@ async function answerRequest(personId: string, accept: boolean) {
   try {
     if (accept) await acceptFriend(personId)
     else await removeFriend(personId)
-    toast.value = accept ? 'Теперь вы друзья. Подписка включена.' : 'Заявка отклонена'
+    toast.value = accept ? 'Теперь вы друзья' : 'Заявка отклонена'
     await social.load()
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : 'Не удалось ответить на заявку'

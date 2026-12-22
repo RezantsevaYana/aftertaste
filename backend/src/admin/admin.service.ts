@@ -244,6 +244,7 @@ export class AdminService {
             email: true,
             blockedAt: true,
             plansVisible: true,
+            reviewDefault: true,
           },
         },
         customCategory: { select: { id: true, name: true } },
@@ -272,7 +273,10 @@ export class AdminService {
       categoryName: entry.customCategory?.name ?? category?.name ?? entry.type,
       categoryEnabled: preference?.enabled ?? category?.defaultEnabled ?? true,
       effectiveReviewVisibility:
-        entry.reviewVisibility ?? preference?.reviewVisibility ?? 'private',
+        entry.reviewVisibility ??
+        preference?.reviewVisibility ??
+        entry.user?.reviewDefault ??
+        'private',
     };
   }
   async categories(raw: Record<string, unknown>) {

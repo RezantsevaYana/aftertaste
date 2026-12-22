@@ -9,15 +9,15 @@
       <BaseButton size="compact" variant="secondary" :disabled="busy" :loading="loadingAction === 'remove'" @click="emit('action', 'remove')">Отклонить</BaseButton>
     </template>
     <BaseButton v-else-if="person.request === 'outgoing'" size="compact" variant="secondary" :disabled="busy" :loading="loadingAction === 'remove'" @click="emit('action', 'remove')">Отменить заявку</BaseButton>
-    <BaseButton v-else size="compact" variant="secondary" :disabled="busy" :loading="loadingAction === 'request'" @click="emit('action', 'request')">Добавить в друзья</BaseButton>
-    <BaseButton size="compact" :variant="person.following ? 'secondary' : 'primary'" :disabled="busy" :aria-pressed="person.following" :loading="loadingAction === 'follow'" @click="emit('action', 'follow')">{{ person.following ? 'Отписаться' : 'Подписаться' }}</BaseButton>
-    <ConfirmationModal v-if="confirmRemove" title="Удалить из друзей?" message="Подписки сохранятся, а доступ к рецензиям и планам для друзей закроется." confirm-label="Удалить из друзей" @close="confirmRemove = false" @confirm="confirmRemove = false; emit('action', 'remove')" />
+    <BaseButton v-else size="compact" :disabled="busy" :loading="loadingAction === 'request'" @click="emit('action', 'request')">Добавить в друзья</BaseButton>
+    <ConfirmationModal v-if="confirmRemove" title="Удалить из друзей?" :message="preferences.settings.profilesOpen ? 'Советы и отметки «С кем» между вами станут недоступны.' : 'Доступ к планам, фото и рецензиям для друзей закроется у обоих.'" confirm-label="Удалить из друзей" @close="confirmRemove = false" @confirm="confirmRemove = false; emit('action', 'remove')" />
   </div>
 </template>
 <script setup lang="ts">
 import { ref } from 'vue'
 import type { SocialPerson } from '@/entities/person'
 import { BaseButton, BaseIcon, ConfirmationModal } from '@/shared/ui'
+import { usePreferencesStore } from '@/stores/preferences'
 defineProps<{
   person: SocialPerson
   busy: boolean
@@ -25,8 +25,9 @@ defineProps<{
   allowRemove?: boolean
 }>()
 const emit = defineEmits<{
-  action: [action: 'accept' | 'remove' | 'request' | 'follow']
+  action: [action: 'accept' | 'remove' | 'request']
 }>()
 const confirmRemove = ref(false)
+const preferences = usePreferencesStore()
 </script>
 <style scoped lang="scss" src="@/styles/social/person-actions.scss"></style>

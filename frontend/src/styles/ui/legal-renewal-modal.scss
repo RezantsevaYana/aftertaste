@@ -1,0 +1,13 @@
+@use "@/styles/variables" as *;
+@use "@/styles/mixins" as *;
+@include modal-actions;
+.legal-renewal-text {
+  margin-bottom: 16px;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.legal-renewal-error {
+  margin-top: 12px;
+  color: $color-danger;
+  font-size: 13px;
+}

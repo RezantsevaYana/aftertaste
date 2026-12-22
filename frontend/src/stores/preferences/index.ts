@@ -4,7 +4,7 @@ import { completeOnboarding, selectCategories, createCategory, deleteCategory, l
 import type { CatalogCategory } from '@/entities/entry'
 
 export const usePreferencesStore = defineStore('preferences', () => {
-  const settings = ref<AccountSettings>({ plansVisible: false, searchable: true, onboardingCompleted: true, categories: [] })
+  const settings = ref<AccountSettings>({ plansVisible: false, searchable: true, onboardingCompleted: true, profilesOpen: false, categories: [] })
   const ready = ref(false)
   const loading = ref(false)
   const saving = ref(false)
@@ -13,10 +13,14 @@ export const usePreferencesStore = defineStore('preferences', () => {
   const categories = computed(() => settings.value.categories)
   const enabledCategories = computed(() => categories.value.filter(category => category.enabled))
   const categoryOptions = computed(() => enabledCategories.value.map(category => ({ value: category.key, label: category.name })))
+  // Кому видно открытое «друзьям»: в демо-режиме (сервер, OPEN_PROFILES) — всем пользователям.
+  const audience = computed(() => settings.value.profilesOpen
+    ? { label: 'Все пользователи', short: 'все', dative: 'всем', who: 'Другие пользователи' }
+    : { label: 'Друзья', short: 'друзья', dative: 'друзьям', who: 'Друзья' })
 
   function reset() {
     generation++
-    settings.value = { plansVisible: false, searchable: true, onboardingCompleted: true, categories: [] }
+    settings.value = { plansVisible: false, searchable: true, onboardingCompleted: true, profilesOpen: false, categories: [] }
     ready.value = false
     loading.value = false
     error.value = ''
@@ -80,5 +84,5 @@ export const usePreferencesStore = defineStore('preferences', () => {
   function isEnabled(key: CatalogCategory) { return categories.value.some(category => category.key === key && category.enabled) }
   function reviewVisibility(key: CatalogCategory): ReviewVisibility { return categories.value.find(category => category.key === key)?.reviewVisibility ?? 'private' }
 
-  return { settings, categories, enabledCategories, categoryOptions, ready, loading, saving, error, reset, load, setCategoryEnabled, setReviewVisibility, addCategory, removeCategory, saveCategorySelection, finishOnboarding, setPlansVisible, setSearchable, isEnabled, reviewVisibility }
+  return { settings, audience, categories, enabledCategories, categoryOptions, ready, loading, saving, error, reset, load, setCategoryEnabled, setReviewVisibility, addCategory, removeCategory, saveCategorySelection, finishOnboarding, setPlansVisible, setSearchable, isEnabled, reviewVisibility }
 })

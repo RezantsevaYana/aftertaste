@@ -68,6 +68,15 @@ export class SocialController {
   ) {
     return this.social.addPlan(req.user.id, id, entryId);
   }
+  @Post('people/:id/entries/:entryId/known')
+  known(
+    @Req() req: AuthRequest,
+    @Param('id') id: string,
+    @Param('entryId') entryId: string,
+    @Body() body: unknown,
+  ) {
+    return this.social.addKnown(req.user.id, id, entryId, body);
+  }
   @Get('recommendations')
   recommendations(@Req() req: AuthRequest) {
     return this.social.recommendations(req.user.id);

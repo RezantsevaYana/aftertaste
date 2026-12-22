@@ -20,6 +20,11 @@ export const loadLegalDocuments = () =>
   apiRequest<{ documents: LegalMetadata[] }>('/legal')
 export const loadLegalDocument = (key: LegalKey) =>
   apiRequest<LegalDocument>(`/legal/${key}`)
+/** Подтвердил ли аккаунт текущие редакции условий и согласия. */
+export const loadLegalAcceptance = () =>
+  apiRequest<{ accepted: boolean }>('/legal/acceptance')
+export const acceptLegal = (consents: Consents) =>
+  apiRequest<{ accepted: true }>('/legal/acceptance', { method: 'POST', body: JSON.stringify({ consents }) })
 export function legalPayload(
   documents: LegalMetadata[],
   terms: boolean,
