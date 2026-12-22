@@ -71,6 +71,7 @@
         @click.stop="clear"
       />
       <label :id="labelId" class="field__label" :for="id">{{ label }}</label>
+      <span v-if="optional" :id="`${id}-optional`" class="field__optional">необязательно</span>
       <Teleport :to="popupTarget">
       <ul v-if="isOpen" ref="dropdown" :style="floatingStyles" :id="listId" class="select-dropdown" role="listbox" :aria-labelledby="labelId">
         <li
@@ -112,6 +113,8 @@ const props = defineProps<{
   disabled?: boolean
   clearable?: boolean
   allowCustom?: boolean
+  /** Тихая пометка «необязательно» справа в пустом поле; подпись не меняется. */
+  optional?: boolean
   options: readonly {
     value: string
     label: string
@@ -162,7 +165,7 @@ const labelId = computed(() => `${props.id}-label`)
 const listId = computed(() => `${props.id}-options`)
 const errorId = computed(() => `${props.id}-error`)
 const hintId = computed(() => `${props.id}-hint`)
-const describedBy = computed(() => [props.error ? errorId.value : '', props.allowCustom ? hintId.value : ''].filter(Boolean).join(' ') || undefined)
+const describedBy = computed(() => [props.error ? errorId.value : '', props.allowCustom ? hintId.value : '', props.optional ? `${props.id}-optional` : ''].filter(Boolean).join(' ') || undefined)
 const activeOptionId = computed(() => isOpen.value && activeIndex.value >= 0 ? optionId(activeIndex.value) : undefined)
 let search = ''
 let lastKeyTime = 0

@@ -70,6 +70,7 @@
         @click.stop="clearDate"
       />
       <label class="field__label" :for="id">{{ label }}</label>
+      <span v-if="optional" :id="`${id}-optional`" class="field__optional">необязательно</span>
       <small v-if="error" :id="errorId" class="field__error" role="alert">{{ error }}</small>
     </div>
     <span v-if="error !== undefined" class="field__error-space" aria-hidden="true">{{ error || ' ' }}</span>
@@ -94,6 +95,8 @@ const props = defineProps<{
   range?: boolean
   filterModes?: boolean
   error?: string
+  /** Тихая пометка «необязательно» справа в пустом поле; подпись не меняется. */
+  optional?: boolean
 }>()
 const emit = defineEmits<{
   blur: []
@@ -164,7 +167,7 @@ const ariaLabels = computed(() => ({
   toggleOverlay: 'Переключить выбор месяца и года',
 }))
 const errorId = computed(() => `${props.id}-error`)
-const describedBy = computed(() => props.error ? errorId.value : undefined)
+const describedBy = computed(() => [props.error ? errorId.value : '', props.optional ? `${props.id}-optional` : ''].filter(Boolean).join(' ') || undefined)
 const hasValue = computed(() => Array.isArray(model.value) ? model.value.some(Boolean) : !!model.value)
 const clearLabel = computed(() => `Очистить ${props.label.toLowerCase()}`)
 const fieldClasses = computed(() => ({ 'field--validated': props.error !== undefined, 'field--invalid': !!props.error, 'field--filled': hasValue.value || isOpen.value }))

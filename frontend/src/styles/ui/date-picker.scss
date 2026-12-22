@@ -88,3 +88,7 @@
 :global(.aftertaste-datepicker-month .dp--year-mode-picker) {
   display: none;
 }
+
+.field {
+  @include field-optional(44px);
+}

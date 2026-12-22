@@ -54,3 +54,7 @@
     }
   }
 }
+
+.field {
+  @include field-optional(16px, 22px);
+}

@@ -6,6 +6,7 @@
         <BaseIcon icon="lucide:users-round" />
       </button>
       <label class="field__label" :for="id">С кем</label>
+      <span v-if="!names" class="field__optional" aria-hidden="true">необязательно</span>
     </div>
   </div>
   <EntryCompanionsModal v-if="open" :companions="companions" :plan="plan" @close="open = false" @saved="companions = $event" />

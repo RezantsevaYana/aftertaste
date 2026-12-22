@@ -692,3 +692,25 @@
   animation: ui-pop 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
   @media (prefers-reduced-motion: reduce) { animation: none; }
 }
+
+// Тихая пометка «необязательно» справа в пустом поле, в стиле подписи «необязательно · до 6 фото»
+// у фото. Подпись поля не меняется; пометка исчезает, когда в поле курсор, значение или список открыт.
+@mixin field-optional($right: 16px, $top: 50%) {
+  .field__optional {
+    position: absolute;
+    top: $top;
+    right: $right;
+    transform: translateY(-50%);
+    color: $color-muted;
+    font-size: 12px;
+    line-height: 1;
+    pointer-events: none;
+    white-space: nowrap;
+    transition: opacity 0.15s ease;
+  }
+  &.field--filled .field__optional,
+  &.field--open .field__optional,
+  .field__control:focus-within .field__optional {
+    opacity: 0;
+  }
+}

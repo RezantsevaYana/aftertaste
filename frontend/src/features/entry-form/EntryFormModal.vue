@@ -59,6 +59,7 @@
               label="Исполнитель"
               placeholder="Имя исполнителя или название группы"
               :required="!isPlan"
+              :optional="isPlan"
               maxlength="200"
             />
           </SmoothReveal>
@@ -77,6 +78,7 @@
               v-model="draft.director"
               :error="fieldErrors.director"
               label="Режиссёр"
+              optional
               maxlength="200"
             />
           </SmoothReveal>
@@ -86,6 +88,7 @@
               v-model="draft.author"
               :error="fieldErrors.author"
               label="Автор"
+              optional
               maxlength="200"
             />
           </SmoothReveal>
@@ -95,6 +98,7 @@
               v-model="draft.genre"
               :error="fieldErrors.genre"
               label="Жанр"
+              optional
               :options="genreOptions"
               allow-custom
               clearable
@@ -107,6 +111,7 @@
               v-model="theatreGenre"
               :error="fieldErrors.theatreGenre"
               label="Жанр"
+              optional
               :options="theatreGenreOptions"
             />
           </SmoothReveal>
@@ -123,6 +128,7 @@
               v-model="draft.venue"
               :error="fieldErrors.venue"
               :label="venueField.label"
+              optional
               :placeholder="venueField.placeholder"
               maxlength="200"
             />
@@ -141,6 +147,7 @@
           v-model="draft.review"
           :error="fieldErrors.review"
           :label="isPlan ? 'Заметка' : 'Рецензия'"
+          optional
           :placeholder="
             isPlan
               ? 'Почему хочется вернуться к этому?'
@@ -164,6 +171,7 @@
           :range="isDateRange"
           :error="fieldErrors.month"
           :label="monthLabel"
+          :optional="isPlan"
           min="1900-01-01"
           :max="maxDate"
         />
