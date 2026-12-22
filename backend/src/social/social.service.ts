@@ -979,6 +979,8 @@ export class SocialService {
         id: row.id,
         person: row.sender,
         work: row.snapshot,
+        // The inviter's own entry: the invitation opens it like any friend's entry.
+        entryId: row.entryId,
         createdAt: row.createdAt,
       }));
   }

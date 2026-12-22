@@ -100,6 +100,8 @@ export const saveCompanions = (entryId: string, companions: Companion[]) => apiR
 export interface CompanionInvitation {
   id: string
   person: Person
+  /** Запись отметившего; null, если её уже удалили. */
+  entryId: string | null
   createdAt: string
   work: Work & { venue: string | null; lectureFormat?: EntryDraft['lectureFormat'] | null; theatreGenre: EntryDraft['theatreGenre'] | null; month: string | null; date: string | null; dateStart: string | null }
 }

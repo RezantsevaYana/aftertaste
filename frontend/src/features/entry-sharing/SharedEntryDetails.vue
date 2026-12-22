@@ -15,8 +15,10 @@
     <template #actions>
       <div class="modal__actions detail-actions">
         <!-- На телефоне есть «Назад» на обложке: место отдаём действиям. -->
-        <BaseButton :class="{ 'detail-close--optional': ownStatus !== 'done' }" variant="secondary" :disabled="busy" @click="modal?.requestClose()">Закрыть</BaseButton>
-        <div v-if="ownStatus !== 'done'" class="detail-actions-main">
+        <BaseButton :class="{ 'detail-close--optional': ownStatus !== 'done' || $slots['main-actions'] }" variant="secondary" :disabled="busy" @click="modal?.requestClose()">Закрыть</BaseButton>
+        <!-- main-actions заменяет «Уже знакомо / В мои планы», когда у окна своё главное действие. -->
+        <div v-if="$slots['main-actions']" class="detail-actions-main"><slot name="main-actions" /></div>
+        <div v-else-if="ownStatus !== 'done'" class="detail-actions-main">
           <BaseButton v-if="allowKnown" :variant="ownStatus === 'plan' ? 'primary' : 'secondary'" :disabled="busy" @click="emit('known')">Уже знакомо</BaseButton>
           <BaseButton v-if="ownStatus !== 'plan'" :loading="busy" @click="emit('copy')">В мои планы</BaseButton>
         </div>

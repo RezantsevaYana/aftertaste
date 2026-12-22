@@ -40,6 +40,50 @@
     > div {
       min-width: 0;
     }
+    // Нажимается вся строка: открывает запись друга. Видно сразу, без наведения:
+    // мягкая подложка с рамкой и «Посмотреть запись ›» справа, как у ссылки.
+    &--link {
+      width: 100%;
+      padding: 10px 14px 10px 10px;
+      border: 1px solid $color-border;
+      border-radius: 10px;
+      background: $color-soft;
+      color: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+      @media (hover: hover) {
+        &:hover:not(:disabled) {
+          border-color: $color-accent;
+          .invitation-open { color: $color-accent; }
+        }
+      }
+      &:active:not(:disabled) { border-color: $color-accent; }
+      &:focus-visible {
+        outline: 2px solid $color-focus;
+        outline-offset: 2px;
+      }
+      &:disabled {
+        cursor: progress;
+      }
+    }
+    .invitation-open {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-left: auto;
+      flex-shrink: 0;
+      color: $color-muted;
+      font-size: 13px;
+      font-weight: 500;
+      transition: color 0.15s ease;
+      :deep(svg) { width: 18px; height: 18px; }
+      // Подпись только на широком экране; на телефоне и планшете — одна стрелка,
+      // чтобы название не сжималось.
+      @include respond-below('tablet') {
+        .invitation-open-label { display: none; }
+      }
+    }
     h2 {
       margin: 0;
       font: 600 26px/1.1 $font-display;

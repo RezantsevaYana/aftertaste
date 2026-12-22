@@ -14,21 +14,31 @@
     <p class="invitation-message">
       Тебя отметили в «С кем». Добавишь запись к себе, со своей оценкой?
     </p>
-    <div class="invitation-work">
+    <component
+      :is="invitation.entryId ? 'button' : 'div'"
+      class="invitation-work"
+      :class="{ 'invitation-work--link': invitation.entryId }"
+      v-bind="invitation.entryId ? { type: 'button', disabled: busy, 'aria-label': `Открыть запись «${invitation.work.title}»` } : {}"
+      @click="invitation.entryId && view()"
+    >
       <EntryImage :type="invitation.work.type" />
       <div>
         <h2>{{ invitation.work.title }}</h2>
-        <p>{{ description }}</p>
+        <p>{{ opening ? 'Открываем…' : description }}</p>
       </div>
-    </div>
+      <span v-if="invitation.entryId" class="invitation-open" aria-hidden="true">
+        <span class="invitation-open-label">Посмотреть запись</span>
+        <BaseIcon icon="lucide:chevron-right" />
+      </span>
+    </component>
     <div class="invitation-actions">
-      <BaseButton size="compact" :disabled="saving || !!prefill" @click="open"
+      <BaseButton size="compact" :disabled="busy || !!prefill" @click="open"
         >Добавить впечатление</BaseButton
       ><BaseButton
         variant="secondary"
         size="compact"
         :loading="dismissing"
-        :disabled="saving || !!prefill"
+        :disabled="saving || opening || !!prefill"
         @click="dismiss"
         >Отклонить</BaseButton
       >
@@ -36,6 +46,17 @@
     <p v-if="error && !prefill" class="invitation-error" role="alert">
       {{ error }}
     </p>
+    <SharedEntryDetails
+      v-if="viewed"
+      :entry="viewed"
+      :busy="false"
+      error=""
+      @close="viewed = undefined"
+    >
+      <template #main-actions>
+        <BaseButton @click="addFromDetails">Добавить впечатление</BaseButton>
+      </template>
+    </SharedEntryDetails>
     <EntryFormModal
       v-if="prefill"
       :prefill="prefill"
@@ -52,12 +73,15 @@ import { computed, onBeforeUnmount, ref } from 'vue'
 import {
   acceptCompanionInvitation,
   dismissCompanionInvitation,
+  loadEntryLink,
   type CompanionInvitation,
+  type RemoteEntry,
 } from '@/api/social'
+import { SharedEntryDetails } from '@/features/entry-sharing'
 import { personName } from '@/entities/person'
 import { contentTypes, EntryImage, type EntryDraft } from '@/entities/entry'
 import { EntryFormModal } from '@/features/entry-form'
-import { BaseButton } from '@/shared/ui'
+import { BaseButton, BaseIcon } from '@/shared/ui'
 import UserAvatar from '@/shared/ui/avatar/UserAvatar.vue'
 import { useWorkPrefill } from '@/features/known-work'
 import { dismissModal } from '@/shared/lib/modal'
@@ -73,6 +97,28 @@ const prefill = ref<EntryDraft>()
 const saving = ref(false),
   dismissing = ref(false),
   error = ref('')
+const viewed = ref<RemoteEntry>()
+const opening = ref(false)
+const busy = computed(() => saving.value || dismissing.value || opening.value)
+/** Открывает запись отметившего в том же окне, что и в его коллекции. */
+async function view() {
+  if (!props.invitation.entryId || busy.value) return
+  opening.value = true
+  error.value = ''
+  try {
+    const link = await loadEntryLink(props.invitation.entryId)
+    if (!link.owned) viewed.value = link.entry
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : 'Не удалось открыть запись'
+  } finally {
+    opening.value = false
+  }
+}
+async function addFromDetails() {
+  await dismissModal(document.querySelector('dialog:has(.detail-actions)'))
+  viewed.value = undefined
+  open()
+}
 const senderName = computed(() => personName(props.invitation.person))
 const description = computed(() =>
   [

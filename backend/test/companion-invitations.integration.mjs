@@ -99,6 +99,11 @@ try {
   const [invitation] = await inbox();
   assert.ok(invitation);
   assert.equal(invitation.work.title, source.title);
+  // The invitation opens the inviter's entry: the id leads to a readable friend entry.
+  assert.equal(invitation.entryId, source.id);
+  const linked = await request(1, `/social/entries/${source.id}`);
+  assert.equal(linked.status, 200);
+  assert.equal(linked.body.entry.title, source.title);
   assert.equal(invitation.work.date, source.date);
   for (const field of ['rating', 'review', 'photos', 'photo', 'companions'])
     assert.ok(!(field in invitation.work), field);
