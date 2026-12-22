@@ -66,7 +66,36 @@ try {
   assert.deepEqual((await request(`/admin/feedback/${message.id}`, 0)).body.photos, [png]);
   assert.equal((await request(`/admin/feedback/${randomUUID()}`, 0)).status, 404);
 
-  for (let i = 0; i < 8; i++)
+  // «Сделано»: only admins, boolean only, the list filters by it, repeats keep the time, audit without text.
+  const status = (id, owner, body) => request(`/admin/feedback/${id}/status`, owner, 'PATCH', body);
+  assert.equal((await status(message.id, 1, { resolved: true })).status, 403);
+  assert.equal((await status(message.id, 0, { resolved: 'yes' })).status, 400);
+  assert.equal((await status(randomUUID(), 0, { resolved: true })).status, 404);
+  const resolved = await status(message.id, 0, { resolved: true });
+  assert.equal(resolved.status, 200);
+  assert.ok(resolved.body.resolvedAt);
+  assert.equal((await status(message.id, 0, { resolved: true })).body.resolvedAt, resolved.body.resolvedAt);
+  const ids_ = (query) => request(`/admin/feedback?${query}`, 0).then((r) => r.body.items.map((item) => item.id));
+  assert.ok((await ids_('status=resolved')).includes(message.id));
+  assert.ok(!(await ids_('status=open')).includes(message.id));
+  assert.ok((await ids_('status=open')).includes(twin.id));
+  assert.equal((await request('/admin/feedback?status=x', 0)).status, 400);
+  assert.equal((await status(message.id, 0, { resolved: false })).body.resolvedAt, null);
+  assert.deepEqual(
+    (await db.adminAuditLog.findMany({ where: { targetId: message.id }, orderBy: { createdAt: 'asc' } })).map((row) => row.action),
+    ['feedback.resolve', 'feedback.reopen'],
+  );
+  // Deleting a message: only admins, then it is gone and the audit keeps no text.
+  assert.equal((await request(`/admin/feedback/${twin.id}`, 1, 'DELETE')).status, 403);
+  assert.equal((await request(`/admin/feedback/${twin.id}`, 0, 'DELETE')).status, 200);
+  assert.equal((await request(`/admin/feedback/${twin.id}`, 0, 'DELETE')).status, 404);
+  assert.equal(await db.feedback.count({ where: { id: twin.id } }), 0);
+  const audit = await db.adminAuditLog.findFirst({ where: { targetId: twin.id, action: 'feedback.delete' } });
+  assert.deepEqual(audit.before, { kind: 'idea', resolved: false });
+  assert.ok(!JSON.stringify(audit).includes('Тёмная тема'));
+
+  // The hourly limit counts stored messages: one of the two was deleted above, so nine more fit.
+  for (let i = 0; i < 9; i++)
     assert.equal((await request('/feedback', 1, 'POST', { ...twin, id: randomUUID() })).status, 204);
   assert.equal((await request('/feedback', 1, 'POST', { ...twin, id: randomUUID() })).status, 429);
 
@@ -75,10 +104,10 @@ try {
     userRequestConfirmed: true,
   });
   assert.equal(deleted.status, 200);
-  assert.equal(await db.feedback.count({ where: { id: { in: [message.id, twin.id] } } }), 0);
+  assert.equal(await db.feedback.count({ where: { id: message.id } }), 0);
   console.log('Feedback integration: OK');
 } finally {
-  await db.adminAuditLog.deleteMany({ where: { targetId: { in: ids } } });
+  await db.adminAuditLog.deleteMany({ where: { OR: [{ targetId: { in: ids } }, { targetType: 'feedback', actorId: ids[0] }] } });
   await db.user.deleteMany({ where: { id: { in: ids } } });
   await db.$disconnect();
 }

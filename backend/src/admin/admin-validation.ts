@@ -60,6 +60,11 @@ export function categoryChanges(body: unknown) {
   };
 }
 
+export function feedbackResolution(body: unknown) {
+  if (!body || typeof body !== 'object' || Array.isArray(body) || typeof (body as Record<string, unknown>).resolved !== 'boolean')
+    throw new BadRequestException('Укажи, сделано ли сообщение');
+  return { resolved: (body as { resolved: boolean }).resolved };
+}
 export function userDeletion(body: unknown) {
   if (!body || typeof body !== 'object' || Array.isArray(body))
     throw new BadRequestException('Подтверди удаление аккаунта');

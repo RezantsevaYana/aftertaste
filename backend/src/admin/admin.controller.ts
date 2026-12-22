@@ -62,6 +62,19 @@ export class AdminController {
   @Get('feedback/:id') feedbackItem(@Param('id') id: string) {
     return this.admin.feedbackItem(id);
   }
+  @Patch('feedback/:id/status') resolveFeedback(
+    @Req() request: AuthRequest,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    return this.admin.resolveFeedback(request.user.id, id, body);
+  }
+  @Delete('feedback/:id') deleteFeedback(
+    @Req() request: AuthRequest,
+    @Param('id') id: string,
+  ) {
+    return this.admin.deleteFeedback(request.user.id, id);
+  }
   @Get('audit') audit(@Query() query: Record<string, unknown>) {
     return this.admin.audit(query);
   }

@@ -105,7 +105,10 @@
         /><AdminCategories
           v-else-if="section === 'categories'"
           @changed="loadOverview"
-        /><AdminFeedback v-else-if="section === 'feedback'" /><AdminAudit
+        /><AdminFeedback
+          v-else-if="section === 'feedback'"
+          @changed="loadOverview"
+        /><AdminAudit
           v-else
         />
       </main>

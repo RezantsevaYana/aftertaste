@@ -74,6 +74,9 @@ const actionLabels: Record<string, string> = {
   'user.block': 'Блокировка',
   'user.unblock': 'Восстановление доступа',
   'category.update': 'Настройка категории',
+  'feedback.resolve': 'Сообщение отмечено сделанным',
+  'feedback.reopen': 'Сообщение возвращено в работу',
+  'feedback.delete': 'Удаление сообщения',
   'admin.grant': 'Выдача прав администратора',
 }
 const rows = computed(

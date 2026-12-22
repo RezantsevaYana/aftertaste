@@ -232,6 +232,15 @@
       background: $color-danger-soft;
       color: $color-danger;
     }
+    // «Сделано» — тихая отметка в цвете бренда, без «успешного» зелёного.
+    &--done {
+      background: $color-accent-soft;
+      color: $color-accent;
+    }
+  }
+  // Сделанное сообщение бледнеет, чтобы новые читались первыми.
+  .admin-row--resolved td:not([data-actions]) {
+    opacity: 0.55;
   }
   .admin-muted {
     color: $color-muted;

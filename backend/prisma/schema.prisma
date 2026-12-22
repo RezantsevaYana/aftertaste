@@ -49,6 +49,8 @@ model Feedback {
   text      String       @db.VarChar(4000)
   photos    String[]     @default([])
   createdAt DateTime     @default(now())
+  /// Set when an admin marks the message as handled; NULL while it is open.
+  resolvedAt DateTime?
 
   @@index([createdAt, id])
   @@index([userId, createdAt])

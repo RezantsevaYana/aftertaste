@@ -10,6 +10,15 @@
   overflow-wrap: anywhere;
 }
 
+.admin-feedback-resolved {
+  display: inline-flex;
+  margin: 0 0 14px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: $color-accent-soft;
+  color: $color-accent;
+  font-size: 12px;
+}
 .admin-feedback-error { margin: 0 0 16px; color: $color-danger; }
 
 .admin-feedback-text {

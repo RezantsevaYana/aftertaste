@@ -14,8 +14,7 @@ import {
 import {
   adminQuery,
   categoryChanges,
-  userDeletion,
-} from './admin-validation.js';
+  userDeletion, feedbackResolution } from './admin-validation.js';
 
 const userColumns = {
   id: true,
@@ -38,7 +37,8 @@ export class AdminService {
       this.prisma.entry.count(),
       this.prisma.entry.count({ where: { status: 'plan' } }),
       this.prisma.user.count({ where: { blockedAt: { not: null } } }),
-      this.prisma.feedback.count(),
+      // The sidebar counts messages that still need attention.
+      this.prisma.feedback.count({ where: { resolvedAt: null } }),
     ]);
     return { users, entries, plans, blocked, feedback };
   }
@@ -366,11 +366,15 @@ export class AdminService {
   async feedback(raw: Record<string, unknown>) {
     const { page, take, skip, text } = adminQuery(raw);
     const kind = text('kind');
+    const status = text('status');
     if (!['', 'bug', 'idea'].includes(kind))
       throw new BadRequestException('Неизвестный тип сообщения');
-    const where: Prisma.FeedbackWhereInput = kind
-      ? { kind: kind as 'bug' | 'idea' }
-      : {};
+    if (!['', 'open', 'resolved'].includes(status))
+      throw new BadRequestException('Неизвестный статус сообщения');
+    const where: Prisma.FeedbackWhereInput = {
+      ...(kind ? { kind: kind as 'bug' | 'idea' } : {}),
+      ...(status ? { resolvedAt: status === 'resolved' ? { not: null } : null } : {}),
+    };
     const [items, total] = await Promise.all([
       this.prisma.feedback.findMany({
         where,
@@ -383,6 +387,7 @@ export class AdminService {
           kind: true,
           text: true,
           createdAt: true,
+          resolvedAt: true,
           user: { select: { handle: true, email: true } },
         },
       }),
@@ -412,6 +417,32 @@ export class AdminService {
     });
     if (!item) throw new NotFoundException('Сообщение не найдено или уже удалено');
     return item;
+  }
+  async resolveFeedback(actorId: string, id: string, body: unknown) {
+    const { resolved } = feedbackResolution(body);
+    return this.prisma.$transaction(async (tx) => {
+      const before = await tx.feedback.findUnique({ where: { id }, select: { resolvedAt: true } });
+      if (!before) throw new NotFoundException('Сообщение не найдено или уже удалено');
+      // Repeating the same mark keeps the original time and writes no audit row.
+      if (Boolean(before.resolvedAt) === resolved) return { id, resolvedAt: before.resolvedAt };
+      const after = await tx.feedback.update({ where: { id }, data: { resolvedAt: resolved ? new Date() : null }, select: { id: true, resolvedAt: true } });
+      await tx.adminAuditLog.create({
+        data: { actorId, action: resolved ? 'feedback.resolve' : 'feedback.reopen', targetType: 'feedback', targetId: id, before: { resolved: !resolved }, after: { resolved } },
+      });
+      return after;
+    });
+  }
+  async deleteFeedback(actorId: string, id: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const item = await tx.feedback.findUnique({ where: { id }, select: { kind: true, resolvedAt: true } });
+      if (!item) throw new NotFoundException('Сообщение не найдено или уже удалено');
+      await tx.feedback.delete({ where: { id } });
+      // The audit keeps only what was deleted, not the user's text or screenshots.
+      await tx.adminAuditLog.create({
+        data: { actorId, action: 'feedback.delete', targetType: 'feedback', targetId: id, before: { kind: item.kind, resolved: Boolean(item.resolvedAt) } },
+      });
+      return { ok: true };
+    });
   }
   async audit(raw: Record<string, unknown>) {
     const { page, take, skip } = adminQuery(raw);

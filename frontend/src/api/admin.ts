@@ -100,6 +100,8 @@ export interface AdminFeedback {
   kind: FeedbackKind
   text: string
   createdAt: string
+  /** Когда отмечено «Сделано»; null — ещё не сделано. */
+  resolvedAt: string | null
   user: { handle: string; email: string }
 }
 
@@ -140,6 +142,13 @@ export const adminFeedbackItem = (id: string, signal?: AbortSignal) =>
     `/feedback/${encodeURIComponent(id)}`,
     { signal },
   )
+export const setFeedbackResolved = (id: string, resolved: boolean) =>
+  request<{ id: string; resolvedAt: string | null }>(
+    `/feedback/${encodeURIComponent(id)}/status`,
+    { method: 'PATCH', body: JSON.stringify({ resolved }) },
+  )
+export const deleteFeedback = (id: string) =>
+  request(`/feedback/${encodeURIComponent(id)}`, { method: 'DELETE' })
 export const setUserBlocked = (user: AdminUser) =>
   request(`/users/${encodeURIComponent(user.id)}/status`, {
     method: 'PATCH',
