@@ -36,6 +36,10 @@ export function loadEntries(query: CatalogQuery, signal?: AbortSignal): Promise<
   return request<CatalogPageResult>(`?${params}`, { signal })
 }
 export const loadCatalogMetadata = (status: EntryStatus, signal?: AbortSignal) => request<CatalogMetadata>(`/metadata?status=${status}`, { signal })
+export type SuggestionField = 'director' | 'author' | 'artist' | 'venue'
+export interface EntrySuggestion { type: ContentType; field: SuggestionField; value: string; count: number }
+/** Уже введённые режиссёры, авторы, исполнители и места — самые частые первыми. */
+export const loadEntrySuggestions = (signal?: AbortSignal) => request<{ values: EntrySuggestion[] }>('/suggestions', { signal })
 export const loadEntry = (id: string) => request<Entry>(`/${encodeURIComponent(id)}`)
 
 export type RandomPlanFilters = Pick<CatalogQuery, 'category' | 'q' | 'year' | 'month' | 'from' | 'to'> & { genres?: string[] }

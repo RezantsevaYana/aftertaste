@@ -51,9 +51,13 @@
             />
           </SmoothReveal>
           <SmoothReveal :show="isMusic">
-            <BaseInput
+            <AutocompleteInput
               id="entry-artist"
               v-model="draft.artist"
+              :options="autocomplete.optionsFor('artist')"
+              :loading="autocomplete.loadingFor('artist')"
+              @search="autocomplete.search('artist', $event)"
+              @select="autocomplete.select('artist', $event)"
               :error="fieldErrors.artist"
               label="Исполнитель"
               placeholder="Имя исполнителя или название группы"
@@ -62,9 +66,13 @@
               maxlength="200"
             />
           </SmoothReveal>
-          <BaseInput
+          <AutocompleteInput
             id="entry-title"
             v-model="draft.title"
+            :options="autocomplete.optionsFor('title')"
+            :loading="autocomplete.loadingFor('title')"
+            @search="autocomplete.search('title', $event)"
+            @select="autocomplete.select('title', $event)"
             :error="fieldErrors.title"
             :label="titleField.label"
             :placeholder="titleField.placeholder"
@@ -72,9 +80,13 @@
             maxlength="200"
           />
           <SmoothReveal :show="hasDirector">
-            <BaseInput
+            <AutocompleteInput
               id="entry-director"
               v-model="draft.director"
+              :options="autocomplete.optionsFor('director')"
+              :loading="autocomplete.loadingFor('director')"
+              @search="autocomplete.search('director', $event)"
+              @select="autocomplete.select('director', $event)"
               :error="fieldErrors.director"
               label="Режиссёр"
               optional
@@ -82,9 +94,13 @@
             />
           </SmoothReveal>
           <SmoothReveal :show="draft.type === 'book'">
-            <BaseInput
+            <AutocompleteInput
               id="entry-author"
               v-model="draft.author"
+              :options="autocomplete.optionsFor('author')"
+              :loading="autocomplete.loadingFor('author')"
+              @search="autocomplete.search('author', $event)"
+              @select="autocomplete.select('author', $event)"
               :error="fieldErrors.author"
               label="Автор"
               optional
@@ -122,9 +138,13 @@
             />
           </SmoothReveal>
           <SmoothReveal :show="hasVenue">
-            <BaseInput
+            <AutocompleteInput
               id="entry-venue"
               v-model="draft.venue"
+              :options="autocomplete.optionsFor('venue')"
+              :loading="autocomplete.loadingFor('venue')"
+              @search="autocomplete.search('venue', $event)"
+              @select="autocomplete.select('venue', $event)"
               :error="fieldErrors.venue"
               :label="venueField.label"
               optional
@@ -254,11 +274,12 @@ import {
   EntryImage,
 } from '@/entities/entry'
 import { CompanionsField } from '@/features/entry-companions'
+import { useEntryAutocomplete } from '@/features/entry-form/useEntryAutocomplete'
 import { usePreferencesStore } from '@/stores/preferences'
 import { dismissModal } from '@/shared/lib/modal'
 import { currentMonth, currentDate, isCalendarDate } from '@/shared/lib/date'
 import { BaseModal, ConfirmationModal } from '@/shared/ui'
-import { BaseInput } from '@/shared/ui'
+import { AutocompleteInput } from '@/shared/ui'
 import { BaseSelect } from '@/shared/ui'
 import { BaseTextarea } from '@/shared/ui'
 import { BaseButton } from '@/shared/ui'
@@ -371,6 +392,21 @@ const genreOptions = computed(() => {
     ? [...(suggestions.song ?? []), ...(suggestions.album ?? [])]
     : suggestions[draft.type]
   return getGenreOptions(draft.type, savedGenres)
+})
+// Подсказки названий, режиссёров, авторов, исполнителей и мест. Подставленное из каталога
+// заполняет только пустые поля этой категории, жанр приводится к пресету формы.
+const autocomplete = useEntryAutocomplete(draft, {
+  applies: (field) =>
+    field === 'title' ||
+    (field === 'director' && hasDirector.value) ||
+    (field === 'author' && draft.type === 'book') ||
+    (field === 'artist' && isMusic.value) ||
+    (field === 'genre' && hasGenre.value),
+  normalizeGenre: (genre) =>
+    genreOptions.value.find(
+      (option) =>
+        option.value.toLocaleLowerCase('ru') === genre.toLocaleLowerCase('ru'),
+    )?.value ?? genre,
 })
 watch(
   () => draft.type,

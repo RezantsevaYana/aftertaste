@@ -111,6 +111,19 @@ export class CatalogService {
     return { counts: { done: Number(counts.find(item => item.status === 'done')?.count ?? 0), plan: Number(counts.find(item => item.status === 'plan')?.count ?? 0) }, years: years.map(item => String(item.year)), genreSuggestions, categories: Object.fromEntries(categories.map(item => [item.key, Number(item.count)])) };
   }
 
+  /** Names the user has already typed (directors, authors, artists, venues), most used first, for form autocomplete. */
+  async suggestions(userId: string) {
+    const rows = await this.prisma.$queryRaw<{ type: string; field: string; value: string; count: bigint }[]>(Prisma.sql`
+      SELECT e.type::text AS type, f.field, btrim(f.value) AS value, count(*) AS count
+      FROM "Entry" e
+      CROSS JOIN LATERAL (VALUES ('director', e.director), ('author', e.author), ('artist', e.artist), ('venue', e.venue)) AS f(field, value)
+      WHERE e."userId" = ${userId} AND f.value IS NOT NULL AND btrim(f.value) <> ''
+      GROUP BY 1, 2, 3
+      ORDER BY count(*) DESC, max(e."updatedAt") DESC
+      LIMIT 2000`);
+    return { values: rows.map(row => ({ type: row.type, field: row.field, value: row.value, count: Number(row.count) })) };
+  }
+
   async findOne(userId: string, id: string): Promise<Entry> {
     const row = await this.prisma.entry.findFirst({ where: { userId, id }, include: { customCategory: true, sourceUser: { select: publicUserSelect } } });
     if (!row) throw new NotFoundException('Запись недоступна');

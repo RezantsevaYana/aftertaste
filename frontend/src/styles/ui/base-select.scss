@@ -60,45 +60,7 @@
   }
 }
 
-.select-dropdown {
-  position: fixed;
-  z-index: 100;
-  font-family: $font-body;
-  font-size: 15px;
-  max-height: 260px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  margin: 0;
-  padding: 5px;
-  list-style: none;
-  border: 1px solid $color-frame;
-  border-radius: $radius-control;
-  background: $color-input-background;
-  box-shadow: 0 10px 30px rgba($color-text, 0.1);
-
-  .select-option {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    min-height: 40px;
-    padding: 8px 12px;
-    border-radius: 7px;
-    cursor: pointer;
-    overflow-wrap: anywhere;
-
-    > span { min-width: 0; }
-
-    &.is-selected {
-      color: $color-accent;
-      font-weight: 500;
-    }
-
-    &.is-active {
-      background: $color-hover;
-    }
-  }
-}
+@include select-dropdown;
 
 .field {
   @include field-optional(44px);
