@@ -31,6 +31,9 @@ describe('Catalog query validation', () => {
     const query = parseCatalogQuery({ category: 'book', order: 'rating', cursor: encode({ ...base, order: 'rating', rating: 8 }) });
     expect(query.cursor?.rating).toBe(8);
     expect(catalogCursor(query).values).toContain(8);
+    // The rating comes first: a better one from an older month is already behind the cursor.
+    const sql = catalogCursor(query).sql;
+    expect(sql.indexOf('COALESCE(e.rating, 0) <')).toBeLessThan(sql.indexOf('e.month <'));
     // A date cursor does not continue a rating list, and the other way round.
     expect(() => parseCatalogQuery({ category: 'book', order: 'rating', cursor: encode(base) })).toThrow();
     expect(() => parseCatalogQuery({ category: 'book', cursor: encode({ ...base, order: 'rating', rating: 8 }) })).toThrow();

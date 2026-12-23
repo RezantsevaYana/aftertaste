@@ -79,8 +79,8 @@ export class CatalogService {
     const group = query.status === 'plan' ? Prisma.sql`CASE WHEN e."plannedDate" IS NULL THEN 'undated' ELSE 'dated' END` : Prisma.sql`COALESCE(e.month, '')`;
     const [page, groups] = await Promise.all([
       // Within a month impressions go by viewing date (newest first, month-only ones last), then by when they were added.
-      // By rating: the same months, but inside a month best first, then by viewing date.
-      this.prisma.$queryRaw<{ id: string; rating: number; sort: string | null; day: string | null; createdAt: Date }[]>(Prisma.sql`SELECT e.id, ${ratingExpression} AS rating, ${column} AS sort, e.date AS day, e."createdAt" FROM "Entry" e WHERE ${where} ${catalogCursor(query)} ORDER BY ${column} ${direction} NULLS LAST, ${byRating ? Prisma.sql`${ratingExpression} DESC,` : Prisma.empty} ${query.status === 'done' ? Prisma.sql`e.date DESC NULLS LAST,` : Prisma.empty} e."createdAt" DESC, e.id DESC LIMIT ${query.limit + 1}`),
+      // By rating: the whole list best first; equal ratings go by month, then by viewing date.
+      this.prisma.$queryRaw<{ id: string; rating: number; sort: string | null; day: string | null; createdAt: Date }[]>(Prisma.sql`SELECT e.id, ${ratingExpression} AS rating, ${column} AS sort, e.date AS day, e."createdAt" FROM "Entry" e WHERE ${where} ${catalogCursor(query)} ORDER BY ${byRating ? Prisma.sql`${ratingExpression} DESC,` : Prisma.empty} ${column} ${direction} NULLS LAST, ${query.status === 'done' ? Prisma.sql`e.date DESC NULLS LAST,` : Prisma.empty} e."createdAt" DESC, e.id DESC LIMIT ${query.limit + 1}`),
       this.prisma.$queryRaw<{ key: string; count: bigint }[]>(Prisma.sql`SELECT ${group} AS key, count(*) AS count FROM "Entry" e WHERE ${where} GROUP BY 1`),
     ]);
     const ids = page.slice(0, query.limit);

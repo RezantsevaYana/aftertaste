@@ -87,8 +87,8 @@ export function catalogWhere(userId: string, query: CatalogQuery) {
 }
 // A legacy entry without a rating sorts as 0, below every rated one.
 export const ratingExpression = Prisma.sql`COALESCE(e.rating, 0)`;
-// Rows after the cursor: month (or planned date); inside a month the rating when ordered by it,
-// then the viewing day; then when added.
+// Rows after the cursor: month (or planned date), then the viewing day, then when added.
+// Ordered by rating, the whole list goes by rating first and the month only breaks ties.
 export function catalogCursor(query: CatalogQuery) {
   if (!query.cursor) return Prisma.empty;
   const { sort, createdAt, id } = query.cursor;
@@ -101,11 +101,11 @@ export function catalogCursor(query: CatalogQuery) {
     : day === null
       ? Prisma.sql`(e.date IS NULL AND ${tie})`
       : Prisma.sql`(e.date < ${day} OR e.date IS NULL OR (e.date = ${day} AND ${tie}))`;
-  const rating = query.cursor.rating!;
-  const within = query.order === 'rating'
-    ? Prisma.sql`(${ratingExpression} < ${rating} OR (${ratingExpression} = ${rating} AND ${byDay}))`
-    : byDay;
-  if (sort === null) return Prisma.sql`AND ${column} IS NULL AND ${within}`;
   const beyond = query.status === 'plan' ? Prisma.sql`${column} > ${sort}` : Prisma.sql`${column} < ${sort}`;
-  return Prisma.sql`AND (${beyond} OR ${column} IS NULL OR (${column} = ${sort} AND ${within}))`;
+  const byMonth = sort === null
+    ? Prisma.sql`(${column} IS NULL AND ${byDay})`
+    : Prisma.sql`(${beyond} OR ${column} IS NULL OR (${column} = ${sort} AND ${byDay}))`;
+  if (query.order !== 'rating') return Prisma.sql`AND ${byMonth}`;
+  const rating = query.cursor.rating!;
+  return Prisma.sql`AND (${ratingExpression} < ${rating} OR (${ratingExpression} = ${rating} AND ${byMonth}))`;
 }

@@ -23,6 +23,7 @@
       </div>
       <p v-if="creatorLabel" class="entry-by">{{ creatorLabel }}</p>
       <p v-if="plannedDateLabel" class="entry-by">{{ plannedDateLabel }}</p>
+      <p v-if="monthLabel" class="entry-by">{{ monthLabel }}</p>
       <p v-if="sourceLabel" class="entry-source">{{ sourceLabel }}</p>
     </div>
     <!-- Справа: оценка сверху, действие (завершить план, взять в планы) — внизу. -->
@@ -42,13 +43,15 @@ import { getPrimaryPhoto } from '@/entities/entry/model/photos'
 import EntryImage from '@/entities/entry/ui/EntryImage.vue'
 import type { Entry } from '@/entities/entry/model/entry'
 import { BaseButton, BaseIcon, LazyImage } from '@/shared/ui'
-import { formatDate } from '@/shared/lib/date'
+import { formatDate, formatMonth } from '@/shared/lib/date'
 import { entrySourceLabel, getEntryCategoryLabel, getEntryPlaceLabel, getTheatreGenreLabel, isPlannedEntry, isMusicType } from '@/entities/entry/model/entry'
 import { RATING_MAX } from '@/entities/entry/model/rating'
 
 const props = defineProps<{
   entry: Entry
   readonly?: boolean
+  /** Список без месяцев (сортировка по оценке): месяц пишем на карточке. */
+  showMonth?: boolean
 }>()
 const emit = defineEmits<{
   open: [entry: Entry]
@@ -59,6 +62,7 @@ const sourceLabel = computed(() => props.entry.source ? entrySourceLabel(props.e
 const isPlan = computed(() => isPlannedEntry(props.entry))
 const completionActionLabel = computed(() => `Завершить и оценить «${props.entry.title}»`)
 const plannedDateLabel = computed(() => props.entry.plannedDate && isPlan.value ? formatDate(props.entry.plannedDate) : '')
+const monthLabel = computed(() => props.showMonth && props.entry.month && !isPlan.value ? formatMonth(props.entry.month) : '')
 const coverPhoto = computed(() => getPrimaryPhoto(props.entry))
 const slots = useSlots()
 const hasAction = computed(() => (isPlan.value && !props.readonly) || !!slots.actions)

@@ -8,6 +8,11 @@
   margin-top: 20px;
   @include respond-below('tablet') { margin-top: 10px; }
 }
+// Список по оценке идёт без заголовков месяцев — тот же отступ над сеткой.
+.month-group:first-of-type > .entry-grid:first-child {
+  margin-top: 20px;
+  @include respond-below('tablet') { margin-top: 10px; }
+}
 
 .empty-state {
   @include empty-state;

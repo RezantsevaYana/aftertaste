@@ -16,7 +16,7 @@
     <BaseButton v-if="!filtered" class="empty-add-record" size="compact" variant="secondary" @click="emit('add')"><img src="/brand/vinyl-mark-drawn-v2.svg" alt="" width="22" height="22" /> {{ section === 'plan' ? 'Добавить в планы' : 'Добавить впечатление' }}</BaseButton>
   </div>
   <section v-for="group in groups" :key="group.key" class="month-group" :aria-busy="busy">
-    <div class="month-heading">
+    <div v-if="group.title" class="month-heading">
       <h2>{{ group.title }}</h2>
       <span>{{ group.countLabel }}</span>
     </div>
@@ -25,6 +25,7 @@
         v-for="entry in group.entries"
         :key="entry.id"
         :entry="entry"
+        :show-month="byRating"
         @open="emit('open', $event)"
         @complete="emit('complete', $event)"
       />
@@ -45,7 +46,7 @@ const props = defineProps<{
   section?: EntryStatus
   groupCounts?: Record<string, number>
   busy?: boolean
-  /** Внутри месяца — по оценке. */
+  /** Весь список по оценке, без деления на месяцы; месяц — на карточке. */
   byRating?: boolean
 }>()
 const emit = defineEmits<{
