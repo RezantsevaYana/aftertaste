@@ -5,9 +5,21 @@
   color: $color-muted;
   font-size: 14px;
 }
-.detail-row--owned {
-  .detail-row-value { color: $color-accent; font-weight: 600; }
-  :deep(svg) { color: $color-accent; }
+// Запись уже есть у смотрящего: плашка сразу под описанием, до рецензии.
+.detail-owned {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 8px 14px 8px 12px;
+  border-radius: $radius-control;
+  background: $color-accent-soft;
+  color: $color-accent;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+
+  :deep(svg) { flex: none; width: 18px; height: 18px; }
 }
 .detail-take-photos {
   display: flex;

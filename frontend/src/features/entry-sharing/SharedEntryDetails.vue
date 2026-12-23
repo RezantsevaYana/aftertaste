@@ -4,12 +4,11 @@
     <template #empty-review>
       <p v-if="!isPlan" class="detail-quiet">{{ entry.reviewHidden ? 'Рецензия скрыта владельцем.' : 'Пока без рецензии.' }}</p>
     </template>
-    <template v-if="ownStatus" #rows>
-      <li class="detail-row detail-row--owned">
-        <BaseIcon icon="lucide:check" />
-        <span class="detail-row-label">У тебя</span>
-        <span class="detail-row-value">{{ ownStatus === 'done' ? 'Во впечатлениях' : 'В планах' }}</span>
-      </li>
+    <template v-if="ownStatus" #notice>
+      <p class="detail-owned">
+        <BaseIcon icon="lucide:circle-check" />
+        {{ ownStatus === 'done' ? 'Уже в твоих впечатлениях' : 'Уже в твоих планах' }}
+      </p>
     </template>
     <div v-if="canTakePhotos" class="detail-take-photos">
       <span>Взять фото себе</span>

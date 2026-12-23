@@ -35,6 +35,9 @@
       <p class="detail-meta">{{ meta }}</p>
     </template>
 
+    <!-- Заметка под описанием — например, что эта запись уже есть у смотрящего. -->
+    <slot name="notice" />
+
     <p v-if="isPlan" class="detail-want">
       <BaseIcon icon="lucide:bookmark" />{{ entry.plannedDate ? `${own ? 'Хочу' : 'В планах'}: ${formatDate(entry.plannedDate)}` : 'Когда захочется' }}
     </p>
