@@ -27,7 +27,10 @@
         <nav v-sliding-tabs class="social-tabs" aria-label="Коллекция пользователя"><button type="button" :aria-current="shelf === 'done' ? 'page' : undefined" @click="changeShelf('done')">Впечатления<span>{{ shelfCount('done') }}</span></button><button v-if="collection.canViewPlans" type="button" :aria-current="shelf === 'plan' ? 'page' : undefined" @click="changeShelf('plan')">Планы<span>{{ shelfCount('plan') }}</span></button></nav>
         <p v-if="!collection.canViewPlans" class="public-privacy">{{ preferences.settings.profilesOpen ? 'Планы скрыты владельцем.' : 'Планы доступны друзьям, если владелец разрешил их просмотр. Оценки впечатлений доступны всем.' }}</p>
         <div v-if="categories.length > 1" class="public-categories" role="group" aria-label="Категории"><BaseButton size="compact" :variant="category === 'all' ? 'primary' : 'secondary'" :aria-pressed="category === 'all'" @click="category = 'all'">Все<span class="filter-count">{{ shelfEntries.length }}</span></BaseButton><BaseButton v-for="item in categories" :key="item.value" size="compact" :variant="category === item.value ? 'primary' : 'secondary'" :aria-pressed="category === item.value" @click="category = item.value">{{ item.label }}<span class="filter-count">{{ item.count }}</span></BaseButton></div>
-        <div class="public-entry-grid"><EntryCard v-for="entry in visibleEntries" :key="entry.id" :entry="entry" readonly @open="selectedEntry = entry"><template #actions>
+        <!-- Как в своей коллекции: впечатления по месяцам, планы «С датой» / «Когда захочется». -->
+        <section v-for="group in groups" :key="`${shelf}-${category}-${group.key}`" class="month-group">
+          <div class="month-heading"><h2>{{ group.title }}</h2><span>{{ group.countLabel }}</span></div>
+          <div class="entry-grid"><EntryCard v-for="entry in group.entries" :key="entry.id" :entry="entry" readonly @open="selectedEntry = entry"><template #actions>
           <BaseButton v-if="ownStatus(entry) === 'done'" size="dense" variant="secondary" disabled><BaseIcon icon="lucide:check" />Во впечатлениях</BaseButton>
           <template v-else>
             <BaseButton v-if="ownStatus(entry) === 'plan'" size="dense" variant="secondary" disabled><BaseIcon icon="lucide:check" />В планах</BaseButton>
@@ -35,10 +38,11 @@
             <BaseButton size="dense" variant="secondary" :disabled="busy" :aria-label="`Уже знакомо: «${entry.title}»`" @click="knownEntry = entry">Уже знакомо</BaseButton>
           </template>
         </template></EntryCard></div>
+        </section>
         <div v-if="!visibleEntries.length" class="social-empty"><h2>Здесь пока нет записей</h2></div>
       </template>
     </template>
-    <SharedEntryDetails v-if="selectedEntry" :entry="selectedEntry" :own-status="ownStatus(selectedEntry)" allow-known :busy="busy" :error="error" @close="selectedEntry = undefined" @copy="copy(selectedEntry)" @known="openKnown(selectedEntry)" />
+    <SharedEntryDetails v-if="selectedEntry" :entry="selectedEntry" :own-status="ownStatus(selectedEntry)" allow-known :busy="busy" :error="error" @close="selectedEntry = undefined" @copy="copy(selectedEntry, $event)" @known="openKnown(selectedEntry)" />
     <KnownWorkModal v-if="knownEntry" :work="knownWork(knownEntry)" :submit="submitKnown(knownEntry)" @saved="knownSaved" @close="knownEntry = undefined" />
     <BaseToast v-if="toast" :message="toast" @close="toast = ''" />
   </section>
@@ -48,7 +52,8 @@ import { vSlidingTabs } from '@/shared/directives/sliding-tabs'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { findPeople, loadPerson, requestFriend, acceptFriend, removeFriend, copyToPlans, markCollectionKnown, type PersonCollection, type RemoteEntry, type Work } from '@/api/social'
 import { personName, type SocialPerson } from '@/entities/person'
-import { EntryCard, EntryListSkeleton, catalogCategories, getCatalogCategory, type EntryStatus } from '@/entities/entry'
+import { EntryCard, EntryListSkeleton, catalogCategories, getCatalogCategory, groupEntries, type EntryStatus } from '@/entities/entry'
+import { pluralize } from '@/shared/lib/plural'
 import { BaseButton, BaseIcon, BaseInput, BaseToast, VinylLoader } from '@/shared/ui'
 import UserAvatar from '@/shared/ui/avatar/UserAvatar.vue'
 import PersonActions from '@/pages/people/components/PersonActions.vue'
@@ -90,6 +95,10 @@ const categories = computed(() => {
   return [...builtIn, ...custom]
 })
 const visibleEntries = computed(() => category.value === 'all' ? shelfEntries.value : shelfEntries.value.filter(entry => entryCategory(entry) === category.value))
+const groups = computed(() => groupEntries(visibleEntries.value, shelf.value).map(group => ({
+  ...group,
+  countLabel: pluralize(group.entries.length, ['запись', 'записи', 'записей']),
+})))
 const shelfCount = (status: EntryStatus) => collection.value?.entries.filter(entry => entry.status === status).length ?? 0
 const ownStatus = (entry: RemoteEntry) => owned.value.get(entry.id) ?? entry.ownStatus ?? null
 function changeShelf(value: 'done' | 'plan') { shelf.value = value; category.value = 'all' }
@@ -142,10 +151,10 @@ async function act(person: SocialPerson, action: 'accept' | 'remove' | 'request'
   } catch (cause) { error.value = cause instanceof Error ? cause.message : 'Не удалось сохранить изменение' }
   finally { busy.value = false; busyPersonId.value = ''; busyAction.value = '' }
 }
-async function copy(entry: RemoteEntry) {
+async function copy(entry: RemoteEntry, withPhotos = true) {
   if (busy.value) return
   busy.value = true; copyingId.value = entry.id; error.value = ''
-  try { const result = await copyToPlans(selectedId.value, entry.id); owned.value.set(entry.id, result.status); selectedEntry.value = undefined; await social.catalogChanged(); toast.value = !result.categoryEnabled ? 'План добавлен. Его категория выключена в настройках.' : result.created ? 'Добавлено в планы. Источник сохранён.' : 'Эта запись уже есть в твоей коллекции.' }
+  try { const result = await copyToPlans(selectedId.value, entry.id, withPhotos); owned.value.set(entry.id, result.status); selectedEntry.value = undefined; await social.catalogChanged(); toast.value = !result.categoryEnabled ? 'План добавлен. Его категория выключена в настройках.' : result.created ? 'Добавлено в планы. Источник сохранён.' : 'Эта запись уже есть в твоей коллекции.' }
   catch (cause) { error.value = cause instanceof Error ? cause.message : 'Не удалось добавить в планы' }
   finally { busy.value = false; copyingId.value = '' }
 }

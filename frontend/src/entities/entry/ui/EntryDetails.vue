@@ -8,10 +8,17 @@
     @close="emit('close')"
   >
     <template #cover>
-      <img v-if="primaryPhoto" class="detail-cover" :src="primaryPhoto" :alt="`${entry.title} — обложка`" />
+      <!-- Большая обложка открывает тот же просмотр, что и миниатюры, — с главного фото. -->
+      <button
+        v-if="primaryPhoto"
+        type="button"
+        class="detail-cover detail-cover-open"
+        aria-label="Рассмотреть фото"
+        @click="gallery?.open(primaryIndex)"
+      ><img :src="primaryPhoto" :alt="`${entry.title} — обложка`" /></button>
       <EntryImage v-else class="detail-cover" :type="entry.type" />
       <div v-if="photos.length" class="detail-cover-photos">
-        <PhotoGallery :photos="photos" :label="entry.title" />
+        <PhotoGallery ref="gallery" :photos="photos" :label="entry.title" />
         <span v-if="photos.length > 1" class="detail-cover-count">{{ photos.length }} фото</span>
       </div>
     </template>
@@ -54,7 +61,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { Entry } from '@/entities/entry/model/entry'
-import { entrySourceName, entrySourcePrefix, getEntryCategoryLabel, getEntryPlaceLabel, isMusicType, isPlannedEntry, theatreGenres } from '@/entities/entry/model/entry'
+import { entrySourceName, entrySourcePrefix, getEntryCategoryLabel, getEntryPlaceLabel, getTheatreGenreLabel, isMusicType, isPlannedEntry } from '@/entities/entry/model/entry'
 import { getEntryPhotos, getPrimaryPhoto } from '@/entities/entry/model/photos'
 import { RATING_MAX } from '@/entities/entry/model/rating'
 import EntryImage from '@/entities/entry/ui/EntryImage.vue'
@@ -82,21 +89,19 @@ defineExpose({
 const isPlan = computed(() => isPlannedEntry(props.entry))
 const photos = computed(() => getEntryPhotos(props.entry))
 const primaryPhoto = computed(() => getPrimaryPhoto(props.entry))
+const primaryIndex = computed(() => Math.max(0, photos.value.indexOf(primaryPhoto.value ?? '')))
+const gallery = ref<InstanceType<typeof PhotoGallery>>()
 const entryDate = computed(() => {
   const end = formatDate(props.entry.date ?? props.entry.month ?? '')
   return props.entry.dateStart && props.entry.dateStart !== props.entry.date
     ? `${formatDate(props.entry.dateStart)} — ${end}`
     : end
 })
-// «Спектакль · Театр» и «Спектакль · Другое» ничего не добавляют.
-const theatreGenreLabel = computed(() =>
-  theatreGenres.find(({ value }) => value === props.entry.theatreGenre && value !== 'theatre' && value !== 'other')?.label,
-)
 // Каждый факт — один раз: категория, жанр, кто, где и когда одной строкой.
 const meta = computed(() => {
   const entry = props.entry
   const who = entry.type === 'book' ? entry.author : isMusicType(entry.type) ? entry.artist : entry.director
-  const genre = entry.type === 'theatre' ? theatreGenreLabel.value : entry.genre
+  const genre = entry.type === 'theatre' ? getTheatreGenreLabel(entry) : entry.genre
   return [
     getEntryCategoryLabel(entry), genre, who,
     getEntryPlaceLabel(entry),

@@ -78,11 +78,21 @@
   Оценка берётся из записи получателя: правка видна, но нового события не создаёт; у записи в
   выключенной категории оценка не показывается. Рецензия не передаётся.
 - Снимок совета содержит только данные произведения: без отзыва, фото, дат и личных пометок.
+- Фото при «В мои планы» (2026-12-23): копируются вместе с записью по умолчанию — и из совета, и из
+  коллекции друга, и по ссылке на запись. В окне чужой записи с фото есть переключатель «Взять фото
+  себе» (включён); быстрые кнопки в списках всегда берут фото. Фото читаются из записи автора в
+  момент копирования (не из снимка совета) и только если смотрящему их видно: друг или демо-режим
+  открытых профилей; запись удалена или скрыта — план создаётся без фото. Скопированные фото
+  принадлежат получателю и остаются, даже если автор удалит свои. Уже существующий план или
+  впечатление не меняются; «Уже знакомо» чужие фото не переносит. В отметке «С кем» фото друга
+  сразу стоят в форме впечатления — лишние убираются там же (`docs/COMPANION_INVITATIONS.md`).
 
 ## Коллекция друга
 
 - Вкладки «Впечатления» и «Планы» со счётчиками и фильтр по категориям, как в своей коллекции
   (только категории, которые есть на полке; на телефоне лента листается).
+- Список сгруппирован так же, как свой (`groupEntries` в `entities/entry`): впечатления по месяцам
+  с числом записей, внутри месяца по дню просмотра; планы — «С датой» и «Когда захочется».
 - У каждой записи `ownStatus` — что из этого уже есть у смотрящего. Нет ничего — «В мои планы» и
   «Уже знакомо»; есть план — «В планах» и «Уже знакомо»; есть впечатление — «Во впечатлениях».
 - «Уже знакомо» открывает форму впечатления с заполненным названием; свой план того же
@@ -104,16 +114,16 @@
 | --- | --- | --- |
 | GET | `/api/social/people?tab=search\|friends\|following\|requests&q=&cursor=` | Люди и `counts { friends, following, requests (входящие), outgoing }`; пустой поиск — все, кого можно найти, по 30 |
 | GET | `/api/social/people/:id` | Профиль и доступные записи; у записей `ownStatus` (`done`, `plan`, `null`), фото — только друзьям |
-| POST | `/api/social/people/:id/entries/:entryId/plan` | В мои планы, источник «Из коллекции» |
+| POST | `/api/social/people/:id/entries/:entryId/plan` | `{ withPhotos? }` (по умолчанию `true`) → в мои планы, источник «Из коллекции» |
 | POST | `/api/social/people/:id/entries/:entryId/known` | «Уже знакомо»: поля впечатления; без них — 400, впечатление уже есть — 409 |
 | POST/DELETE | `/api/social/friends/:id`, `POST /api/social/friends/:id/accept` | Заявка, принятие, отказ/удаление |
 | PUT/DELETE | `/api/social/following/:id` | Подписка (в интерфейсе не используется) |
 | GET | `/api/social/recommendations` | `incoming[]` с `senderEntry { id, rating } \| null`; `sent[]` с `entryId`, `status`, `handledAt`, `seen`, `rating`; у `incoming[]` ещё `ownStatus` (`done`, `plan`, `null`) |
 | POST | `/api/social/recommendations` | `{ recipientIds[] \| recipientId, entryId, note }` → `{ id, sent[], skipped[] }`; все пропущены — 409 |
-| POST | `/api/social/recommendations/:id/accept` | План с источником |
+| POST | `/api/social/recommendations/:id/accept` | `{ withPhotos? }` (по умолчанию `true`) → план с источником |
 | POST | `/api/social/recommendations/:id/known` | «Уже знакомо»: `{}`, если впечатление есть, иначе поля впечатления; без них — 400 |
 | DELETE | `/api/social/recommendations/:id` | Отклонить |
-| GET | `/api/social/notifications` | `{ requests[], events[] }`; события `friend`, `recommendation`, `companion` с `seen` |
+| GET | `/api/social/notifications` | `{ requests[], events[] }`; события `friend`, `recommendation`, `companion` с `seen` и `rating` (оценка друга в совместном впечатлении по правилам профиля, иначе `null`) |
 | POST | `/api/social/notifications/seen` | `{ scope: 'friends' \| 'sent' \| 'joint' }` → 204 |
 
 Статус совета хранится в `Recommendation.outcome` (`accepted`, `completed`, `known`, `declined`, `unfriended`,

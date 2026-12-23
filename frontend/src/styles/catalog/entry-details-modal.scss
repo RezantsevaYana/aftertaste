@@ -17,6 +17,16 @@
   :deep(img) { width: 100%; height: 100%; object-fit: cover; }
 }
 
+// Обложка-фото — кнопка: по клику открывается просмотр с главного фото.
+.detail-cover-open {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+
+  &:focus-visible { outline: 2px solid $color-white; outline-offset: -4px; }
+}
+
 // Миниатюры своих фото поверх обложки; по клику — просмотр во весь экран.
 .detail-cover-photos {
   position: absolute;

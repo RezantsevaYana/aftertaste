@@ -65,8 +65,9 @@ export class SocialController {
     @Req() req: AuthRequest,
     @Param('id') id: string,
     @Param('entryId') entryId: string,
+    @Body() body: unknown,
   ) {
-    return this.social.addPlan(req.user.id, id, entryId);
+    return this.social.addPlan(req.user.id, id, entryId, body);
   }
   @Post('people/:id/entries/:entryId/known')
   known(
@@ -86,8 +87,12 @@ export class SocialController {
     return this.social.recommend(req.user.id, body);
   }
   @Post('recommendations/:id/accept')
-  acceptRecommendation(@Req() req: AuthRequest, @Param('id') id: string) {
-    return this.social.handleRecommendation(req.user.id, id, true);
+  acceptRecommendation(
+    @Req() req: AuthRequest,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    return this.social.handleRecommendation(req.user.id, id, true, body);
   }
   @Post('recommendations/:id/known')
   knownRecommendation(

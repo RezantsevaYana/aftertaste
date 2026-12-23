@@ -54,12 +54,12 @@ async function load() {
     error.value = 'Не удалось открыть запись. Проверь соединение и попробуй снова.'
   } finally { loading.value = false }
 }
-async function copy() {
+async function copy(withPhotos: boolean) {
   if (!remote.value || copying.value) return
   copying.value = true
   error.value = ''
   try {
-    const result = await copyToPlans(remote.value.ownerId, remote.value.entry.id)
+    const result = await copyToPlans(remote.value.ownerId, remote.value.entry.id, withPhotos)
     await social.catalogChanged()
     message.value = result.created ? 'Добавлено в планы' : 'Эта запись уже есть в твоей коллекции'
   } catch (cause) { error.value = cause instanceof Error ? cause.message : 'Не удалось добавить в планы' }

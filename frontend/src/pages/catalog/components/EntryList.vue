@@ -35,9 +35,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { Entry, EntryStatus } from '@/entities/entry'
-import { formatMonth } from '@/shared/lib/date'
 import { pluralize } from '@/shared/lib/plural'
-import { EntryCard } from '@/entities/entry'
+import { EntryCard, groupEntries } from '@/entities/entry'
 import { BaseButton, BaseIcon } from '@/shared/ui'
 
 const props = defineProps<{
@@ -46,6 +45,8 @@ const props = defineProps<{
   section?: EntryStatus
   groupCounts?: Record<string, number>
   busy?: boolean
+  /** Внутри месяца — по оценке. */
+  byRating?: boolean
 }>()
 const emit = defineEmits<{
   open: [entry: Entry]
@@ -57,22 +58,12 @@ const emit = defineEmits<{
 const emptyTitle = computed(() => props.filtered ? 'Ничего не нашлось' : props.section === 'plan' ? 'Что хочется попробовать?' : 'Ну что, начнём?')
 const emptyDescription = computed(() => props.filtered ? 'Попробуй другое название или сбрось поиск и даты.' : props.section === 'plan' ? 'Сохрани книгу, фильм или другое впечатление на будущее. Дату можно выбрать позже.' : 'Добавь первую запись и поделись своими впечатлениями.')
 const countLabel = (count: number) => pluralize(count, ['запись', 'записи', 'записей'])
-const groups = computed(() => {
-  if (props.section === 'plan') return [
-    { key: 'dated', title: 'С датой', entries: props.entries.filter(entry => entry.plannedDate).sort((a, b) => a.plannedDate!.localeCompare(b.plannedDate!)) },
-    { key: 'undated', title: 'Когда захочется', entries: props.entries.filter(entry => !entry.plannedDate) },
-  ].filter(group => group.entries.length).map(group => ({ ...group, countLabel: countLabel(props.groupCounts?.[group.key] ?? group.entries.length) }))
-  const result = new Map<string, Entry[]>()
-  for (const entry of [...props.entries].sort((a, b) =>
-    (b.month ?? '').localeCompare(a.month ?? ''),
-  )) {
-    const month = entry.month ?? ''
-    const group = result.get(month) ?? []
-    group.push(entry)
-    result.set(month, group)
-  }
-  return Array.from(result, ([month, entries]) => ({ key: month, title: formatMonth(month), entries, countLabel: countLabel(props.groupCounts?.[month] ?? entries.length) }))
-})
+const groups = computed(() =>
+  groupEntries(props.entries, props.section, props.byRating).map(group => ({
+    ...group,
+    countLabel: countLabel(props.groupCounts?.[group.key] ?? group.entries.length),
+  })),
+)
 </script>
 
 <style scoped lang="scss" src="@/styles/catalog/entry-list.scss"></style>

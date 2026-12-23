@@ -80,6 +80,8 @@ function closeGallery() {
   if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true })
 }
 onBeforeUnmount(() => galleryDialog.value?.close())
+/** Открыть просмотр снаружи — например, по клику на большую обложку. */
+defineExpose({ open: openGallery })
 </script>
 
 <style scoped lang="scss" src="@/styles/ui/photo-gallery.scss"></style>

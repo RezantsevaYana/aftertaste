@@ -45,6 +45,8 @@ export interface SocialEvent {
   kind: 'friend' | 'recommendation' | 'companion'
   person: Person
   work: Work | null
+  /** Оценка друга в его записи (ответ на отметку); null — без оценки или скрыта. */
+  rating: number | null
   createdAt: string
   seen: boolean
 }
@@ -85,13 +87,14 @@ export async function loadPerson(id: string): Promise<PersonCollection> {
 export const requestFriend = (id: string) => apiRequest<void>(`/social/friends/${path(id)}`, { method: 'POST' })
 export const acceptFriend = (id: string) => apiRequest<void>(`/social/friends/${path(id)}/accept`, { method: 'POST' })
 export const removeFriend = (id: string) => apiRequest<void>(`/social/friends/${path(id)}`, { method: 'DELETE' })
-export const copyToPlans = (personId: string, entryId: string) => apiRequest<PlanResult>(`/social/people/${path(personId)}/entries/${path(entryId)}/plan`, { method: 'POST' })
+/** withPhotos: «Взять фото» — по умолчанию фото записи копируются вместе с ней. */
+export const copyToPlans = (personId: string, entryId: string, withPhotos = true) => apiRequest<PlanResult>(`/social/people/${path(personId)}/entries/${path(entryId)}/plan`, { method: 'POST', body: JSON.stringify({ withPhotos }) })
 export const markCollectionKnown = (personId: string, entryId: string, draft: EntryDraft & { useSourceCategory: boolean }) => apiRequest<{ id: string; created: boolean }>(`/social/people/${path(personId)}/entries/${path(entryId)}/known`, { method: 'POST', body: JSON.stringify(draft) })
 export const loadRecommendations = () => apiRequest<{ incoming: Recommendation[]; sent: SentRecommendation[] }>('/social/recommendations')
 export const sendRecommendation = (entryId: string, recipientIds: string[], note: string) => apiRequest<{ id: string; sent: { recipientId: string; id: string }[]; skipped: { recipientId: string; reason: 'pending' | 'accepted' | 'done' }[] }>('/social/recommendations', { method: 'POST', body: JSON.stringify({ entryId, recipientIds, note }) })
 export const loadNotifications = () => apiRequest<{ requests: FriendRequest[]; events: SocialEvent[] }>('/social/notifications')
 export const markNotificationsSeen = (scope: SeenScope) => apiRequest<void>('/social/notifications/seen', { method: 'POST', body: JSON.stringify({ scope }) })
-export const acceptRecommendation = (id: string) => apiRequest<PlanResult>(`/social/recommendations/${path(id)}/accept`, { method: 'POST' })
+export const acceptRecommendation = (id: string, withPhotos = true) => apiRequest<PlanResult>(`/social/recommendations/${path(id)}/accept`, { method: 'POST', body: JSON.stringify({ withPhotos }) })
 /** Без черновика — когда своё впечатление уже есть. */
 export const markRecommendationKnown = (id: string, draft?: EntryDraft & { useSourceCategory: boolean }) => apiRequest<{ id: string; created: boolean }>(`/social/recommendations/${path(id)}/known`, { method: 'POST', body: JSON.stringify(draft ?? {}) })
 export const dismissRecommendation = (id: string) => apiRequest<void>(`/social/recommendations/${path(id)}`, { method: 'DELETE' })

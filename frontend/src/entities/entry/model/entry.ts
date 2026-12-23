@@ -15,12 +15,18 @@ export const contentTypes = [
 
 // жанры спектаклей
 export const theatreGenres = [
-  { value: 'theatre', label: 'Театр' },
+  { value: 'theatre', label: 'Постановка' },
   { value: 'opera', label: 'Опера' },
   { value: 'ballet', label: 'Балет' },
   { value: 'musical', label: 'Мюзикл' },
   { value: 'other', label: 'Другое' },
 ] as const
+
+// Жанр спектакля рядом с категорией: «Спектакль · Балет», «Спектакль · Постановка». «Другое» не выводится.
+export function getTheatreGenreLabel(entry: { type: string; theatreGenre?: string | null }) {
+  if (entry.type !== 'theatre' || entry.theatreGenre === 'other') return undefined
+  return theatreGenres.find(({ value }) => value === entry.theatreGenre)?.label
+}
 
 export const lectureFormats = [
   { value: 'offline', label: 'Офлайн' },

@@ -11,8 +11,11 @@ export interface CatalogQuery {
   from: string;
   to: string;
   limit: number;
-  /** day — the viewing date of the last impression: within a month impressions go by it. */
-  cursor?: { status: 'done' | 'plan'; sort: string | null; day?: string | null; createdAt: string; id: string };
+  /** rating — impressions of one category: still grouped by month, inside a month best first (2026-12-23). */
+  order: 'date' | 'rating';
+  /** day — the viewing date of the last impression: within a month impressions go by it.
+   *  rating — the last impression's rating when ordered by rating. */
+  cursor?: { status: 'done' | 'plan'; order?: 'date' | 'rating'; rating?: number; sort: string | null; day?: string | null; createdAt: string; id: string };
 }
 const dateValid = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
 export function parseCatalogQuery(raw: Record<string, unknown>): CatalogQuery {
@@ -26,6 +29,10 @@ export function parseCatalogQuery(raw: Record<string, unknown>): CatalogQuery {
   const q = text('q').trim();
   const year = text('year'), month = text('month'), from = text('from'), to = text('to');
   const limitText = text('limit', '24');
+  const order = text('order', 'date');
+  // By rating only inside one category of impressions: the whole list stays by date.
+  if (!['date', 'rating'].includes(order) || order === 'rating' && (status !== 'done' || category === 'all'))
+    throw new BadRequestException('Некорректная сортировка каталога');
   if (!['done', 'plan'].includes(status) || q.length > 200 ||
     !(category === 'all' || builtInCategories.some(item => item.key === category) || /^custom:[a-f0-9-]{36}$/i.test(category)) ||
     year && !/^(19|20)\d{2}$|^2100$/.test(year) || month && !/^(0[1-9]|1[0-2])$/.test(month) ||
@@ -40,11 +47,13 @@ export function parseCatalogQuery(raw: Record<string, unknown>): CatalogQuery {
       if (!value || value.status !== status || typeof value.id !== 'string' || !value.id || value.id.length > 200 ||
         typeof value.createdAt !== 'string' || !/^\d{4}-\d{2}-\d{2}T/.test(value.createdAt) || Number.isNaN(Date.parse(value.createdAt)) ||
         !(value.sort === null || typeof value.sort === 'string' && (status === 'plan' ? dateValid(value.sort) : /^\d{4}-(0[1-9]|1[0-2])$/.test(value.sort))) ||
-        status === 'done' && !(value.day === null || typeof value.day === 'string' && dateValid(value.day))) throw new Error();
+        status === 'done' && !(value.day === null || typeof value.day === 'string' && dateValid(value.day)) ||
+        (value.order ?? 'date') !== order ||
+        order === 'rating' && !(Number.isInteger(value.rating) && value.rating! >= 0 && value.rating! <= 10)) throw new Error();
       cursor = value;
     } catch { throw new BadRequestException('Некорректная страница каталога'); }
   }
-  return { status: status as CatalogQuery['status'], category, q, year, month, from, to, limit: Number(limitText), cursor };
+  return { status: status as CatalogQuery['status'], category, q, year, month, from, to, limit: Number(limitText), order: order as CatalogQuery['order'], cursor };
 }
 
 export const categoryExpression = Prisma.sql`CASE WHEN e.type::text IN ('song', 'album') THEN 'music' WHEN e.type::text = 'custom' THEN 'custom:' || e."customCategoryId" ELSE e.type::text END`;
@@ -76,6 +85,10 @@ export function catalogWhere(userId: string, query: CatalogQuery) {
   }
   return Prisma.sql`${Prisma.join(conditions, ' AND ')}`;
 }
+// A legacy entry without a rating sorts as 0, below every rated one.
+export const ratingExpression = Prisma.sql`COALESCE(e.rating, 0)`;
+// Rows after the cursor: month (or planned date); inside a month the rating when ordered by it,
+// then the viewing day; then when added.
 export function catalogCursor(query: CatalogQuery) {
   if (!query.cursor) return Prisma.empty;
   const { sort, createdAt, id } = query.cursor;
@@ -83,11 +96,15 @@ export function catalogCursor(query: CatalogQuery) {
   const tie = Prisma.sql`(e."createdAt" < ${new Date(createdAt)} OR (e."createdAt" = ${new Date(createdAt)} AND e.id < ${id}))`;
   // Impressions of one month go by viewing date, newest first; those without a day come last.
   const day = query.cursor.day ?? null;
-  const within = query.status === 'plan'
+  const byDay = query.status === 'plan'
     ? tie
     : day === null
       ? Prisma.sql`(e.date IS NULL AND ${tie})`
       : Prisma.sql`(e.date < ${day} OR e.date IS NULL OR (e.date = ${day} AND ${tie}))`;
+  const rating = query.cursor.rating!;
+  const within = query.order === 'rating'
+    ? Prisma.sql`(${ratingExpression} < ${rating} OR (${ratingExpression} = ${rating} AND ${byDay}))`
+    : byDay;
   if (sort === null) return Prisma.sql`AND ${column} IS NULL AND ${within}`;
   const beyond = query.status === 'plan' ? Prisma.sql`${column} > ${sort}` : Prisma.sql`${column} < ${sort}`;
   return Prisma.sql`AND (${beyond} OR ${column} IS NULL OR (${column} = ${sort} AND ${within}))`;

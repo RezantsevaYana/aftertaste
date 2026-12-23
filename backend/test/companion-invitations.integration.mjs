@@ -173,6 +173,12 @@ try {
   assert.equal(saved.sourceKind, 'companion');
   assert.equal(saved.sourceUserId, ids[0]);
   assert.equal((await inbox()).length, 0);
+  // The sender's answer shows the friend's own rating of the joint impression.
+  const answer = (await request(0, '/social/notifications')).body.events.find(
+    (event) => event.id === invitation.id,
+  );
+  assert.equal(answer?.kind, 'companion');
+  assert.equal(answer.rating, 7);
   assert.equal(
     (
       await request(

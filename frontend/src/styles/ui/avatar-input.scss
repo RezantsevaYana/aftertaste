@@ -1,6 +1,17 @@
 @use '@/styles/variables' as *;
 @use '@/styles/mixins' as *;
 
+// Область нажатия на телефоне шире текста, но не раздвигает строки и не заходит на соседнюю ссылку.
+@mixin touch-target {
+  @include respond-below('tablet') {
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -5px -6px;
+    }
+  }
+}
+
 .avatar-input {
   display: flex;
   flex-wrap: wrap;
@@ -42,11 +53,40 @@
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 8px;
+    gap: 2px;
     min-width: 0;
     flex: 1;
 
     small { color: $color-muted; font-size: 11px; line-height: 1.5; }
+  }
+
+  // «Удалить аватар» — под «Заменить аватар» с небольшим отступом; пара по центру аватара.
+  .avatar-input__actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  // «Удалить» — такая же ссылка, но тише основной.
+  .avatar-input__remove {
+    position: relative;
+    padding: 0;
+    line-height: 1.5;
+    border: 0;
+    background: none;
+    color: $color-muted;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+
+    &:hover { color: $color-danger; }
+    &:focus-visible { outline: 2px solid $color-focus; outline-offset: 4px; }
+    &:disabled { opacity: 0.6; cursor: wait; }
+    @include touch-target;
   }
 
   .avatar-input__label {
@@ -55,15 +95,15 @@
     font-weight: 500;
     color: $color-accent;
     cursor: pointer;
-    min-height: 32px;
     display: inline-flex;
     align-items: center;
+    line-height: 1.5;
     text-decoration: underline;
     text-underline-offset: 4px;
+    @include touch-target;
 
     &:focus-within { outline: 2px solid $color-focus; outline-offset: 4px; }
     &:hover { color: $color-accent-hover; }
-    @include respond-below('tablet') { min-height: 44px; }
     &--disabled { opacity: 0.6; cursor: wait; }
 
     input {

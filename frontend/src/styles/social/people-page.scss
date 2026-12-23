@@ -156,18 +156,8 @@
       > :deep(.button) { flex-shrink: 0; white-space: nowrap; }
     }
   }
-  // Чужая коллекция — те же строки, что в каталоге, справа «В мои планы» и «Уже знакомо».
-  .public-entry-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 12px 16px;
-    margin-top: 10px;
-    @include respond-below('tablet') { gap: 0; }
-    @include stagger-children(8, 35ms);
-    @include respond-below("laptop") {
-      grid-template-columns: minmax(0, 1fr);
-    }
-  }
+  // Чужая коллекция — те же группы и строки, что в каталоге; справа «В мои планы» и «Уже знакомо».
+  .month-group { @include entry-month-group; }
 
 }
 

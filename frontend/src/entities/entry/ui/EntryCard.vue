@@ -8,7 +8,7 @@
     ><template #fallback><EntryImage class="entry-photo-fallback" :type="entry.type" /></template></LazyImage>
     <EntryImage v-else class="entry-photo" :type="entry.type" />
     <div class="entry-body">
-      <p class="entry-kind"><span class="entry-category">{{ categoryLabel }}</span><span v-if="entry.genre" class="entry-genre">{{ entry.genre }}</span></p>
+      <p class="entry-kind"><span class="entry-category">{{ categoryLabel }}</span><span v-if="genreLabel" class="entry-genre">{{ genreLabel }}</span></p>
       <div class="entry-line">
         <h3 class="entry-title">
           <button
@@ -43,7 +43,7 @@ import EntryImage from '@/entities/entry/ui/EntryImage.vue'
 import type { Entry } from '@/entities/entry/model/entry'
 import { BaseButton, BaseIcon, LazyImage } from '@/shared/ui'
 import { formatDate } from '@/shared/lib/date'
-import { entrySourceLabel, getEntryCategoryLabel, getEntryPlaceLabel, isPlannedEntry, isMusicType } from '@/entities/entry/model/entry'
+import { entrySourceLabel, getEntryCategoryLabel, getEntryPlaceLabel, getTheatreGenreLabel, isPlannedEntry, isMusicType } from '@/entities/entry/model/entry'
 import { RATING_MAX } from '@/entities/entry/model/rating'
 
 const props = defineProps<{
@@ -74,6 +74,8 @@ const cardClasses = computed(() => ({
 const ratingLabel = computed(() => `Оценка ${props.entry.rating} из ${RATING_MAX}`)
 // Верхняя строка: категория тегом, рядом жанр обычным текстом.
 const categoryLabel = computed(() => getEntryCategoryLabel(props.entry))
+// У спектакля вместо жанра — опера, балет, мюзикл.
+const genreLabel = computed(() => props.entry.type === 'theatre' ? getTheatreGenreLabel(props.entry) : props.entry.genre)
 // Под названием: автор, исполнитель или режиссёр; если их нет — площадка.
 const creatorLabel = computed(() => {
   const creator = props.entry.type === 'book' ? props.entry.author : isMusicType(props.entry.type) ? props.entry.artist : props.entry.director

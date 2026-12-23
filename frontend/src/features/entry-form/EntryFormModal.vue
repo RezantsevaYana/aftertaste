@@ -16,9 +16,8 @@
         :disabled="saving"
         :aria-busy="saving"
       >
-        <p v-if="prefill" class="entry-form__completion">
-          {{ intro ?? 'Всё основное уже заполнено. С тебя оценка, а отзыв и фото — если захочется.' }}
-        </p>
+        <!-- Подсказка — только если её передали: совместному впечатлению она не нужна. -->
+        <p v-if="prefill && intro" class="entry-form__completion">{{ intro }}</p>
         <p v-if="completing" class="entry-form__completion">
           Добавь оценку и дату — запись перейдёт во «Впечатления».
         </p>
@@ -269,7 +268,7 @@ const modal = ref<InstanceType<typeof BaseModal>>()
 const props = defineProps<{
   entry?: Entry
   prefill?: EntryDraft
-  /** Заголовок и пояснение предзаполненной формы; по умолчанию — совместное впечатление. */
+  /** Заголовок предзаполненной формы (по умолчанию — совместное впечатление) и пояснение под ним, если нужно. */
   heading?: string
   intro?: string
   suggestedCategory?: { id: string; name: string }

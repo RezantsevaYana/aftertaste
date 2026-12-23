@@ -1,5 +1,10 @@
 // Lucide icons, ISC license; bundled locally to avoid third-party requests.
 export const localIcons = {
+  "lucide:arrow-down-up": {
+    "width": 24,
+    "height": 24,
+    "body": "<path fill=\"none\" stroke=\"currentColor\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"2\" d=\"m3 16l4 4l4-4m-4 4V4m14 4l-4-4l-4 4m4-4v16\"/>"
+  },
   "lucide:message-square": {
     "width": 24,
     "height": 24,

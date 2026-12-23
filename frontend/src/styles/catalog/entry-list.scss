@@ -1,24 +1,12 @@
 @use '@/styles/variables' as *;
 @use '@/styles/mixins' as *;
 
-.month-group {
-  margin-bottom: 8px;
-  @include appear(320ms);
+.month-group { @include entry-month-group; }
 
-  .month-heading { @include month-heading; }
-
-  // Две колонки карточек на широких экранах, одна — до 1024px.
-  .entry-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    // Десктоп — сетка карточек; на телефоне строки идут вплотную с разделителями.
-    gap: 12px 16px;
-    @include respond-below('tablet') { gap: 0; }
-    // Строки проявляются по очереди — первые восемь, дальше без задержки.
-    @include stagger-children(8, 35ms);
-
-    @include respond-below('laptop') { grid-template-columns: minmax(0, 1fr); }
-  }
+// Первый месяц сразу под фильтрами — без большого отступа сверху.
+.month-group:first-of-type .month-heading {
+  margin-top: 20px;
+  @include respond-below('tablet') { margin-top: 10px; }
 }
 
 .empty-state {

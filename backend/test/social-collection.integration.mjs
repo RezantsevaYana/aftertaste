@@ -78,7 +78,20 @@ try {
 
   await api('/account/privacy', 'PATCH', { plansVisible: false }, A.cookie)
   assert.equal((await known(shared.id, impression('Общий план'))).status, 404); ok('скрытые планы недоступны и для «Уже знакомо»')
-  console.log('PASS social collection: plans by default, photos for friends, own status, known from collection')
+  // «В мои планы» copies the photos by default; «Взять фото» off copies none.
+  const copy = (id, body, cookie = B.cookie) => api(`/social/people/${A.id}/entries/${id}/plan`, 'POST', body, cookie)
+  const ownPlan = async (id, cookie = B.cookie) => (await api('/entries?status=plan', 'GET', undefined, cookie)).body.entries.find(e => e.id === id)
+  const copied = await copy(done.id, {})
+  assert.equal(copied.status, 201, JSON.stringify(copied.body))
+  assert.deepEqual((await ownPlan(copied.body.id)).photos, [png]); ok('фото друга копируются в план по умолчанию')
+  const other = (await api('/entries', 'POST', { ...entry('Ещё впечатление'), photos: [png] }, A.cookie)).body
+  const bare = await copy(other.id, { withPhotos: false })
+  assert.ok(!(await ownPlan(bare.body.id)).photos); ok('«Взять фото» выключено — план без фото')
+  if (!open) {
+    const foreign = await copy(other.id, { withPhotos: true }, C.cookie)
+    assert.ok(!(await ownPlan(foreign.body.id, C.cookie)).photos); ok('не-друг не получает фото, которых не видит')
+  }
+  console.log('PASS social collection: plans by default, photos for friends, own status, known from collection, photos copied')
 } finally {
   for (const account of created) await api('/auth/account', 'DELETE', { password: account.password }, account.cookie).catch(() => {})
 }

@@ -4,23 +4,34 @@
       <UserAvatar :avatar="model" :first-name="firstName" :last-name="lastName" size="large" />
       <span class="avatar-input__camera"><BaseIcon icon="lucide:camera" /></span>
     </button>
+    <!-- Действия — ссылками друг под другом; «Необязательно» нужно, только пока аватара нет. -->
     <div class="avatar-input__controls">
-      <label class="avatar-input__label" :class="{ 'avatar-input__label--disabled': disabled || busy }">
-        {{ busy ? 'Готовим фото…' : model ? 'Заменить аватар' : 'Добавить аватар' }}
-        <input
-          ref="fileInput"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          :disabled="disabled || busy"
-          :aria-invalid="!!error"
-          :aria-describedby="error ? errorId : hintId"
-          @change="selectAvatar"
-        />
-      </label>
-      <small :id="hintId">Необязательно</small>
-      <BaseButton v-if="model" variant="secondary" size="compact" :disabled="disabled || busy" @click="remove">Удалить аватар</BaseButton>
+      <div class="avatar-input__actions">
+        <label class="avatar-input__label" :class="{ 'avatar-input__label--disabled': disabled || busy }">
+          {{ busy ? 'Готовим фото…' : model ? 'Заменить аватар' : 'Добавить аватар' }}
+          <input
+            ref="fileInput"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            :disabled="disabled || busy"
+            :aria-invalid="!!error"
+            :aria-describedby="error ? errorId : model ? undefined : hintId"
+            @change="selectAvatar"
+          />
+        </label>
+        <button v-if="model" type="button" class="avatar-input__remove" :disabled="disabled || busy" @click="confirmRemove = true">Удалить аватар</button>
+      </div>
+      <small v-if="!model" :id="hintId">Необязательно</small>
     </div>
     <p v-if="error" :id="errorId" class="avatar-input__error" role="alert">{{ error }}</p>
+    <ConfirmationModal
+      v-if="confirmRemove"
+      title="Удалить аватар?"
+      message="Вместо фото будут показаны инициалы."
+      confirm-label="Удалить аватар"
+      @confirm="remove"
+      @close="confirmRemove = false"
+    />
     <AvatarCropModal v-if="photo" :src="photo.src" :short-side="photo.shortSide" @crop="model = $event" @close="clearPhoto" />
   </div>
 </template>
@@ -28,9 +39,9 @@
 <script setup lang="ts">
 import { defineAsyncComponent, onBeforeUnmount, ref, useId } from 'vue'
 import BaseIcon from '@/shared/ui/icons/BaseIcon.vue'
-import BaseButton from '@/shared/ui/buttons/BaseButton.vue'
 import { readCompressedImage } from '@/shared/lib/compressed-image'
 import UserAvatar from '@/shared/ui/avatar/UserAvatar.vue'
+import ConfirmationModal from '@/shared/ui/modals/ConfirmationModal.vue'
 
 // Кропер нужен редко, поэтому загружается вместе с первым выбранным фото.
 const loadCropModal = () => import('@/shared/ui/modals/AvatarCropModal.vue')
@@ -46,6 +57,7 @@ const emit = defineEmits<{
 }>()
 const model = defineModel<string | null>({ default: null })
 const busy = ref(false)
+const confirmRemove = ref(false)
 const fileInput = ref<HTMLInputElement>()
 const error = ref('')
 const errorId = useId()
@@ -62,6 +74,7 @@ function clearPhoto() {
 }
 
 function remove() {
+  confirmRemove.value = false
   model.value = null
   error.value = ''
 }

@@ -13,7 +13,10 @@ export interface CatalogQuery {
   to?: string
   cursor?: string
   limit?: number
+  /** rating — только для впечатлений одной категории. */
+  order?: CatalogOrder
 }
+export type CatalogOrder = 'date' | 'rating'
 export interface CatalogPageResult {
   entries: Entry[]
   total: number

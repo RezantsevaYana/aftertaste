@@ -1,6 +1,6 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch, type Ref } from 'vue'
 import type { CatalogCategory, Entry, EntryStatus } from '@/entities/entry'
-import { loadEntries, loadCatalogMetadata, type CatalogMetadata, type CatalogQuery } from '@/api/catalog'
+import { loadEntries, loadCatalogMetadata, type CatalogMetadata, type CatalogOrder, type CatalogQuery } from '@/api/catalog'
 import { usePreferencesStore } from '@/stores/preferences'
 
 const SEARCH_DELAY = 350
@@ -12,6 +12,10 @@ export function useCatalogQuery(activeSection: Ref<EntryStatus>, pageSize: Ref<n
   const search = ref<string | number>('')
   const dateFilter = ref<string | string[]>('')
   const yearFilter = ref('')
+  // Сортировка — только внутри одной категории впечатлений; в «Все» и в планах всегда по дате.
+  const sortOrder = ref<CatalogOrder>('date')
+  const canSort = computed(() => activeSection.value === 'done' && activeType.value !== 'all')
+  const order = computed<CatalogOrder>(() => canSort.value ? sortOrder.value : 'date')
   const metadata = ref<CatalogMetadata>({ counts: { done: 0, plan: 0 }, years: [], genreSuggestions: {}, categories: {} })
   const total = ref(0)
   const groupCounts = ref<Record<string, number>>({})
@@ -47,6 +51,7 @@ export function useCatalogQuery(activeSection: Ref<EntryStatus>, pageSize: Ref<n
       ...(range[0] && range[1] ? { from: range[0], to: range[1] } : {}),
       ...(typeof date === 'string' && date.length === 2 ? { month: date } : {}),
       limit: pageSize.value,
+      ...(order.value === 'rating' ? { order: 'rating' as const } : {}),
     }
   }
   function cancel() {
@@ -140,7 +145,7 @@ export function useCatalogQuery(activeSection: Ref<EntryStatus>, pageSize: Ref<n
       void refresh(false)
     }, SEARCH_DELAY)
   }, { flush: 'sync' })
-  watch([activeSection, activeType, dateFilter, yearFilter, enabledKey], () => {
+  watch([activeSection, activeType, dateFilter, yearFilter, enabledKey, order], () => {
     clearTimeout(searchTimer)
     searchPending.value = false
     settledSearch.value = String(search.value).trim()
@@ -151,5 +156,5 @@ export function useCatalogQuery(activeSection: Ref<EntryStatus>, pageSize: Ref<n
   onBeforeUnmount(() => { clearTimeout(searchTimer); cancel() })
   onMounted(() => { void refresh(false) })
 
-  return { entries, categoryCounts, activeType, search, dateFilter, yearFilter, total, groupCounts, hasMore, isLoading, isLoadingMore, isRefreshing, loadError, moreError, genreSuggestions, yearOptions, sections, hasFilters, resetFilters, reload, loadMore }
+  return { entries, categoryCounts, activeType, sortOrder, canSort, order, search, dateFilter, yearFilter, total, groupCounts, hasMore, isLoading, isLoadingMore, isRefreshing, loadError, moreError, genreSuggestions, yearOptions, sections, hasFilters, resetFilters, reload, loadMore }
 }

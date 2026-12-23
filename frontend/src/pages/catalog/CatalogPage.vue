@@ -26,7 +26,7 @@
           :variant="activeType === 'all' ? 'primary' : 'secondary'"
           :aria-pressed="activeType === 'all'"
           @click="changeCategory('all')"
-          >Все<span class="filter-count">{{ sectionCount }}</span></BaseButton
+          >Все<span v-if="sectionCount" class="filter-count">{{ sectionCount }}</span></BaseButton
         >
         <BaseButton
           v-for="type in preferences.categoryOptions"
@@ -35,7 +35,7 @@
           :variant="activeType === type.value ? 'primary' : 'secondary'"
           :aria-pressed="activeType === type.value"
           @click="changeCategory(type.value)"
-          >{{ type.label }}<span class="filter-count">{{ categoryCounts[type.value] ?? 0 }}</span></BaseButton
+          >{{ type.label }}<!-- Пустая категория — без «0». --><span v-if="categoryCounts[type.value]" class="filter-count">{{ categoryCounts[type.value] }}</span></BaseButton
         >
         <IconButton icon="lucide:plus" label="Настроить категории" :size="controlsStuck ? 'dense' : 'compact'" @click="emit('categories')" />
       </div>
@@ -49,8 +49,20 @@
       </div>
     </div>
     </div>
-      <div v-if="!loadError || visibleEntries.length" class="catalog-results">
-        <p role="status"><span v-if="isLoading || isRefreshing" class="catalog-results__skeleton"><BaseSkeleton /><span class="visually-hidden">{{ catalogResultsLabel }}</span></span><template v-else>{{ catalogResultsLabel }}</template></p>
+      <!-- Без поиска и фильтров число записей уже на вкладке и на «Все»: строка видна только с «Найдено» или сортировкой. -->
+      <div v-if="!loadError || visibleEntries.length" class="catalog-results" :class="{ 'catalog-results--quiet': !hasFilters && !canSort }">
+        <div class="catalog-results__summary">
+          <p role="status" :class="{ 'visually-hidden': !hasFilters }"><span v-if="hasFilters && (isLoading || isRefreshing)" class="catalog-results__skeleton"><BaseSkeleton /><span class="visually-hidden">{{ catalogResultsLabel }}</span></span><template v-else>{{ catalogResultsLabel }}</template></p>
+          <!-- Сортировка — только в одной категории впечатлений: тихая кнопка рядом со счётчиком, нажатие меняет порядок внутри месяцев. -->
+          <BaseButton
+            v-if="canSort"
+            class="catalog-sort"
+            variant="text"
+            :aria-label="sortOrder === 'rating' ? 'Сейчас по оценке. Сортировать по дате' : 'Сейчас по дате. Сортировать по оценке'"
+            :disabled="isLoading"
+            @click="sortOrder = sortOrder === 'rating' ? 'date' : 'rating'"
+          ><BaseIcon icon="lucide:arrow-down-up" /> {{ sortOrder === 'rating' ? 'По оценке' : 'По дате' }}</BaseButton>
+        </div>
         <BaseButton class="catalog-reset" :class="{ 'catalog-reset--hidden': !hasFilters }" :disabled="!hasFilters" variant="text" rotate-icon @click="resetFilters"><BaseIcon icon="lucide:rotate-ccw" /> Сбросить</BaseButton>
       </div>
     <!-- Выбирать не из чего — подбор не показываем. -->
@@ -73,6 +85,7 @@
         :section="activeSection"
         :group-counts="groupCounts"
         :busy="isRefreshing"
+        :by-rating="order === 'rating'"
         @open="selectedEntry = $event"
         @complete="completeEntry"
         @add="addEntry"
@@ -197,6 +210,7 @@ const {
   genreSuggestions, activeSection, sections, changeSection: setSection, completingPlan, completeEntry, completedPlan,
   addedEntry, showAddedEntry, isUndoingCompletion, showCompletedEntry, undoCompletion,
   save, requestEntryDeletion, deleteEntry, changeReviewVisibility,
+  sortOrder, canSort, order,
   total, groupCounts, categoryCounts, hasMore, isLoadingMore, isRefreshing, moreError, loadMore: fetchNextPage,
 } = useCatalog(section, pageSize, measure)
 const sectionCount = computed(() => sections.value.find(item => item.value === activeSection.value)?.count ?? 0)

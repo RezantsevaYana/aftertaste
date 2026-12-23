@@ -79,7 +79,7 @@ import {
 } from '@/api/social'
 import { SharedEntryDetails } from '@/features/entry-sharing'
 import { personName } from '@/entities/person'
-import { contentTypes, EntryImage, type EntryDraft } from '@/entities/entry'
+import { contentTypes, EntryImage, getEntryPhotos, getPrimaryPhoto, type EntryDraft } from '@/entities/entry'
 import { EntryFormModal } from '@/features/entry-form'
 import { BaseButton, BaseIcon } from '@/shared/ui'
 import UserAvatar from '@/shared/ui/avatar/UserAvatar.vue'
@@ -116,8 +116,9 @@ async function view() {
 }
 async function addFromDetails() {
   await dismissModal(document.querySelector('dialog:has(.detail-actions)'))
+  // Запись уже загружена — фото берём из неё, без второго запроса.
+  await open()
   viewed.value = undefined
-  open()
 }
 const senderName = computed(() => personName(props.invitation.person))
 const description = computed(() =>
@@ -136,11 +137,34 @@ const description = computed(() =>
 const { suggestedCategory, createDraft, usesSourceCategory } = useWorkPrefill(
   () => props.invitation.work,
 )
-function open() {
+// Фото друга сразу в форме (2026-12-23): почти всегда их берут себе, лишние убирают там же.
+// Читаются из его записи, как в окне просмотра; недоступна — форма без фото.
+async function senderPhotos(): Promise<Pick<EntryDraft, 'photos' | 'primaryPhotoIndex'>> {
+  let entry = viewed.value
+  if (!entry && props.invitation.entryId) {
+    opening.value = true
+    try {
+      const link = await loadEntryLink(props.invitation.entryId)
+      if (!link.owned) entry = link.entry
+    } catch {
+      // Без фото — не повод не дать добавить впечатление.
+    } finally {
+      opening.value = false
+    }
+  }
+  const photos = entry ? getEntryPhotos(entry) : []
+  if (!entry || !photos.length) return { photos: [] }
+  const primary = photos.indexOf(getPrimaryPhoto(entry) ?? '')
+  return { photos, primaryPhotoIndex: Math.max(0, primary) }
+}
+async function open() {
+  if (busy.value) return
   error.value = ''
   const work = props.invitation.work
+  const photos = await senderPhotos()
   prefill.value = {
     ...createDraft(),
+    ...photos,
     month: work.month,
     lectureFormat: work.lectureFormat ?? undefined,
     venue: work.venue ?? undefined,

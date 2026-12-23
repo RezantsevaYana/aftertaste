@@ -84,6 +84,24 @@ try {
       mayCursor = page.nextCursor;
     } while (mayCursor);
     assert.deepEqual(may, ['День 20, добавлен вторым', 'День 20, добавлен первым', 'День 12', 'День 5', 'Без дня']);
+    // By rating inside one category: months stay, inside a month best first, then by day; pages keep that order.
+    await tx.entry.createMany({ data: [
+      make('Декабрь 6', { type: 'film', rating: 6, month: '2026-12', date: '2026-12-20' }),
+      make('Декабрь 9 раньше', { type: 'film', rating: 9, month: '2026-12', date: '2026-12-02' }),
+      make('Декабрь 9 позже', { type: 'film', rating: 9, month: '2026-12', date: '2026-12-15' }),
+      make('Декабрь 10 без дня', { type: 'film', rating: 10, month: '2026-12', date: null }),
+      make('Ноябрь 7', { type: 'film', rating: 7, month: '2026-11', date: '2026-11-11' }),
+    ] });
+    const films = [];
+    let filmCursor;
+    do {
+      const page = await service.list(owner.id, { category: 'film', order: 'rating', limit: '2', ...(filmCursor ? { cursor: filmCursor } : {}) });
+      films.push(...page.entries.map(entry => entry.title));
+      if (!filmCursor) assert.deepEqual(page.groupCounts, { '2026-12': 4, '2026-11': 1 });
+      filmCursor = page.nextCursor;
+    } while (filmCursor);
+    assert.deepEqual(films, ['Декабрь 10 без дня', 'Декабрь 9 позже', 'Декабрь 9 раньше', 'Декабрь 6', 'Ноябрь 7']);
+    await assert.rejects(service.list(owner.id, { order: 'rating' }), /сортировка/);
     const remaining = fixtures.find(entry => entry.id !== last.id);
     assert.equal((await service.findOne(owner.id, remaining.id)).title, remaining.title);
     await assert.rejects(service.findOne(other.id, remaining.id), /недоступна/);

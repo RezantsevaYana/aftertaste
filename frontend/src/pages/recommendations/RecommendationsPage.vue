@@ -29,21 +29,22 @@
 
     <!-- Отметки «С кем»: приглашения мне и ответы на мои отметки. -->
     <div v-if="social.ready && tab === 'joint'" class="recommendations-list">
-      <CompanionInvitationCard
-        v-for="item in social.invitations"
-        :key="item.id"
-        :invitation="item"
-        @person="emit('person', $event)"
-        @changed="invitationChanged"
-        @editing="setEditing"
-      />
-      <SocialEventRow
-        v-for="event in jointEvents"
-        :key="event.id"
-        :event="event"
-        :fresh="fresh.has(event.id)"
-        @person="emit('person', $event)"
-      />
+      <!-- Приглашения и ответы одной лентой: новое сверху. -->
+      <template v-for="item in jointItems" :key="item.id">
+        <CompanionInvitationCard
+          v-if="item.kind === 'invitation'"
+          :invitation="item.invitation"
+          @person="emit('person', $event)"
+          @changed="invitationChanged"
+          @editing="setEditing"
+        />
+        <SocialEventRow
+          v-else
+          :event="item.event"
+          :fresh="fresh.has(item.event.id)"
+          @person="emit('person', $event)"
+        />
+      </template>
       <div v-if="!social.invitations.length && !jointEvents.length" class="social-empty">
         <h2>Пока нет совместных впечатлений</h2>
         <p>
@@ -55,24 +56,26 @@
 
     <!-- Друзья: входящие заявки и принятые мои заявки. -->
     <div v-else-if="social.ready && tab === 'friends'" class="recommendations-list">
-      <article v-for="request in social.requests" :key="request.person.id" class="recommendation friend-request">
-        <button type="button" class="recommendation-person" @click="emit('person', request.person.id)">
-          <UserAvatar :avatar="request.person.avatar" :first-name="request.person.firstName" :last-name="request.person.lastName" size="medium" />
-          <span><strong>{{ personName(request.person) }}</strong><small>@{{ request.person.handle }} · {{ formatDay(request.createdAt) }}</small></span>
-        </button>
-        <p class="social-event-text">Хочет добавить тебя в друзья. {{ preferences.settings.profilesOpen ? 'Друзья могут присылать советы и отмечать друг друга в «С кем».' : 'Друзья видят открытые им рецензии и могут присылать советы.' }}</p>
-        <div class="recommendation-actions">
-          <BaseButton size="compact" :loading="busyId === request.person.id && accepting" :disabled="!!busyId" @click="answerRequest(request.person.id, true)">Принять</BaseButton>
-          <BaseButton size="compact" variant="secondary" :loading="busyId === request.person.id && !accepting" :disabled="!!busyId" @click="answerRequest(request.person.id, false)">Отклонить</BaseButton>
-        </div>
-      </article>
-      <SocialEventRow
-        v-for="event in friendEvents"
-        :key="event.id"
-        :event="event"
-        :fresh="fresh.has(event.id)"
-        @person="emit('person', $event)"
-      />
+      <!-- Заявки и ответы на мои заявки одной лентой: новое сверху. -->
+      <template v-for="item in friendItems" :key="item.id">
+        <article v-if="item.kind === 'request'" class="recommendation friend-request">
+          <button type="button" class="recommendation-person" @click="emit('person', item.request.person.id)">
+            <UserAvatar :avatar="item.request.person.avatar" :first-name="item.request.person.firstName" :last-name="item.request.person.lastName" size="medium" />
+            <span><strong>{{ personName(item.request.person) }}</strong><small>@{{ item.request.person.handle }} · {{ formatDay(item.request.createdAt) }}</small></span>
+          </button>
+          <p class="social-event-text">Хочет добавить тебя в друзья. {{ preferences.settings.profilesOpen ? 'Друзья могут присылать советы и отмечать друг друга в «С кем».' : 'Друзья видят открытые им рецензии и могут присылать советы.' }}</p>
+          <div class="recommendation-actions">
+            <BaseButton size="compact" :loading="busyId === item.request.person.id && accepting" :disabled="!!busyId" @click="answerRequest(item.request.person.id, true)">Принять</BaseButton>
+            <BaseButton size="compact" variant="secondary" :loading="busyId === item.request.person.id && !accepting" :disabled="!!busyId" @click="answerRequest(item.request.person.id, false)">Отклонить</BaseButton>
+          </div>
+        </article>
+        <SocialEventRow
+          v-else
+          :event="item.event"
+          :fresh="fresh.has(item.event.id)"
+          @person="emit('person', $event)"
+        />
+      </template>
       <div v-if="!social.requests.length && !friendEvents.length" class="social-empty">
         <h2>Новых заявок нет</h2>
         <p>Здесь появятся заявки в друзья и ответы на твои заявки.</p>
@@ -288,12 +291,25 @@ const decorate = <T extends Recommendation>(item: T) => ({
   description: describe(item.work),
 })
 const incomingItems = computed(() => social.incoming.map(decorate))
-// Свежие ответы — сверху, даже если сам совет отправлен давно.
+// Новое сверху: свежие ответы, затем по последнему событию — ответу друга или отправке совета.
+const time = (value: string) => new Date(value).getTime()
 const sentItems = computed(() =>
-  social.sent.map(decorate).sort((a, b) => Number(fresh.value.has(b.id)) - Number(fresh.value.has(a.id))),
+  social.sent.map(decorate).sort((a, b) =>
+    Number(fresh.value.has(b.id)) - Number(fresh.value.has(a.id))
+    || time(b.handledAt ?? b.createdAt) - time(a.handledAt ?? a.createdAt),
+  ),
 )
+const newestFirst = <T extends { createdAt: string }>(items: T[]) => items.sort((a, b) => time(b.createdAt) - time(a.createdAt))
 const friendEvents = computed(() => social.events.filter(event => event.kind === 'friend'))
 const jointEvents = computed(() => social.events.filter(event => event.kind === 'companion'))
+const friendItems = computed(() => newestFirst([
+  ...social.requests.map(request => ({ kind: 'request' as const, id: `request:${request.person.id}`, createdAt: request.createdAt, request })),
+  ...friendEvents.value.map(event => ({ kind: 'event' as const, id: event.id, createdAt: event.createdAt, event })),
+]))
+const jointItems = computed(() => newestFirst([
+  ...social.invitations.map(invitation => ({ kind: 'invitation' as const, id: invitation.id, createdAt: invitation.createdAt, invitation })),
+  ...jointEvents.value.map(event => ({ kind: 'event' as const, id: event.id, createdAt: event.createdAt, event })),
+]))
 
 function statusLabel(item: SentRecommendation) {
   if (item.status === 'pending') return 'Ждёт ответа'
@@ -306,14 +322,14 @@ function statusLabel(item: SentRecommendation) {
   return 'Закрыто'
 }
 
-async function handle(id: string, answer: 'accept' | 'known' | 'decline') {
+async function handle(id: string, answer: 'accept' | 'known' | 'decline', withPhotos = true) {
   if (busyId.value) return
   busyId.value = id
   action.value = answer
   error.value = ''
   try {
     if (answer === 'accept') {
-      const result = await acceptRecommendation(id)
+      const result = await acceptRecommendation(id, withPhotos)
       await social.catalogChanged()
       toast.value = !result.categoryEnabled
         ? 'План добавлен. Его категория выключена в настройках.'
@@ -363,8 +379,8 @@ async function openSenderEntry(item: Recommendation) {
     busyId.value = openingId.value = ''
   }
 }
-function acceptOpened() {
-  if (openedEntry.value) void handle(openedEntry.value.recommendationId, 'accept')
+function acceptOpened(withPhotos: boolean) {
+  if (openedEntry.value) void handle(openedEntry.value.recommendationId, 'accept', withPhotos)
 }
 async function answerRequest(personId: string, accept: boolean) {
   if (busyId.value) return

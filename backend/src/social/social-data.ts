@@ -48,6 +48,18 @@ export function workSnapshot(
   };
 }
 export type WorkSnapshot = ReturnType<typeof workSnapshot>;
+// Photos copied with «В мои планы» (2026-12-23, «Взять фото» on by default). Never part of
+// the snapshot: they are read from the source entry at the moment of copying, when the
+// user is allowed to see them, and the copy stays the user's own.
+export function entryPhotos(
+  entry: Pick<DatabaseEntry, 'photo' | 'photos' | 'primaryPhotoIndex'>,
+) {
+  return {
+    photo: entry.photo,
+    photos: entry.photos,
+    primaryPhotoIndex: entry.primaryPhotoIndex,
+  };
+}
 export function workKey(
   work: Pick<
     WorkSnapshot,

@@ -1,4 +1,4 @@
-import { catalogWhere, parseCatalogQuery } from './catalog-query.js';
+import { catalogCursor, catalogWhere, parseCatalogQuery } from './catalog-query.js';
 
 describe('Catalog query validation', () => {
   it('uses bounded pages and accepts literal Cyrillic searches', () => {
@@ -18,6 +18,23 @@ describe('Catalog query validation', () => {
     expect(parseCatalogQuery({ cursor: encode({ ...base, day: '2026-12-20' }) }).cursor?.day).toBe('2026-12-20');
     expect(parseCatalogQuery({ cursor: encode({ ...base, day: null }) }).cursor?.day).toBeNull();
     for (const day of [undefined, '2026-13-01', 20]) expect(() => parseCatalogQuery({ cursor: encode({ ...base, day }) })).toThrow();
+  });
+  it('orders by rating only inside one category of impressions', () => {
+    expect(parseCatalogQuery({ category: 'book', order: 'rating' }).order).toBe('rating');
+    expect(parseCatalogQuery({}).order).toBe('date');
+    for (const raw of [{ order: 'rating' }, { category: 'book', status: 'plan', order: 'rating' }, { category: 'book', order: 'title' }])
+      expect(() => parseCatalogQuery(raw)).toThrow();
+  });
+  it('a rating page continues from the last rating, then by date', () => {
+    const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+    const base = { status: 'done', sort: '2026-12', day: null, createdAt: '2026-12-01T10:00:00.000Z', id: 'entry' };
+    const query = parseCatalogQuery({ category: 'book', order: 'rating', cursor: encode({ ...base, order: 'rating', rating: 8 }) });
+    expect(query.cursor?.rating).toBe(8);
+    expect(catalogCursor(query).values).toContain(8);
+    // A date cursor does not continue a rating list, and the other way round.
+    expect(() => parseCatalogQuery({ category: 'book', order: 'rating', cursor: encode(base) })).toThrow();
+    expect(() => parseCatalogQuery({ category: 'book', cursor: encode({ ...base, order: 'rating', rating: 8 }) })).toThrow();
+    expect(() => parseCatalogQuery({ category: 'book', order: 'rating', cursor: encode({ ...base, order: 'rating', rating: 11 }) })).toThrow();
   });
   it('binds search and owner as parameters rather than SQL text', () => {
     const sql = catalogWhere('owner', parseCatalogQuery({ q: "a%' OR 1=1 --" }));

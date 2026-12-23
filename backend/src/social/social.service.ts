@@ -23,6 +23,7 @@ import { normalizeCategoryName } from '../account/categories.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   categoryKey,
+  entryPhotos,
   companionSnapshot,
   normalize,
   pair,
@@ -36,6 +37,41 @@ import {
 } from './social-data.js';
 
 type Transaction = Prisma.TransactionClient;
+// The recipient's own entry behind an answer: enough to show its rating publicly.
+const ratedEntrySelect = {
+  id: true,
+  userId: true,
+  type: true,
+  status: true,
+  rating: true,
+  customCategoryId: true,
+  user: { select: { categorySettings: true } },
+} as const;
+type RatedEntry = Prisma.EntryGetPayload<{ select: typeof ratedEntrySelect }>;
+// A rating is public like on the owner's profile: done entry in an enabled category.
+function readPublicRating(
+  entry: RatedEntry | null,
+  ownerId: string,
+  defaults: { key: string; defaultEnabled: boolean }[],
+) {
+  if (!entry || entry.userId !== ownerId || entry.status !== 'done') return null;
+  const key = categoryKey(entry);
+  const enabled =
+    entry.user?.categorySettings.find((item) => item.categoryKey === key)
+      ?.enabled ??
+    defaults.find((item) => item.key === key)?.defaultEnabled ??
+    true;
+  return enabled ? { id: entry.id, rating: entry.rating } : null;
+}
+type EntryPhotos = ReturnType<typeof entryPhotos>;
+// «Взять фото» is on unless the client explicitly turns it off.
+const wantsPhotos = (body: unknown) =>
+  !(
+    body &&
+    typeof body === 'object' &&
+    'withPhotos' in body &&
+    body.withPhotos === false
+  );
 
 // Only what identifies a work: photos and reviews of a whole collection are never loaded for it.
 const ownedWorkSelect = {
@@ -438,6 +474,8 @@ export class SocialService {
     sourceEntryKey: string,
     snapshot: WorkSnapshot,
     sourceKind: 'collection' | 'recommendation',
+    // The source's photos, already checked as visible to the user; null copies none.
+    photos: EntryPhotos | null = null,
   ) {
     const key = workKey(snapshot);
     const existing = await this.findOwned(tx, userId, key);
@@ -478,6 +516,7 @@ export class SocialService {
         rating: null,
         month: null,
         review: '',
+        ...photos,
         socialKey: key,
         sourceUserId,
         sourceEntryKey,
@@ -537,9 +576,21 @@ export class SocialService {
       throw new NotFoundException('Запись не найдена');
     return entry;
   }
-  async addPlan(userId: string, ownerId: string, entryId: string) {
+  async addPlan(
+    userId: string,
+    ownerId: string,
+    entryId: string,
+    body?: unknown,
+  ) {
+    const withPhotos = wantsPhotos(body);
     return this.transaction(async (tx) => {
       const entry = await this.sharedEntry(tx, userId, ownerId, entryId);
+      // Photos are visible with friends' access only, as in readableEntry.
+      const photos =
+        withPhotos &&
+        (profilesOpen() || (await this.areFriends(tx, userId, ownerId)))
+          ? entryPhotos(entry)
+          : null;
       return this.copyPlan(
         tx,
         userId,
@@ -547,6 +598,7 @@ export class SocialService {
         entry.id,
         workSnapshot(entry),
         'collection',
+        photos,
       );
     });
   }
@@ -698,17 +750,7 @@ export class SocialService {
               user: { select: { categorySettings: true } },
             },
           },
-          resultEntry: {
-            select: {
-              id: true,
-              userId: true,
-              type: true,
-              status: true,
-              rating: true,
-              customCategoryId: true,
-              user: { select: { categorySettings: true } },
-            },
-          },
+          resultEntry: { select: ratedEntrySelect },
         },
         orderBy: { createdAt: 'desc' },
       }),
@@ -717,21 +759,8 @@ export class SocialService {
       links.map((link) => (link.lowId === userId ? link.highId : link.lowId)),
     );
     const defaults = await loadBuiltInCategories(this.prisma);
-    // A rating is public like on the owner's profile: done entry in an enabled category.
-    const publicRating = (
-      entry: (typeof rows)[number]['resultEntry'],
-      ownerId: string,
-    ) => {
-      if (!entry || entry.userId !== ownerId || entry.status !== 'done')
-        return null;
-      const key = categoryKey(entry);
-      const enabled =
-        entry.user?.categorySettings.find((item) => item.categoryKey === key)
-          ?.enabled ??
-        defaults.find((item) => item.key === key)?.defaultEnabled ??
-        true;
-      return enabled ? { id: entry.id, rating: entry.rating } : null;
-    };
+    const publicRating = (entry: RatedEntry | null, ownerId: string) =>
+      readPublicRating(entry, ownerId, defaults);
     const dto = (row: (typeof rows)[number]) => ({
       id: row.id,
       work: readSnapshot(row.snapshot),
@@ -808,11 +837,17 @@ export class SocialService {
           handledAt: { gte: since },
           recipient: { blockedAt: null },
         },
-        include: { recipient: { select: publicUserSelect } },
+        include: {
+          recipient: { select: publicUserSelect },
+          resultEntry: { select: ratedEntrySelect },
+        },
         orderBy: { handledAt: 'desc' },
         take: 50,
       }),
     ]);
+    const defaults = outcomes.length
+      ? await loadBuiltInCategories(this.prisma)
+      : [];
     const other = (link: (typeof requests)[number]) =>
       link.lowId === userId ? link.high : link.low;
     return {
@@ -826,6 +861,7 @@ export class SocialService {
           kind: 'friend' as const,
           person: other(link),
           work: null,
+          rating: null,
           createdAt: link.acceptedAt!,
           seen: Boolean(link.requesterSeenAt),
         })),
@@ -837,6 +873,10 @@ export class SocialService {
               : ('recommendation' as const),
           person: row.recipient,
           work: readSnapshot(row.snapshot),
+          // The friend's own rating of the joint impression, by profile rules.
+          rating:
+            readPublicRating(row.resultEntry, row.recipientId, defaults)
+              ?.rating ?? null,
           createdAt: row.handledAt!,
           seen: Boolean(row.senderSeenAt),
         })),
@@ -882,9 +922,23 @@ export class SocialService {
       throw new ForbiddenException('Вы больше не друзья');
     return row;
   }
-  async handleRecommendation(userId: string, id: string, accept: boolean) {
+  async handleRecommendation(
+    userId: string,
+    id: string,
+    accept: boolean,
+    body?: unknown,
+  ) {
+    const withPhotos = accept && wantsPhotos(body);
     return this.transaction(async (tx) => {
       const row = await this.openAdvice(tx, userId, id);
+      // Advice is between friends: the sender's entry, as it is now, if they can still see it.
+      const photos =
+        withPhotos && row.entryId
+          ? await this.sharedEntry(tx, userId, row.senderId, row.entryId).then(
+              entryPhotos,
+              () => null,
+            )
+          : null;
       const result = accept
         ? await this.copyPlan(
             tx,
@@ -893,6 +947,7 @@ export class SocialService {
             row.sourceKey,
             readSnapshot(row.snapshot),
             'recommendation',
+            photos,
           )
         : null;
       await tx.recommendation.update({
@@ -1090,7 +1145,12 @@ export class SocialService {
       );
       await tx.recommendation.update({
         where: { id },
-        data: { handledAt: new Date(), outcome: 'accepted' },
+        // The joint impression: its rating is shown to the sender in the answer.
+        data: {
+          handledAt: new Date(),
+          outcome: 'accepted',
+          resultEntryId: saved.id,
+        },
       });
       return { id: saved.id, created: true };
     });

@@ -9,6 +9,13 @@
   .detail-row-value { color: $color-accent; font-weight: 600; }
   :deep(svg) { color: $color-accent; }
 }
+.detail-take-photos {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 14px;
+}
 .detail-error {
   margin-top: -12px;
   color: $color-danger;

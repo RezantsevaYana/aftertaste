@@ -207,6 +207,84 @@ describe('Social privacy boundaries', () => {
     expect(db.entry.update).not.toHaveBeenCalled();
   });
 });
+// «В мои планы» copies the photos of an entry the user may see, unless «Взять фото» is off.
+function planFixture(friend: boolean) {
+  const { db, service } = fixture(friend);
+  const source = {
+    id: 'one',
+    userId: 'owner',
+    type: 'book',
+    title: 'Книга',
+    author: 'Автор',
+    status: 'done',
+    customCategoryId: null,
+    customCategory: null,
+    photo: null,
+    photos: ['PRIVATE_PHOTO', 'SECOND'],
+    primaryPhotoIndex: 1,
+  };
+  const extra = db as unknown as Record<string, unknown>;
+  db.entry.findFirst.mockResolvedValue(source);
+  db.entry.findMany.mockResolvedValue([]);
+  extra.user = {
+    ...db.user,
+    findUniqueOrThrow: vi.fn().mockResolvedValue({ plansVisible: true }),
+  };
+  const create = vi.fn(async ({ data }: { data: object }) => data);
+  extra.entry = { ...db.entry, create };
+  extra.categorySetting = { findUnique: vi.fn().mockResolvedValue(null) };
+  extra.recommendation = {
+    findFirst: vi.fn().mockResolvedValue({
+      id: 'advice',
+      senderId: 'owner',
+      recipientId: 'viewer',
+      entryId: 'one',
+      sourceKey: 'one',
+      snapshot: { type: 'book', title: 'Книга', author: 'Автор' },
+      handledAt: null,
+    }),
+    update: vi.fn(),
+  };
+  return { create, service };
+}
+describe('Photos copied to plans', () => {
+  afterEach(() => vi.unstubAllEnvs());
+  it('a friend takes photos by default and may decline them', async () => {
+    vi.stubEnv('OPEN_PROFILES', 'false');
+    const { create, service } = planFixture(true);
+    await service.addPlan('viewer', 'owner', 'one');
+    expect(create.mock.calls[0]![0].data).toMatchObject({
+      status: 'plan',
+      photos: ['PRIVATE_PHOTO', 'SECOND'],
+      primaryPhotoIndex: 1,
+    });
+    await service.addPlan('viewer', 'owner', 'one', { withPhotos: false });
+    expect(create.mock.calls[1]![0].data).not.toHaveProperty('photos');
+  });
+  it('a stranger never copies photos they cannot see', async () => {
+    vi.stubEnv('OPEN_PROFILES', 'false');
+    const { create, service } = planFixture(false);
+    await service.addPlan('viewer', 'owner', 'one', { withPhotos: true });
+    expect(create.mock.calls[0]![0].data).not.toHaveProperty('photos');
+  });
+  it('accepted advice brings the sender\'s current photos, or none once the entry is gone', async () => {
+    vi.stubEnv('OPEN_PROFILES', 'false');
+    const { create, service } = planFixture(true);
+    await service.handleRecommendation('viewer', 'advice', true);
+    expect(create.mock.calls[0]![0].data).toMatchObject({
+      photos: ['PRIVATE_PHOTO', 'SECOND'],
+      sourceKind: 'recommendation',
+    });
+    const gone = planFixture(true);
+    const db = gone.service['prisma'] as unknown as {
+      entry: { findFirst: ReturnType<typeof vi.fn> };
+    };
+    db.entry.findFirst.mockResolvedValue(null);
+    await gone.service.handleRecommendation('viewer', 'advice', true);
+    expect(gone.create).toHaveBeenCalledOnce();
+    expect(gone.create.mock.calls[0]![0].data).not.toHaveProperty('photos');
+  });
+});
 describe('Open profiles (demo)', () => {
   it('a stranger sees what friends see, but not a private review or hidden plans', async () => {
     const { service, db } = fixture();

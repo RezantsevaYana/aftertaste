@@ -11,7 +11,7 @@ import { readCompanions, personName, publicUserSelect, type PublicUser } from '.
 import { parseRandomGenres, randomGenreExpression, randomGenreWhere } from './random-plan-query.js';
 import { completeAdvice } from '../social/advice.js';
 import { futureDateMessage, isFutureImpression, type Entry } from './entry.js';
-import { catalogCursor, catalogWhere, categoryExpression, enabledEntries, parseCatalogQuery } from './catalog-query.js';
+import { catalogCursor, catalogWhere, categoryExpression, enabledEntries, parseCatalogQuery, ratingExpression } from './catalog-query.js';
 
 @Injectable()
 export class CatalogService {
@@ -75,10 +75,12 @@ export class CatalogService {
     const where = catalogWhere(userId, query);
     const column = query.status === 'plan' ? Prisma.sql`e."plannedDate"` : Prisma.sql`e.month`;
     const direction = query.status === 'plan' ? Prisma.sql`ASC` : Prisma.sql`DESC`;
+    const byRating = query.order === 'rating';
     const group = query.status === 'plan' ? Prisma.sql`CASE WHEN e."plannedDate" IS NULL THEN 'undated' ELSE 'dated' END` : Prisma.sql`COALESCE(e.month, '')`;
     const [page, groups] = await Promise.all([
       // Within a month impressions go by viewing date (newest first, month-only ones last), then by when they were added.
-      this.prisma.$queryRaw<{ id: string; sort: string | null; day: string | null; createdAt: Date }[]>(Prisma.sql`SELECT e.id, ${column} AS sort, e.date AS day, e."createdAt" FROM "Entry" e WHERE ${where} ${catalogCursor(query)} ORDER BY ${column} ${direction} NULLS LAST, ${query.status === 'done' ? Prisma.sql`e.date DESC NULLS LAST,` : Prisma.empty} e."createdAt" DESC, e.id DESC LIMIT ${query.limit + 1}`),
+      // By rating: the same months, but inside a month best first, then by viewing date.
+      this.prisma.$queryRaw<{ id: string; rating: number; sort: string | null; day: string | null; createdAt: Date }[]>(Prisma.sql`SELECT e.id, ${ratingExpression} AS rating, ${column} AS sort, e.date AS day, e."createdAt" FROM "Entry" e WHERE ${where} ${catalogCursor(query)} ORDER BY ${column} ${direction} NULLS LAST, ${byRating ? Prisma.sql`${ratingExpression} DESC,` : Prisma.empty} ${query.status === 'done' ? Prisma.sql`e.date DESC NULLS LAST,` : Prisma.empty} e."createdAt" DESC, e.id DESC LIMIT ${query.limit + 1}`),
       this.prisma.$queryRaw<{ key: string; count: bigint }[]>(Prisma.sql`SELECT ${group} AS key, count(*) AS count FROM "Entry" e WHERE ${where} GROUP BY 1`),
     ]);
     const ids = page.slice(0, query.limit);
@@ -89,7 +91,7 @@ export class CatalogService {
       entries: ids.flatMap(item => { const row = byId.get(item.id); return row ? [this.toEntry(row)] : []; }),
       total: groups.reduce((sum, group) => sum + Number(group.count), 0),
       groupCounts: Object.fromEntries(groups.map(group => [group.key, Number(group.count)])),
-      nextCursor: page.length > query.limit && last ? Buffer.from(JSON.stringify({ status: query.status, sort: last.sort, ...(query.status === 'done' ? { day: last.day } : {}), createdAt: last.createdAt.toISOString(), id: last.id })).toString('base64url') : null,
+      nextCursor: page.length > query.limit && last ? Buffer.from(JSON.stringify({ status: query.status, ...(byRating ? { order: 'rating', rating: Number(last.rating) } : {}), sort: last.sort, ...(query.status === 'done' ? { day: last.day } : {}), createdAt: last.createdAt.toISOString(), id: last.id })).toString('base64url') : null,
     };
   }
 

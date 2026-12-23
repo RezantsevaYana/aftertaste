@@ -308,6 +308,25 @@
 
   @include respond-below('tablet') { min-height: 32px; margin-bottom: 6px; }
 
+  // Нечего показать — строка не занимает места; статус остаётся для экранного диктора.
+  &--quiet {
+    min-height: 0;
+    margin-bottom: 0;
+    @include respond-below('tablet') { min-height: 0; margin-bottom: 0; }
+
+    .catalog-reset { display: none; }
+  }
+
+  // Счётчик и сортировка — слева вместе; «Сбросить» остаётся справа.
+  .catalog-results__summary {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .catalog-sort { white-space: nowrap; }
+
   .catalog-results__skeleton { display: block; width: 96px; :deep(.skeleton) { height: 14px; } }
 
   .catalog-reset {
