@@ -1,0 +1,40 @@
+@use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
+@include field;
+@include select-dropdown;
+
+.autocomplete-dropdown {
+  .autocomplete-option {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+  }
+
+  .autocomplete-option__meta {
+    color: $color-muted;
+    font-size: $font-size-meta;
+    line-height: 1.3;
+  }
+
+  .autocomplete-group,
+  .autocomplete-status {
+    padding: 8px 12px 4px;
+    color: $color-muted;
+    font-size: $font-size-label;
+    line-height: 1.4;
+  }
+
+  .autocomplete-group {
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+
+    &:not(:first-child) { margin-top: 4px; border-top: 1px solid $color-soft; padding-top: 10px; }
+  }
+
+  .autocomplete-status { padding-bottom: 8px; }
+}
+
+.field {
+  @include field-optional;
+}

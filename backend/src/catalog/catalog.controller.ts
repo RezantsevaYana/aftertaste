@@ -25,6 +25,9 @@ export class CatalogController {
   @Get('metadata')
   metadata(@Req() request: AuthRequest, @Query() query: Record<string, unknown>) { return this.catalogService.metadata(request.user.id, query); }
 
+  @Get('suggestions')
+  suggestions(@Req() request: AuthRequest) { return this.catalogService.suggestions(request.user.id); }
+
   @Get(':id')
   findOne(@Req() request: AuthRequest, @Param('id') id: string) { return this.catalogService.findOne(request.user.id, id); }
 

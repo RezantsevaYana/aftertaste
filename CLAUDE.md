@@ -56,6 +56,7 @@ Feature folders in `src/`:
 - `social/` — friendships, follows, recommendations. See `docs/SOCIAL.md`.
 - `admin/` — admin panel API behind `AdminGuard` (checks `role === 'admin'` and not blocked). See `docs/ADMIN.md`.
 - `feedback/` — bug/idea messages with screenshots from the footer form; read in `/admin/feedback`. See `docs/ADMIN.md`.
+- `lookup/` — form autocomplete from public catalogues (TMDB, Google Books, MusicBrainz) behind `/api/lookup`; keys in env, in-memory cache, per-user rate limit. See `docs/LOOKUP.md`.
 - `legal/` — legal documents and consents (registration agreements, cookies). See `docs/LEGAL_AND_COOKIES.md`.
 - `media/image-data.ts` — the only gate for uploaded images. Images arrive as base64 `data:` URLs (JPEG/PNG/WebP only, ≤2 MB, ≤6 photos per entry) and are validated with `sharp`. `catalog/entry.ts`, `auth/profile.ts` and `feedback/feedback.ts` use it, and new image fields must go through it too.
 

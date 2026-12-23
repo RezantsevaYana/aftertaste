@@ -396,3 +396,7 @@ Lucide-набор `shared/ui/icons/account-icons.ts` и появляются б�
 `features/entry-form` — единая форма создания, редактирования и завершения записи. Каталог и уведомления используют публичный `index.ts`, страницы не импортируют внутренние компоненты друг друга. Для совместного впечатления форма принимает `prefill`, оставляет оценку пустой, показывает ошибку сохранения внутри окна и сохраняет общий механизм подтверждения несохранённых изменений.
 
 Приглашения хранятся в `Recommendation` с `kind=companion`, обычные советы — `kind=recommendation`. API и обработчики разделены; принятие приглашения сохраняет собственную запись и закрывает приглашение в одной транзакции. Подробнее: [COMPANION_INVITATIONS.md](COMPANION_INVITATIONS.md).
+
+## Автоподсказки в форме записи — 23 декабря 2026
+
+Свои значения (`GET /api/entries/suggestions`) и внешние каталоги (`backend/src/lookup/`: TMDB, Google Books, MusicBrainz за `GET /api/lookup/search|details`). Браузер ходит только в наш API: ключи, кэш и ограничение частоты остаются на сервере. Во фронтенде — общий `shared/ui/form/AutocompleteInput.vue` (без знания об API) и `features/entry-form/useEntryAutocomplete.ts`, который собирает варианты и подставляет выбранное. Новый провайдер — отдельный класс в `backend/src/lookup/` и строка в `LookupService.route()`. Подробно: [LOOKUP.md](LOOKUP.md).

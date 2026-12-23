@@ -19,10 +19,12 @@ import { AccountController } from './account/account.controller.js';
 import { AccountService } from './account/account.service.js';
 import { MailerService } from './auth/mailer.service.js';
 import { PasswordResetService } from './auth/password-reset.service.js';
+import { LookupController } from './lookup/lookup.controller.js';
+import { LookupService } from './lookup/lookup.service.js';
 
 @Module({
   imports: [PrismaModule],
-  controllers: [LegalController, AdminController, AppController, CatalogController, AuthController, AccountController, SocialController, FeedbackController],
-  providers: [AdminService, AdminGuard, AppService, CatalogService, AuthService, AuthGuard, AccountService, MailerService, PasswordResetService, SocialService, FeedbackService],
+  controllers: [LegalController, AdminController, AppController, CatalogController, AuthController, AccountController, SocialController, FeedbackController, LookupController],
+  providers: [AdminService, AdminGuard, AppService, CatalogService, AuthService, AuthGuard, AccountService, MailerService, PasswordResetService, SocialService, FeedbackService, { provide: LookupService, useFactory: () => new LookupService() }],
 })
 export class AppModule {}
