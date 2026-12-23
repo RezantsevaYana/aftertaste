@@ -24,14 +24,19 @@ export class GoogleBooksProvider {
   }
 
   async searchAuthors(query: string): Promise<LookupItem[]> {
-    const needle = query.toLocaleLowerCase('ru');
+    const typed = words(query);
     const seen = new Set<string>();
     const items: LookupItem[] = [];
-    for (const volume of await this.search(`inauthor:${query}`)) {
+    // Plain search, not `inauthor:`: Google finds nothing for «inauthor:Улицкая» but 364 books for «Улицкая».
+    // Authors are filtered by the typed words below, so writers about her do not slip in.
+    for (const volume of await this.search(query)) {
       for (const raw of volume.authors ?? []) {
         const author = clean(raw);
         const key = author?.toLocaleLowerCase('ru');
-        if (!author || !key || seen.has(key) || !key.split(/[\s.-]+/).some(word => word.startsWith(needle.split(/\s+/)[0]!))) continue;
+        if (!author || !key || seen.has(key)) continue;
+        // Every typed word starts some word of the name: «людмила ул» → Людмила Улицкая, not every Людмила.
+        const name = words(author);
+        if (!typed.every(part => name.some(word => word.startsWith(part)))) continue;
         seen.add(key);
         items.push({ label: author, meta: clean(volume.title), fill: { author } });
       }
@@ -46,6 +51,8 @@ export class GoogleBooksProvider {
     return (data.items ?? []).flatMap(item => (item.volumeInfo ? [item.volumeInfo] : []));
   }
 }
+
+const words = (text: string) => text.toLocaleLowerCase('ru').replace(/ё/g, 'е').split(/[\s.,-]+/).filter(Boolean);
 
 const authorsOf = (volume: Volume) => clean((volume.authors ?? []).slice(0, 2).join(', '));
 

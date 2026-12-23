@@ -1,4 +1,4 @@
-import { MAX_ITEMS, capitalize, clean, fetchJson, hasCyrillic, joinMeta, year, type Fetcher, type LookupFill, type LookupItem } from './lookup.js';
+import { MAX_ITEMS, clean, fetchJson, hasCyrillic, joinMeta, pickGenre, year, type Fetcher, type LookupFill, type LookupItem } from './lookup.js';
 
 const API = 'https://api.themoviedb.org/3';
 
@@ -80,33 +80,6 @@ export class TmdbProvider {
     const headers: Record<string, string> = this.credentials.token ? { Authorization: `Bearer ${this.credentials.token}` } : {};
     return fetchJson<T>(this.fetcher, `${API}${path}?${search}`, headers);
   }
-}
-
-// TMDB's Russian genre names, mapped to the form's presets where they differ.
-const genreAliases: Record<string, string | null> = {
-  'мультфильм': 'Анимация',
-  'история': 'Исторический',
-  'телевизионный фильм': null,
-  'музыка': null,
-  'боевик и приключения': 'Боевик',
-  'нф и фэнтези': 'Фантастика',
-  'война и политика': 'Военный',
-  'детский': 'Семейный',
-  'новости': null,
-  'ток-шоу': null,
-  'мыльная опера': 'Мелодрама',
-  'реалити-шоу': 'Реалити-шоу',
-};
-
-function pickGenre(genres: { name?: string }[] = []) {
-  for (const genre of genres) {
-    const name = clean(genre.name)?.toLocaleLowerCase('ru');
-    if (!name) continue;
-    const alias = genreAliases[name];
-    if (alias === null) continue;
-    return alias ?? capitalize(name);
-  }
-  return undefined;
 }
 
 interface TmdbTitle { id: number; title?: string; name?: string; original_title?: string; original_name?: string; release_date?: string; first_air_date?: string }

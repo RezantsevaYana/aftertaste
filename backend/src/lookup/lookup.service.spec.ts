@@ -71,7 +71,9 @@ describe('LookupService', () => {
     ]);
     const authors = await service.search('book', 'author', 'булг');
     expect(authors.items).toEqual([{ label: 'Михаил Булгаков', meta: 'Мастер и Маргарита', fill: { author: 'Михаил Булгаков' } }]);
-    expect(calls[1]!.url.searchParams.get('q')).toBe('inauthor:булг');
+    expect(calls[1]!.url.searchParams.get('q')).toBe('булг');
+    expect((await service.search('book', 'author', 'михаил бул')).items.map(item => item.label)).toEqual(['Михаил Булгаков']);
+    expect((await service.search('book', 'author', 'михаил толстой')).items).toEqual([]);
   });
 
   it('searches MusicBrainz with an escaped query and a User-Agent', async () => {
@@ -82,6 +84,68 @@ describe('LookupService', () => {
     expect(result).toEqual({ source: 'MusicBrainz', items: [{ label: 'Группа крови', meta: 'Кино · 1988', fill: { title: 'Группа крови', artist: 'Кино' } }] });
     expect(calls[0]!.url.searchParams.get('query')).toBe('(Группа\\: крови) AND primarytype:album');
     expect(calls[0]!.headers['User-Agent']).toBe('Aftertaste/1.0 ( https://example.test )');
+  });
+
+  describe('Kinopoisk (ПоискКино API)', () => {
+    const kpEnv = { KINOPOISK_API_KEY: 'kp-key', TMDB_API_TOKEN: 'token' };
+    const docs = [
+      { id: 258687, name: 'Интерстеллар', alternativeName: 'Interstellar', type: 'movie', isSeries: false, year: 2014, genres: [{ name: 'фантастика' }, { name: 'драма' }] },
+      { id: 1, name: 'Интерстеллар: Сериал', type: 'tv-series', year: 2020, genres: [] },
+    ];
+
+    it('is preferred over TMDB and keeps films apart from series', async () => {
+      const { service, calls } = setup({ 'api.poiskkino.dev/v1.5/movie/search': { docs } }, kpEnv);
+      const films = await service.search('film', 'title', 'Интерстеллар');
+      expect(films).toEqual({ source: 'Кинопоиска', items: [{ label: 'Интерстеллар', meta: '2014 · Interstellar', fill: { title: 'Интерстеллар', genre: 'Фантастика' }, ref: 'kp:movie:258687' }] });
+      expect(calls[0]!.headers['X-API-KEY']).toBe('kp-key');
+      expect(calls[0]!.url.searchParams.get('query')).toBe('Интерстеллар');
+      const series = await service.search('series', 'title', 'Интерстеллар');
+      expect(series.items.map(item => item.label)).toEqual(['Интерстеллар: Сериал']);
+    });
+
+    it('fills directors from the film card in Russian', async () => {
+      const { service } = setup({
+        'api.poiskkino.dev/v1.5/movie/258687': {
+          name: 'Интерстеллар',
+          genres: [{ name: 'мультфильм' }],
+          persons: [{ name: 'Мэттью МакКонахи', enProfession: 'actor' }, { name: 'Кристофер Нолан', enProfession: 'director' }],
+        },
+      }, kpEnv);
+      expect(await service.details('kp:movie:258687')).toEqual({ title: 'Интерстеллар', genre: 'Анимация', director: 'Кристофер Нолан' });
+    });
+
+    it('puts directors with longer filmographies first, using a second request', async () => {
+      const { service, calls } = setup({
+        'api.poiskkino.dev/v1.5/person/search': { docs: [
+          { id: 1, name: 'Михал Тарковский', birthday: '1946-01-01T00:00:00.000Z' },
+          { id: 2, name: 'Якуб Тарковский' },
+          { id: 3, name: 'Андрей Тарковский', birthday: '1932-04-04T00:00:00.000Z' },
+        ] },
+        'api.poiskkino.dev/v1.5/person': { docs: [
+          { id: 1, profession: [{ value: 'Актер' }] },
+          { id: 2, profession: [{ value: 'Режиссер' }], movies: [{}] },
+          { id: 3, profession: [{ value: 'Сценарист' }, { value: 'Режиссер' }], movies: [{}, {}, {}] },
+        ] },
+      }, kpEnv);
+      const people = await service.search('film', 'director', 'Тарковский');
+      expect(people.items.map(item => [item.label, item.meta])).toEqual([
+        ['Андрей Тарковский', 'режиссёр · род. 1932'],
+        ['Якуб Тарковский', 'режиссёр'],
+        ['Михал Тарковский', 'актер · род. 1946'],
+      ]);
+      expect(calls[1]!.url.searchParams.getAll('id')).toEqual(['1', '2', '3']);
+    });
+
+    it('keeps search order when professions cannot be loaded', async () => {
+      const { service } = setup({ 'api.poiskkino.dev/v1.5/person/search': { docs: [{ id: 1, name: 'Первый' }, { id: 2, name: 'Второй' }] } }, kpEnv);
+      expect((await service.search('film', 'director', 'Тест')).items.map(item => item.label)).toEqual(['Первый', 'Второй']);
+    });
+
+    it('uses the EU address when configured', async () => {
+      const { service, calls } = setup({ 'eu-api.poiskkino.dev/v1.5/movie/search': { docs } }, { ...kpEnv, KINOPOISK_API_URL: 'https://eu-api.poiskkino.dev/' });
+      expect((await service.search('film', 'title', 'Интерстеллар')).items).toHaveLength(1);
+      expect(calls[0]!.url.host).toBe('eu-api.poiskkino.dev');
+    });
   });
 
   it('has no external source for theatre or venues', async () => {

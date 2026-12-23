@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { GoogleBooksProvider } from './google-books.js';
+import { KINOPOISK_DEFAULT_URL, KinopoiskProvider } from './kinopoisk.js';
 import { MusicBrainzProvider } from './musicbrainz.js';
 import { TmdbProvider } from './tmdb.js';
 import type { Fetcher, LookupField, LookupFill, LookupItem, LookupResult, LookupType } from './lookup.js';
@@ -13,6 +14,9 @@ interface Route { provider: Provider; search: (query: string) => Promise<LookupI
 export function readLookupConfig(env: NodeJS.ProcessEnv = process.env) {
   const site = env.PUBLIC_APP_URL?.trim();
   return {
+    kinopoiskApiKey: env.KINOPOISK_API_KEY?.trim() || undefined,
+    // Servers abroad should use https://eu-api.poiskkino.dev (same token and methods).
+    kinopoiskApiUrl: (env.KINOPOISK_API_URL?.trim() || KINOPOISK_DEFAULT_URL).replace(/\/+$/, ''),
     tmdbToken: env.TMDB_API_TOKEN?.trim() || undefined,
     tmdbApiKey: env.TMDB_API_KEY?.trim() || undefined,
     googleBooksKey: env.GOOGLE_BOOKS_API_KEY?.trim() || undefined,
@@ -30,12 +34,14 @@ export function readLookupConfig(env: NodeJS.ProcessEnv = process.env) {
 export class LookupService {
   private readonly logger = new Logger(LookupService.name);
   private readonly cache = new Map<string, { expires: number; value: unknown }>();
+  private readonly kinopoisk: KinopoiskProvider;
   private readonly tmdb: TmdbProvider;
   private readonly books: GoogleBooksProvider;
   private readonly music: MusicBrainzProvider;
   private readonly disabled: boolean;
 
   constructor(config = readLookupConfig(), fetcher: Fetcher = (url, init) => fetch(url, init)) {
+    this.kinopoisk = new KinopoiskProvider({ apiKey: config.kinopoiskApiKey, baseUrl: config.kinopoiskApiUrl }, fetcher);
     this.tmdb = new TmdbProvider({ token: config.tmdbToken, apiKey: config.tmdbApiKey }, fetcher);
     this.books = new GoogleBooksProvider(config.googleBooksKey, fetcher);
     this.music = new MusicBrainzProvider(config.musicBrainzUserAgent, fetcher);
@@ -57,26 +63,32 @@ export class LookupService {
   }
 
   async details(ref: string): Promise<LookupFill | null> {
-    const match = /^tmdb:(movie|tv|person):(\d{1,10})$/.exec(ref);
-    if (!match || !this.tmdb.enabled || this.disabled) return null;
+    const match = /^(tmdb:(?:movie|tv|person)|kp:movie):(\d{1,10})$/.exec(ref);
+    if (!match || this.disabled) return null;
+    const [, kind, id] = match as unknown as [string, string, string];
+    const provider = kind === 'kp:movie' ? this.kinopoisk : this.tmdb;
+    if (!provider.enabled) return null;
     try {
-      return await this.cached(`details:${ref}`, () => this.tmdb.details(match[1] as 'movie' | 'tv' | 'person', match[2]!));
+      return await this.cached(`details:${ref}`, () =>
+        kind === 'kp:movie' ? this.kinopoisk.details(id) : this.tmdb.details(kind.slice(5) as 'movie' | 'tv' | 'person', id));
     } catch (error) {
-      this.logger.warn(`TMDB details failed: ${error instanceof Error ? error.message : String(error)}`);
+      this.logger.warn(`${provider.source} details failed: ${error instanceof Error ? error.message : String(error)}`);
       return null;
     }
   }
 
   private route(type: LookupType, field: LookupField): Route | undefined {
-    const { tmdb, books, music } = this;
+    const { books, music } = this;
+    // Films and people: Kinopoisk when its key is set (Russian titles and names), TMDB otherwise.
+    const screen = this.kinopoisk.enabled ? this.kinopoisk : this.tmdb;
     if (field === 'title') {
-      if (type === 'film') return { provider: tmdb, search: q => tmdb.searchTitles('movie', q) };
-      if (type === 'series') return { provider: tmdb, search: q => tmdb.searchTitles('tv', q) };
+      if (type === 'film') return { provider: screen, search: q => screen.searchTitles('movie', q) };
+      if (type === 'series') return { provider: screen, search: q => screen.searchTitles('tv', q) };
       if (type === 'book') return { provider: books, search: q => books.searchTitles(q) };
       if (type === 'song') return { provider: music, search: q => music.searchRecordings(q) };
       if (type === 'album') return { provider: music, search: q => music.searchAlbums(q) };
     }
-    if (field === 'director' && (type === 'film' || type === 'series')) return { provider: tmdb, search: q => tmdb.searchPeople(q) };
+    if (field === 'director' && (type === 'film' || type === 'series')) return { provider: screen, search: q => screen.searchPeople(q) };
     if (field === 'author' && type === 'book') return { provider: books, search: q => books.searchAuthors(q) };
     if (field === 'artist' && (type === 'song' || type === 'album')) return { provider: music, search: q => music.searchArtists(q) };
     return undefined;

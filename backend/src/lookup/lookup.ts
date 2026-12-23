@@ -63,3 +63,37 @@ export function dedupe(items: LookupItem[]) {
     return true;
   });
 }
+
+// Russian genre names of TMDB and Kinopoisk, mapped to the form's presets where they differ; null — no preset fits.
+const genreAliases: Record<string, string | null> = {
+  'мультфильм': 'Анимация',
+  'история': 'Исторический',
+  'фильм-нуар': 'Нуар',
+  'детский': 'Семейный',
+  'мыльная опера': 'Мелодрама',
+  'боевик и приключения': 'Боевик',
+  'нф и фэнтези': 'Фантастика',
+  'война и политика': 'Военный',
+  'реалити-шоу': 'Реалити-шоу',
+  'реальное тв': 'Реалити-шоу',
+  'телевизионный фильм': null,
+  'музыка': null,
+  'новости': null,
+  'ток-шоу': null,
+  'церемония': null,
+  'концерт': null,
+  'игра': null,
+  'для взрослых': null,
+};
+
+/** The first genre that has a place in the form: «драма» → «Драма», «мультфильм» → «Анимация». */
+export function pickGenre(genres: { name?: string | null }[] = []) {
+  for (const genre of genres) {
+    const name = clean(genre.name)?.toLocaleLowerCase('ru');
+    if (!name) continue;
+    const alias = genreAliases[name];
+    if (alias === null) continue;
+    return alias ?? capitalize(name);
+  }
+  return undefined;
+}
