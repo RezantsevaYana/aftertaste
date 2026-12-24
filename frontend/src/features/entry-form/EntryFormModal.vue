@@ -190,7 +190,7 @@
           :range="isDateRange"
           :error="fieldErrors.month"
           :label="monthLabel"
-          :optional="isPlan"
+          optional
           min="1900-01-01"
           :max="maxDate"
         />
@@ -245,7 +245,7 @@
 <script setup lang="ts">
 import { computed, nextTick, reactive, ref, watch, useId } from 'vue'
 import { useVuelidate } from '@vuelidate/core'
-import { helpers, required, maxLength } from '@vuelidate/validators'
+import { helpers, maxLength } from '@vuelidate/validators'
 import type {
   ContentType,
   Entry,
@@ -448,11 +448,10 @@ const initialDate = props.completing
   ? currentDate()
   : isPlan.value
     ? (props.entry?.plannedDate ?? '')
-    : (props.entry?.date ??
-      props.prefill?.date ??
-      props.entry?.month ??
-      props.prefill?.month ??
-      currentDate())
+    : props.entry
+      // Своё впечатление без даты так и остаётся без даты — сегодняшний день не подставляем.
+      ? (props.entry.date ?? props.entry.month ?? '')
+      : (props.prefill?.date ?? props.prefill?.month ?? currentDate())
 const selectedDate = ref<string | string[]>(
   isDateRange.value && initialDate.length === 10
     ? [
@@ -664,10 +663,8 @@ const rules = computed(() => ({
       maxLength(10000),
     ),
   },
+  // Дата впечатления необязательна: «смотрел, но не помню когда» — стереть крестиком (2026-12-24).
   month: {
-    ...(isPlan.value
-      ? {}
-      : { required: helpers.withMessage('Укажи дату.', required) }),
     past: helpers.withMessage(
       'Дата ещё не наступила. Выбери сегодня или раньше.',
       () => {
@@ -751,7 +748,7 @@ async function submit() {
         ? endDate.value || undefined
         : props.entry?.plannedDate,
       rating: isPlan.value ? null : rating.value,
-      month: isPlan.value ? null : endDate.value.slice(0, 7),
+      month: isPlan.value || !endDate.value ? null : endDate.value.slice(0, 7),
       date:
         !isPlan.value && isCalendarDate(endDate.value)
           ? endDate.value

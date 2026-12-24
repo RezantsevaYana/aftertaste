@@ -3,7 +3,10 @@
 @use "@/styles/mixins" as *;
 .people-page {
   padding-top: 0;
-  .people-back { padding-top: 28px; }
+  .people-back {
+    padding-top: 28px;
+    @include respond-below("tablet") { padding-top: 16px; }
+  }
   .people-search {
     max-width: 520px;
     margin: 20px 0 8px;
@@ -84,7 +87,7 @@
     align-items: center;
     gap: 22px;
     padding: 26px 0;
-    > div:not(.person-actions) {
+    > .person-profile__identity {
       flex: 1;
       min-width: 0;
     }
@@ -94,10 +97,24 @@
       overflow-wrap: anywhere;
     }
     p {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      column-gap: 12px;
+      row-gap: 2px;
       color: $color-muted;
       font-size: 15px;
       margin: 4px 0 0;
       overflow-wrap: anywhere;
+    }
+    // «Вы друзья» — подпись рядом с ником, а не отдельная строка над кнопкой.
+    .person-profile__status {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 14px;
+      white-space: nowrap;
+      :deep(svg) { width: 15px; height: 15px; color: $color-accent; }
     }
     :deep(.person-actions) {
       margin-left: auto;
@@ -109,24 +126,98 @@
         margin-left: 0;
       }
     }
+    // Телефон: аватар слева, имя, ник и кнопка — одной колонкой справа.
     @include respond-below("tablet") {
-      gap: 18px;
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      column-gap: 14px;
+      row-gap: 10px;
+      align-items: center;
+      padding: 14px 0 18px;
       h1 {
-        font-size: 36px;
+        font-size: 30px;
+        line-height: 1.05;
+      }
+      p { font-size: 14px; margin-top: 2px; }
+      :deep(.person-actions) {
+        grid-column: 2;
+        width: auto;
       }
     }
   }
   .public-privacy {
     color: $color-muted;
     font-size: 14px;
-    margin: 0 0 16px;
+    margin: 14px 0 0;
+  }
+  // Шапка коллекции — как «Моя коллекция»: вкладки и поиск с датами в одну строку между двумя линиями.
+  .public-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    border-top: 1px solid $color-text;
+    border-bottom: 1px solid $color-border;
+    .social-tabs {
+      margin-bottom: 0;
+      padding-top: 20px;
+      border-bottom: 0;
+      background: none;
+    }
+    .public-filters {
+      flex: 0 1 720px;
+      min-width: 0;
+      padding: 20px 0 12px;
+    }
+    @include respond-below("laptop") {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      .public-filters { flex-basis: auto; padding-top: 4px; }
+    }
+    @include respond-below("tablet") {
+      border-top: 0;
+      .social-tabs { padding-top: 0; }
+      .public-filters { display: none; }
+    }
+  }
+  .public-mobile-search {
+    display: none;
+    @include respond-below("tablet") {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: start;
+      margin: 4px 0;
+      :deep(input) { min-height: 46px; height: 46px; padding: 19px 12px 4px; }
+      :deep(.field--filled .field__label),
+      :deep(.field__control:focus-within .field__label) { top: 5px; font-size: 11px; transform: none; }
+      :deep(.field:not(.field--filled) .field__control:not(:focus-within) .field__label) {
+        top: 50%;
+        transform: translateY(-50%);
+      }
+      > :deep(.button) { min-height: 46px; }
+    }
+  }
+  .public-results {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 8px 0 0;
+    p { margin: 0; color: $color-muted; font-size: 14px; }
+  }
+  .public-load-more {
+    display: flex;
+    justify-content: center;
+    padding-block: 24px;
   }
   // Фильтр по категориям — как в своей коллекции.
   .public-categories {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin: 4px 0 8px;
+    margin: 18px 0 8px;
 
     // Число записей — бледное, рядом с названием: подсказка, а не акцент.
     .filter-count {
@@ -148,7 +239,7 @@
       gap: 6px;
       overflow-x: auto;
       padding: 6px 5vw;
-      margin: 0 -5vw 4px;
+      margin: 4px -5vw 0;
       scroll-padding-inline: 5vw;
       scrollbar-width: none;
       &::-webkit-scrollbar { display: none; }
@@ -172,3 +263,5 @@
 
   &:first-child { margin-top: 8px; }
 }
+
+@include modal-actions;

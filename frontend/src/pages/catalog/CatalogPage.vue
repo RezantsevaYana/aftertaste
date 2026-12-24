@@ -92,7 +92,8 @@
         @reset="resetFilters"
       />
       <EntryListSkeleton v-if="isLoadingMore" :count="pageSize" append />
-      <div v-if="hasMore || moreError" ref="loadMoreSentinel" class="catalog-load-more">
+      <!-- Следующая часть — только по кнопке, без автоподгрузки: иначе до футера не долистать. -->
+      <div v-if="hasMore || moreError" class="catalog-load-more">
         <p v-if="moreError" role="alert">{{ moreError }}</p>
         <BaseButton variant="secondary" :loading="isLoadingMore" :disabled="isRefreshing || loadError" loading-label="Загружаем…" @click="loadMore">{{ moreError ? 'Попробовать снова' : 'Показать ещё' }}</BaseButton>
       </div>
@@ -174,14 +175,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onBeforeUnmount, ref, watch } from 'vue'
-import { EntryListSkeleton, getTypeForCategory, isPlannedEntry } from '@/entities/entry'
+import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
+import { CatalogFilters, EntryListSkeleton, getTypeForCategory, isPlannedEntry } from '@/entities/entry'
 import { formatDate, formatMonth } from '@/shared/lib/date'
 import { usePreferencesStore } from '@/stores/preferences'
 import type { CatalogCategory, EntryStatus } from '@/entities/entry'
 import { BaseButton, BaseIcon, BaseInput, BaseModal, BaseSkeleton, NotificationModal, ConfirmationModal, BaseToast, IconButton, SmoothReveal } from '@/shared/ui'
 import CatalogSections from '@/pages/catalog/components/CatalogSections.vue'
-import CatalogFilters from '@/pages/catalog/components/CatalogFilters.vue'
 import EntryList from '@/pages/catalog/components/EntryList.vue'
 import { EntryFormModal } from '@/features/entry-form'
 import PlanPickerBanner from '@/pages/catalog/components/PlanPickerBanner.vue'
@@ -201,7 +201,7 @@ const emit = defineEmits<{
 }>()
 const section = defineModel<EntryStatus>('section', { default: 'done' })
 const catalogViewport = ref<HTMLElement>()
-const { pageSize, prefetchDistance, measure } = useCatalogViewport(catalogViewport)
+const { pageSize, measure } = useCatalogViewport(catalogViewport)
 
 const {
   isLoading, loadError, isSaving, isDeleting, toast, reload, resetFilters,
@@ -287,21 +287,6 @@ const addedTitle = computed(() => {
 const completionMessage = computed(() => `«${completedPlan.value?.title}» теперь во «Впечатлениях»`)
 
 const controlsSentinel = ref<HTMLElement>()
-const loadMoreSentinel = ref<HTMLElement>()
-let paginationObserver: IntersectionObserver | undefined
-function maybeLoadMore() {
-  const element = loadMoreSentinel.value
-  if (!element?.getClientRects().length || moreError.value || loadError.value || isRefreshing.value || isLoading.value || isLoadingMore.value || !hasMore.value) return
-  const rect = element.getBoundingClientRect()
-  if (rect.top < window.innerHeight + prefetchDistance.value && rect.bottom > 0) void loadMore()
-}
-watch([loadMoreSentinel, prefetchDistance], ([element]) => {
-  paginationObserver?.disconnect()
-  if (!element) return
-  paginationObserver = new IntersectionObserver(maybeLoadMore, { rootMargin: `${prefetchDistance.value}px` })
-  paginationObserver.observe(element)
-}, { flush: 'post' })
-watch([isLoadingMore, isRefreshing, hasMore], async () => { await nextTick(); maybeLoadMore() })
 const controlsStuck = ref(false)
 // Из глубины списка возвращаемся к его началу: иначе откроется середина новой категории.
 function changeCategory(value: CatalogCategory | 'all') {
@@ -329,7 +314,6 @@ watch(controlsSentinel, (element) => {
 }, { flush: 'post' })
 onMounted(() => window.addEventListener('scroll', syncControls, { passive: true }))
 onBeforeUnmount(() => {
-  paginationObserver?.disconnect()
   controlsObserver?.disconnect()
   window.removeEventListener('scroll', syncControls)
 })

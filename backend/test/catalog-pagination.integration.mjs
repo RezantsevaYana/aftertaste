@@ -19,6 +19,8 @@ try {
       ...Array.from({ length: 55 }, (_, index) => make(`Запись ${index}`)),
       make('Период', { dateStart: '2025-11-20', date: '2027-02-03', month: '2027-02' }),
       make('Старое', { date: null, month: '2024-02' }),
+      // «Не помню когда» (2026-12-24): впечатления без месяца — в конце, страницы не теряют их и не дублируют.
+      ...Array.from({ length: 30 }, (_, index) => make(`Не помню ${index}`, { month: null, date: null })),
       make('100%_буква'),
       make('100' + String.fromCharCode(92) + 'процентов'),
       make('Песня', { type: 'song' }), make('Альбом', { type: 'album' }),
@@ -43,6 +45,18 @@ try {
     } while (cursor);
     assert.equal(new Set(ids).size, expected.length);
     assert.deepEqual(new Set(ids), new Set(expected.map(entry => entry.id)));
+    const undated = new Set(expected.filter(entry => entry.month === null).map(entry => entry.id));
+    assert.deepEqual(new Set(ids.slice(-undated.size)), undated, 'undated impressions come last');
+    assert.equal((await service.list(owner.id, {})).groupCounts[''], undated.size);
+    const byRating = [];
+    let ratingCursor;
+    do {
+      const page = await service.list(owner.id, { category: 'book', order: 'rating', ...(ratingCursor ? { cursor: ratingCursor } : {}) });
+      byRating.push(...page.entries.map(entry => entry.id));
+      ratingCursor = page.nextCursor;
+    } while (ratingCursor);
+    assert.equal(new Set(byRating).size, byRating.length, 'rating order: no duplicates with undated impressions');
+    assert.ok(undated.size && [...undated].every(id => byRating.includes(id)));
     const first = await service.list(owner.id, { q: 'Запись' });
     const last = first.entries.at(-1);
     await tx.entry.delete({ where: { id: last.id } });

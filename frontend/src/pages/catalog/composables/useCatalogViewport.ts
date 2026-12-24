@@ -3,7 +3,6 @@ import { onBeforeUnmount, onMounted, ref, type Ref } from 'vue'
 // Count complete rows for the visible part of the list and keep one spare row.
 export function useCatalogViewport(root: Ref<HTMLElement | undefined>) {
   const pageSize = ref(6)
-  const prefetchDistance = ref(80)
   let resizeObserver: ResizeObserver | undefined
   let frame: number | undefined
 
@@ -20,7 +19,6 @@ export function useCatalogViewport(root: Ref<HTMLElement | undefined>) {
     const available = Math.max(0, window.innerHeight - top)
     const visibleRows = Math.ceil(available / (height + gap))
     pageSize.value = Math.min(60, Math.max(columns, (visibleRows + 1) * columns))
-    prefetchDistance.value = Math.round(Math.max(24, Math.min(height / 2, window.innerHeight * 0.2)))
   }
   function scheduleMeasure() {
     if (frame !== undefined) cancelAnimationFrame(frame)
@@ -37,5 +35,5 @@ export function useCatalogViewport(root: Ref<HTMLElement | undefined>) {
     window.removeEventListener('resize', scheduleMeasure)
     if (frame !== undefined) cancelAnimationFrame(frame)
   })
-  return { pageSize, prefetchDistance, measure }
+  return { pageSize, measure }
 }

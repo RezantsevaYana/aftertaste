@@ -73,7 +73,8 @@ export function validateEntry(value: unknown): value is Entry {
     statusValid && plannedDateValid &&
     (planned
       ? entry.rating === null && entry.month === null && entry.date === undefined && entry.dateStart === undefined
-      : typeof entry.month === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(entry.month) &&
+      // Дата впечатления необязательна (2026-12-24): «смотрел, но не помню когда» — month = null, без date.
+      : (entry.month === null || (typeof entry.month === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(entry.month))) &&
         Number.isInteger(entry.rating) && Number(entry.rating) >= 1 && Number(entry.rating) <= 10) &&
     dateValid && dateStartValid && photosValid &&
     (entry.primaryPhotoIndex === undefined ||

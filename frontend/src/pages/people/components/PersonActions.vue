@@ -1,7 +1,7 @@
 <template>
   <div class="person-actions">
     <template v-if="person.friend">
-      <span class="friend-status"><BaseIcon icon="lucide:check" />Вы друзья</span>
+      <span v-if="!hideStatus" class="friend-status"><BaseIcon icon="lucide:check" />Вы друзья</span>
       <BaseButton v-if="allowRemove" size="compact" variant="secondary" :disabled="busy" :loading="loadingAction === 'remove'" @click="confirmRemove = true">Удалить из друзей</BaseButton>
     </template>
     <template v-else-if="person.request === 'incoming'">
@@ -23,6 +23,8 @@ defineProps<{
   busy: boolean
   loadingAction?: string
   allowRemove?: boolean
+  // В профиле статус стоит под ником, здесь остаётся только кнопка.
+  hideStatus?: boolean
 }>()
 const emit = defineEmits<{
   action: [action: 'accept' | 'remove' | 'request']

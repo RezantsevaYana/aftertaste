@@ -33,5 +33,5 @@ export function groupEntries<T extends Entry>(entries: T[], section?: EntryStatu
     group.push(entry)
     result.set(month, group)
   }
-  return Array.from(result, ([month, items]) => ({ key: month, title: formatMonth(month), entries: items }))
+  return Array.from(result, ([month, items]) => ({ key: month, title: month ? formatMonth(month) : 'Без даты', entries: items }))
 }

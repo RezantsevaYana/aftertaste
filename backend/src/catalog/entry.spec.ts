@@ -50,7 +50,12 @@ describe('catalog entry states', () => {
     expect(validateEntry({ ...plan, plannedDate: '2026-11-07' })).toBe(true);
     expect(validateEntry({ ...legacy, status: 'done', plannedDate: '2026-11-07', date: '2026-10-27', dateStart: '2026-10-01' })).toBe(true);
   });
-  it.each([{ rating: null }, { rating: 0 }, { month: null }, { date: '2026-11-01' }])('requires valid impression fields: %j', (patch) => {
+  it('accepts an impression without a date when the viewer does not remember it', () => {
+    expect(validateEntry({ ...legacy, month: null })).toBe(true);
+    expect(validateEntry({ ...legacy, month: null, date: '2026-10-27' })).toBe(false);
+    expect(validateEntry({ ...legacy, month: undefined })).toBe(false);
+  });
+  it.each([{ rating: null }, { rating: 0 }, { month: '2026-13' }, { date: '2026-11-01' }])('requires valid impression fields: %j', (patch) => {
     expect(validateEntry({ ...legacy, ...patch })).toBe(false);
   });
   it('allows a place for an offline lecture only and a format for lectures only', () => {

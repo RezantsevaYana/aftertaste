@@ -23,12 +23,20 @@
       <EntryListSkeleton v-if="profileLoading" />
       <p v-if="error" class="social-error" role="alert">{{ error }} <button type="button" @click="loadProfile()">Попробовать снова</button></p>
       <template v-if="collection && !profileLoading">
-        <section class="person-profile"><UserAvatar :avatar="collection.person.avatar" :first-name="collection.person.firstName" :last-name="collection.person.lastName" size="large" /><div><h1>{{ personName(collection.person) }}</h1><p>@{{ collection.person.handle }}</p></div><PersonActions :person="collection.person" allow-remove :busy="busy" :loading-action="busyPersonId === collection.person.id ? busyAction : ''" @action="act(collection.person, $event)" /></section>
-        <nav v-sliding-tabs class="social-tabs" aria-label="Коллекция пользователя"><button type="button" :aria-current="shelf === 'done' ? 'page' : undefined" @click="changeShelf('done')">Впечатления<span>{{ shelfCount('done') }}</span></button><button v-if="collection.canViewPlans" type="button" :aria-current="shelf === 'plan' ? 'page' : undefined" @click="changeShelf('plan')">Планы<span>{{ shelfCount('plan') }}</span></button></nav>
+        <section class="person-profile"><UserAvatar :avatar="collection.person.avatar" :first-name="collection.person.firstName" :last-name="collection.person.lastName" size="large" /><div class="person-profile__identity"><h1>{{ personName(collection.person) }}</h1><p>@{{ collection.person.handle }}<span v-if="collection.person.friend" class="person-profile__status"><BaseIcon icon="lucide:check" />Вы друзья</span></p></div><PersonActions :person="collection.person" allow-remove hide-status :busy="busy" :loading-action="busyPersonId === collection.person.id ? busyAction : ''" @action="act(collection.person, $event)" /></section>
+        <div class="public-head">
+          <nav v-sliding-tabs class="social-tabs" aria-label="Коллекция пользователя"><button type="button" :aria-current="shelf === 'done' ? 'page' : undefined" @click="changeShelf('done')">Впечатления<span>{{ shelfCount('done') }}</span></button><button v-if="collection.canViewPlans" type="button" :aria-current="shelf === 'plan' ? 'page' : undefined" @click="changeShelf('plan')">Планы<span>{{ shelfCount('plan') }}</span></button></nav>
+          <div v-if="shelfEntries.length" class="public-filters"><CatalogFilters v-model:search="search" v-model:date="dateFilter" v-model:year="yearFilter" :year-options="yearOptions" id-prefix="person" /></div>
+        </div>
         <p v-if="!collection.canViewPlans" class="public-privacy">{{ preferences.settings.profilesOpen ? 'Планы скрыты владельцем.' : 'Планы доступны друзьям, если владелец разрешил их просмотр. Оценки впечатлений доступны всем.' }}</p>
         <div v-if="categories.length > 1" class="public-categories" role="group" aria-label="Категории"><BaseButton size="compact" :variant="category === 'all' ? 'primary' : 'secondary'" :aria-pressed="category === 'all'" @click="category = 'all'">Все<span class="filter-count">{{ shelfEntries.length }}</span></BaseButton><BaseButton v-for="item in categories" :key="item.value" size="compact" :variant="category === item.value ? 'primary' : 'secondary'" :aria-pressed="category === item.value" @click="category = item.value">{{ item.label }}<span class="filter-count">{{ item.count }}</span></BaseButton></div>
+        <div v-if="shelfEntries.length" class="public-mobile-search">
+          <BaseInput id="person-mobile-search" v-model="search" label="Поиск по названию" type="search" />
+          <BaseButton size="compact" variant="secondary" :aria-pressed="dateFilterCount > 0" aria-haspopup="dialog" @click="filtersOpen = true"><BaseIcon icon="lucide:sliders-horizontal" /> {{ dateFilterCount ? `Фильтры · ${dateFilterCount}` : 'Фильтры' }}</BaseButton>
+        </div>
+        <div v-if="hasFilters && visibleEntries.length" class="public-results"><p role="status">Найдено: {{ visibleEntries.length }}</p><BaseButton variant="text" rotate-icon @click="resetFilters"><BaseIcon icon="lucide:rotate-ccw" /> Сбросить</BaseButton></div>
         <!-- Как в своей коллекции: впечатления по месяцам, планы «С датой» / «Когда захочется». -->
-        <section v-for="group in groups" :key="`${shelf}-${category}-${group.key}`" class="month-group">
+        <section v-for="group in shownGroups" :key="`${shelf}-${category}-${group.key}`" class="month-group">
           <div class="month-heading"><h2>{{ group.title }}</h2><span>{{ group.countLabel }}</span></div>
           <div class="entry-grid"><EntryCard v-for="entry in group.entries" :key="entry.id" :entry="entry" readonly @open="selectedEntry = entry"><template #actions>
           <BaseButton v-if="ownStatus(entry) === 'done'" size="dense" variant="secondary" disabled><BaseIcon icon="lucide:check" />Во впечатлениях</BaseButton>
@@ -39,11 +47,21 @@
           </template>
         </template></EntryCard></div>
         </section>
-        <div v-if="!visibleEntries.length" class="social-empty"><h2>Здесь пока нет записей</h2></div>
+        <div v-if="shownCount < visibleEntries.length" class="public-load-more"><BaseButton variant="secondary" @click="shownLimit += PAGE_SIZE">Показать ещё</BaseButton></div>
+        <div v-if="!visibleEntries.length" class="social-empty"><h2>{{ hasFilters ? 'Ничего не нашли' : 'Здесь пока нет записей' }}</h2><BaseButton v-if="hasFilters" variant="secondary" @click="resetFilters">Сбросить поиск и фильтры</BaseButton></div>
       </template>
     </template>
     <SharedEntryDetails v-if="selectedEntry" :entry="selectedEntry" :own-status="ownStatus(selectedEntry)" allow-known :busy="busy" :error="error" @close="selectedEntry = undefined" @copy="copy(selectedEntry, $event)" @known="openKnown(selectedEntry)" />
     <KnownWorkModal v-if="knownEntry" :work="knownWork(knownEntry)" :submit="submitKnown(knownEntry)" @saved="knownSaved" @close="knownEntry = undefined" />
+    <BaseModal v-if="filtersOpen" ref="filterModal" title="Фильтры" @close="filtersOpen = false">
+      <CatalogFilters v-model:search="search" v-model:date="dateFilter" v-model:year="yearFilter" :year-options="yearOptions" id-prefix="person-mobile" stacked dates-only />
+      <template #actions>
+        <div class="modal__actions">
+          <BaseButton variant="text" rotate-icon :disabled="!dateFilterCount" @click="dateFilter = ''; yearFilter = ''"><BaseIcon icon="lucide:rotate-ccw" /> Сбросить даты</BaseButton>
+          <BaseButton @click="filterModal?.requestClose()">Показать записи · {{ visibleEntries.length }}</BaseButton>
+        </div>
+      </template>
+    </BaseModal>
     <BaseToast v-if="toast" :message="toast" @close="toast = ''" />
   </section>
 </template>
@@ -52,9 +70,9 @@ import { vSlidingTabs } from '@/shared/directives/sliding-tabs'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { findPeople, loadPerson, requestFriend, acceptFriend, removeFriend, copyToPlans, markCollectionKnown, type PersonCollection, type RemoteEntry, type Work } from '@/api/social'
 import { personName, type SocialPerson } from '@/entities/person'
-import { EntryCard, EntryListSkeleton, catalogCategories, getCatalogCategory, groupEntries, type EntryStatus } from '@/entities/entry'
+import { CatalogFilters, EntryCard, EntryListSkeleton, catalogCategories, getCatalogCategory, getEntryFilterYears, groupEntries, matchesEntryDateFilter, type EntryStatus } from '@/entities/entry'
 import { pluralize } from '@/shared/lib/plural'
-import { BaseButton, BaseIcon, BaseInput, BaseToast, VinylLoader } from '@/shared/ui'
+import { BaseButton, BaseIcon, BaseInput, BaseModal, BaseToast, VinylLoader } from '@/shared/ui'
 import UserAvatar from '@/shared/ui/avatar/UserAvatar.vue'
 import PersonActions from '@/pages/people/components/PersonActions.vue'
 import { SharedEntryDetails } from '@/features/entry-sharing'
@@ -70,6 +88,9 @@ const loading = ref(false), loadingMore = ref(false), profileLoading = ref(false
 const selectedId = ref(''), collection = ref<PersonCollection>(), shelf = ref<'done' | 'plan'>('done'), selectedEntry = ref<RemoteEntry>()
 const busyPersonId = ref(''), busyAction = ref('')
 const copyingId = ref(''), knownEntry = ref<RemoteEntry>(), category = ref('all')
+// Поиск и фильтры по датам — как в своей коллекции, но по уже загруженным записям, без запросов.
+const search = ref<string | number>(''), dateFilter = ref<string | string[]>(''), yearFilter = ref('')
+const filtersOpen = ref(false), filterModal = ref<InstanceType<typeof BaseModal>>()
 // Что уже есть у меня: сервер присылает при загрузке, после действий обновляем на месте.
 const owned = ref(new Map<string, 'done' | 'plan'>())
 let version = 0, profileVersion = 0, timer: ReturnType<typeof setTimeout> | undefined
@@ -94,14 +115,39 @@ const categories = computed(() => {
   const custom = [...present].filter(([key]) => key.startsWith('custom:')).map(([value, entry]) => ({ value, label: entry.customCategoryName ?? 'Своя категория', count: count(value) })).sort((a, b) => a.label.localeCompare(b.label, 'ru'))
   return [...builtIn, ...custom]
 })
-const visibleEntries = computed(() => category.value === 'all' ? shelfEntries.value : shelfEntries.value.filter(entry => entryCategory(entry) === category.value))
+const yearOptions = computed(() => getEntryFilterYears(shelfEntries.value).map(year => ({ value: year, label: year })))
+const searchNeedle = computed(() => String(search.value).trim().toLocaleLowerCase('ru'))
+const dateFilterCount = computed(() => Number(!!dateFilter.value.length) + Number(!!yearFilter.value))
+const hasFilters = computed(() => !!searchNeedle.value || dateFilterCount.value > 0)
+function resetFilters() { search.value = ''; dateFilter.value = ''; yearFilter.value = '' }
+const visibleEntries = computed(() => shelfEntries.value.filter(entry =>
+  (category.value === 'all' || entryCategory(entry) === category.value)
+  && (!searchNeedle.value || entry.title.toLocaleLowerCase('ru').includes(searchNeedle.value))
+  && (!dateFilterCount.value || matchesEntryDateFilter(entry, dateFilter.value, yearFilter.value))))
 const groups = computed(() => groupEntries(visibleEntries.value, shelf.value).map(group => ({
   ...group,
   countLabel: pluralize(group.entries.length, ['запись', 'записи', 'записей']),
 })))
+// Длинную коллекцию показываем частями, чтобы до футера можно было долистать.
+// Впечатления — целыми месяцами (месяц не обрывается), планы — по записям.
+const PAGE_SIZE = 24
+const shownLimit = ref(PAGE_SIZE)
+const shownGroups = computed(() => {
+  let left = shownLimit.value
+  const result: typeof groups.value = []
+  for (const group of groups.value) {
+    if (left <= 0) break
+    const entries = shelf.value === 'done' ? group.entries : group.entries.slice(0, left)
+    result.push({ ...group, entries })
+    left -= entries.length
+  }
+  return result
+})
+const shownCount = computed(() => shownGroups.value.reduce((sum, group) => sum + group.entries.length, 0))
+watch([shelf, category, search, dateFilter, yearFilter, selectedId], () => { shownLimit.value = PAGE_SIZE })
 const shelfCount = (status: EntryStatus) => collection.value?.entries.filter(entry => entry.status === status).length ?? 0
 const ownStatus = (entry: RemoteEntry) => owned.value.get(entry.id) ?? entry.ownStatus ?? null
-function changeShelf(value: 'done' | 'plan') { shelf.value = value; category.value = 'all' }
+function changeShelf(value: 'done' | 'plan') { shelf.value = value; category.value = 'all'; resetFilters() }
 const knownWork = (entry: RemoteEntry): Work => ({ type: entry.type, title: entry.title, artist: entry.artist ?? null, author: entry.author ?? null, director: entry.director ?? null, genre: entry.genre ?? null, customCategoryName: entry.customCategoryName ?? null })
 function openKnown(entry: RemoteEntry) { selectedEntry.value = undefined; knownEntry.value = entry }
 // Окно закрывается раньше события «saved», поэтому запись запоминаем здесь, а не в нём.
@@ -132,7 +178,7 @@ async function loadProfile() {
   catch (cause) { if (current === profileVersion) { collection.value = undefined; error.value = cause instanceof Error ? cause.message : 'Не удалось загрузить коллекцию' } }
   finally { if (current === profileVersion) profileLoading.value = false }
 }
-function openPerson(id: string) { selectedId.value = id; shelf.value = 'done'; category.value = 'all'; owned.value = new Map(); void loadProfile() }
+function openPerson(id: string) { selectedId.value = id; shelf.value = 'done'; category.value = 'all'; resetFilters(); owned.value = new Map(); void loadProfile() }
 function closePerson() { selectedId.value = ''; collection.value = undefined; error.value = ''; void load() }
 // Открытый профиль — часть адреса (/people/<id>); «Назад» в браузере возвращает к списку.
 watch(selectedId, id => emit('person', id))
@@ -160,6 +206,11 @@ async function copy(entry: RemoteEntry, withPhotos = true) {
 }
 watch([tab, query], () => { clearTimeout(timer); ++version; loadingMore.value = false; timer = setTimeout(() => void load(), 250) })
 onMounted(() => { if (props.personId) openPerson(props.personId); else void load() })
+// Окно фильтров — только телефонное: на широком экране поля уже на странице.
+const mobileQuery = window.matchMedia('(max-width: 768px)')
+const closeFiltersOnDesktop = () => { if (!mobileQuery.matches) filtersOpen.value = false }
+onMounted(() => mobileQuery.addEventListener('change', closeFiltersOnDesktop))
+onBeforeUnmount(() => mobileQuery.removeEventListener('change', closeFiltersOnDesktop))
 onBeforeUnmount(() => { clearTimeout(timer); version++; profileVersion++ })
 defineExpose({ openPerson, canLeave: () => !busy.value && !knownEntry.value })
 </script>

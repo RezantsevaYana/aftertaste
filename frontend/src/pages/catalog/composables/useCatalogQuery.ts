@@ -4,6 +4,7 @@ import { loadEntries, loadCatalogMetadata, type CatalogMetadata, type CatalogOrd
 import { usePreferencesStore } from '@/stores/preferences'
 
 const SEARCH_DELAY = 350
+const MORE_PAGE_SIZE = 24
 
 export function useCatalogQuery(activeSection: Ref<EntryStatus>, pageSize: Ref<number>, measurePage: () => void) {
   const preferences = usePreferencesStore()
@@ -114,7 +115,8 @@ export function useCatalogQuery(activeSection: Ref<EntryStatus>, pageSize: Ref<n
     isLoadingMore.value = true
     moreError.value = ''
     try {
-      const result = await loadEntries({ ...query(), cursor }, controller?.signal)
+      // Первая часть — по высоте экрана, «Показать ещё» добавляет сразу побольше.
+      const result = await loadEntries({ ...query(), cursor, limit: Math.max(pageSize.value, MORE_PAGE_SIZE) }, controller?.signal)
       if (version !== generation) return
       const known = new Set(entries.value.map(entry => entry.id))
       entries.value.push(...result.entries.filter(entry => !known.has(entry.id)))
@@ -152,7 +154,8 @@ export function useCatalogQuery(activeSection: Ref<EntryStatus>, pageSize: Ref<n
     if (activeType.value !== 'all' && !preferences.isEnabled(activeType.value)) activeType.value = 'all'
     void refresh(false)
   }, { deep: true })
-  watch(activeSection, resetFilters, { flush: 'sync' })
+  // Смена «Впечатления / Планы» начинает с чистого листа: и фильтры, и категория сбрасываются на «Все».
+  watch(activeSection, () => { resetFilters(); activeType.value = 'all' }, { flush: 'sync' })
   onBeforeUnmount(() => { clearTimeout(searchTimer); cancel() })
   onMounted(() => { void refresh(false) })
 

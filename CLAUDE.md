@@ -62,7 +62,7 @@ Feature folders in `src/`:
 
 Every mutating `/api/*` request requires the header `X-Aftertaste-Request: 1` (CSRF belt-and-braces; the frontend sets it in `api/http.ts`).
 
-Prisma schema at `backend/prisma/schema.prisma`; migrations in `backend/prisma/migrations/`. Entry invariants: for `status=plan` the server stores `rating`, `month`, `date`, `dateStart` as NULL; for `status=done` the user supplies rating 1–10 and month. Historical notes per migration are captured in `docs/ARCHITECTURE.md`.
+Prisma schema at `backend/prisma/schema.prisma`; migrations in `backend/prisma/migrations/`. Entry invariants: for `status=plan` the server stores `rating`, `month`, `date`, `dateStart` as NULL; for `status=done` the user supplies rating 1–10; month is optional (NULL = «не помню когда», shown in a «Без даты» group at the end). Historical notes per migration are captured in `docs/ARCHITECTURE.md`.
 
 ### Frontend (Vue 3, Composition API, TypeScript strict, SCSS)
 
