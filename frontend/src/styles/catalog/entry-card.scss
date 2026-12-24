@@ -371,6 +371,8 @@
       .entry-action { position: absolute; right: 19px; bottom: 15px; }
       .entry-by, .entry-source { padding-right: 210px; }
     }
+    // У плана без автора и даты последняя строка — само название: место под кнопку оставляем и ему.
+    &.entry-card--actionable.entry-card--plan:not(.entry-card--row-actions) .entry-body > :last-child { padding-right: 210px; }
     &.entry-card--actionable:not(.entry-card--plan) { min-height: 128px; }
     // У плана правая колонка пустая — не оставляем под неё зазор.
     &.entry-card--plan .entry-aside { margin-left: -20px; }
