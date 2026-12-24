@@ -286,6 +286,21 @@ describe('Photos copied to plans', () => {
   });
 });
 describe('Open profiles (demo)', () => {
+  it('advice goes to a searchable stranger, not to one hidden from search', async () => {
+    const { service, db } = fixture();
+    db.user.findFirst.mockImplementation(async ({ where }: { where: { searchable?: boolean } }) =>
+      where.searchable ? null : { id: 'owner' },
+    );
+    await expect(
+      service.recommend('viewer', { recipientId: 'owner', entryId: 'one' }),
+    ).rejects.toBeInstanceOf(ForbiddenException);
+    db.user.findFirst.mockResolvedValue({ id: 'owner' });
+    // Allowed now: it gets as far as looking up the sender's own entry.
+    await expect(
+      service.recommend('viewer', { recipientId: 'owner', entryId: 'one' }),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    expect(db.entry.findFirst).toHaveBeenCalled();
+  });
   it('a stranger sees what friends see, but not a private review or hidden plans', async () => {
     const { service, db } = fixture();
     const result = await service.profile('viewer', 'owner');

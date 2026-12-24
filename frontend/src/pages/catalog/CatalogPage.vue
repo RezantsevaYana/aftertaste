@@ -121,7 +121,7 @@
   </BaseToast>
   <ConfirmationModal
     v-if="invitePrompt"
-    title="Позвать отмеченных друзей?"
+    :title="preferences.settings.profilesOpen ? 'Позвать отмеченных?' : 'Позвать отмеченных друзей?'"
     :message="`В «С кем» отмечены: ${invitePrompt.names}. Им придёт приглашение добавить это впечатление себе — со своей оценкой. Твоя оценка, отзыв и фото не передаются.`"
     confirm-label="Отправить приглашения"
     cancel-label="Не сейчас"
@@ -268,7 +268,9 @@ async function sendInvites() {
     const result = await saveCompanions(entryId, companions)
     toast.value = result.invitationsSent
       ? `Приглашения отправлены · ${result.invitationsSent}`
-      : 'Приглашения не отправлены: отмеченные пока не в друзьях или уже получили приглашение'
+      : preferences.settings.profilesOpen
+        ? 'Приглашения не отправлены: отмеченные уже получили приглашение или принимают их только от друзей'
+        : 'Приглашения не отправлены: отмеченные пока не в друзьях или уже получили приглашение'
   } catch (error) {
     toast.value = error instanceof Error ? error.message : 'Не удалось отправить приглашения'
   } finally {

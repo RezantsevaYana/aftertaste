@@ -21,7 +21,12 @@ await request(a,`/social/entries/${entry.id}/companions`,'PUT',{companions:[{use
 let profile=await request(b,`/social/people/${a.id}`);assert.equal(profile.entries[0].review,'');assert.equal(profile.entries[0].rating,9);assert.equal(profile.canViewPlans,open);assert.ok(!JSON.stringify(profile).includes('PRIVATE_COMPANION'));assert.ok(!JSON.stringify(profile).includes('PRIVATE_REVIEW'));assert.ok(!JSON.stringify(profile).includes(a.email));
 await request(a,'/account/privacy','PATCH',{plansVisible:true});await request(a,'/account/categories/book','PATCH',{reviewVisibility:'friends'});
 await request(b,`/social/following/${a.id}`,'PUT',undefined,204);profile=await request(b,`/social/people/${a.id}`);assert.equal(profile.canViewPlans,open);assert.equal(profile.entries[0].review,open?'PRIVATE_REVIEW':'');
+// A stranger hidden from search gets no advice; in the open demo mode a findable one does.
+await request(b,'/account/privacy','PATCH',{searchable:false});
 await request(a,'/social/recommendations','POST',{recipientId:b.id,entryId:entry.id,note:'СОВЕТ'},403);
+await request(b,'/account/privacy','PATCH',{searchable:true});
+if(open){const stranger=await request(a,'/social/recommendations','POST',{recipientId:b.id,entryId:entry.id,note:'СОВЕТ'},201);await request(b,`/social/recommendations/${stranger.id}`,'DELETE',undefined,204);}
+else await request(a,'/social/recommendations','POST',{recipientId:b.id,entryId:entry.id,note:'СОВЕТ'},403);
 await request(a,`/social/friends/${b.id}`,'POST',undefined,204);await request(a,`/social/friends/${b.id}/accept`,'POST',undefined,400);
 await request(b,`/social/friends/${a.id}/accept`,'POST',undefined,204);profile=await request(b,`/social/people/${a.id}`);assert.equal(profile.person.friend,true);assert.equal(profile.entries[0].review,'PRIVATE_REVIEW');assert.equal(profile.canViewPlans,true);
 await request(b,`/social/following/${a.id}`,'DELETE',undefined,204);profile=await request(b,`/social/people/${a.id}`);assert.equal(profile.person.friend,true);assert.equal(profile.person.following,false);

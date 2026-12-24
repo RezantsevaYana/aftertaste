@@ -142,6 +142,23 @@ export class SocialService {
         ?.accepted,
     );
   }
+  // Who may get advice or a «С кем» invitation: a friend; while profiles are open (demo mode)
+  // also anyone who can be found in search. Hiding from search keeps strangers out.
+  private async canReach(tx: Transaction, userId: string, targetId: string) {
+    if (await this.areFriends(tx, userId, targetId)) return true;
+    if (!profilesOpen()) return false;
+    return Boolean(
+      await tx.user.findFirst({
+        where: { id: targetId, blockedAt: null, searchable: true },
+        select: { id: true },
+      }),
+    );
+  }
+  // Received advice and invitations stay answerable while profiles are open, even from a stranger
+  // who has since hidden from search; with friends-only access, only a friend's ones.
+  private async mayAnswer(tx: Transaction, userId: string, senderId: string) {
+    return profilesOpen() || this.areFriends(tx, userId, senderId);
+  }
   async people(userId: string, query: string, tab: string, cursor?: string) {
     if (
       typeof query !== 'string' ||
@@ -638,7 +655,7 @@ export class SocialService {
   }
   async recommend(userId: string, body: unknown) {
     if (!body || typeof body !== 'object')
-      throw new BadRequestException('Укажи друга и запись');
+      throw new BadRequestException('Укажи, кому советуешь, и запись');
     const {
       recipientId,
       recipientIds,
@@ -661,8 +678,12 @@ export class SocialService {
     return this.transaction(async (tx) => {
       for (const recipientId of recipients) {
         await this.target(tx, userId, recipientId);
-        if (!(await this.areFriends(tx, userId, recipientId)))
-          throw new ForbiddenException('Рекомендовать можно только друзьям');
+        if (!(await this.canReach(tx, userId, recipientId)))
+          throw new ForbiddenException(
+            profilesOpen()
+              ? 'Этот человек принимает советы только от друзей'
+              : 'Рекомендовать можно только друзьям',
+          );
       }
       const entry = await tx.entry.findFirst({
         where: { id: entryId, userId },
@@ -717,10 +738,10 @@ export class SocialService {
       if (!created.length)
         throw new ConflictException(
           skipped.every((item) => item.reason === 'accepted')
-            ? 'Этот совет уже в планах у друга'
+            ? 'Этот совет уже в планах у получателя'
             : skipped.some((item) => item.reason === 'pending')
               ? 'Этот совет уже ждёт ответа'
-              : 'Друг уже ответил на этот совет',
+              : 'На этот совет уже ответили',
         );
       return { id: created[0]!.id, sent: created, skipped };
     });
@@ -765,14 +786,17 @@ export class SocialService {
     const dto = (row: (typeof rows)[number]) => ({
       id: row.id,
       work: readSnapshot(row.snapshot),
-      // Both lists are friends only, and friends see photos: the sender's main photo as the cover.
+      // Advice from a stranger is listed only while profiles are open, and then photos are open
+      // too; otherwise it is between friends, who see photos. The sender's main photo as the cover.
       cover: primaryPhoto(row.entry),
       note: row.note,
       createdAt: row.createdAt,
       person: row.senderId === userId ? row.recipient : row.sender,
     });
     const incoming = rows.filter(
-      (row) => row.recipientId === userId && friends.has(row.senderId),
+      (row) =>
+        row.recipientId === userId &&
+        (profilesOpen() || friends.has(row.senderId)),
     );
     const owned = incoming.length
       ? await this.prisma.entry.findMany({
@@ -921,7 +945,7 @@ export class SocialService {
     if (!row) throw new NotFoundException('Рекомендация не найдена');
     if (row.handledAt)
       throw new ConflictException('Эта рекомендация уже обработана');
-    if (!(await this.areFriends(tx, userId, row.senderId)))
+    if (!(await this.mayAnswer(tx, userId, row.senderId)))
       throw new ForbiddenException('Вы больше не друзья');
     return row;
   }
@@ -1035,12 +1059,12 @@ export class SocialService {
       links.map((link) => (link.lowId === userId ? link.highId : link.lowId)),
     );
     return rows
-      .filter((row) => friends.has(row.senderId))
+      .filter((row) => profilesOpen() || friends.has(row.senderId))
       .map((row) => ({
         id: row.id,
         person: row.sender,
         work: row.snapshot,
-        // Invitations come from friends only, and friends see photos.
+        // From a friend, or from anyone while profiles (and so photos) are open.
         cover: primaryPhoto(row.entry),
         // The inviter's own entry: the invitation opens it like any friend's entry.
         entryId: row.entryId,
@@ -1129,7 +1153,7 @@ export class SocialService {
       });
       if (!row?.entry || row.entry.status !== 'done' || row.handledAt)
         throw new NotFoundException('Приглашение больше недоступно');
-      if (!(await this.areFriends(tx, userId, row.senderId)))
+      if (!(await this.mayAnswer(tx, userId, row.senderId)))
         throw new ForbiddenException('Вы больше не друзья');
       if (body === undefined) {
         await tx.recommendation.update({
@@ -1224,7 +1248,7 @@ export class SocialService {
       let invitationsSent = 0;
       if (source.status === 'done')
         for (const recipientId of recipients) {
-          if (!(await this.areFriends(tx, userId, recipientId))) continue;
+          if (!(await this.canReach(tx, userId, recipientId))) continue;
           const sourceKey = `companion:${entryId}`;
           const existing = await tx.recommendation.findUnique({
             where: {

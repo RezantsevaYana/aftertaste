@@ -68,6 +68,17 @@
   border: 0;
   min-width: 0;
 }
+// Подзаголовки групп в выборе людей: «Друзья» и «Другие люди» (демо-режим).
+.people-group-title {
+  margin: 16px 0 2px;
+  color: $color-muted;
+  font-size: 12px;
+  font-weight: 600;
+  &:first-of-type { margin-top: 4px; }
+}
+.people-group-more {
+  margin-top: 10px;
+}
 .companion-choice--disabled {
   cursor: default;
   opacity: 0.6;

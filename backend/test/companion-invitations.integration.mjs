@@ -66,6 +66,8 @@ try {
       email: `${id}@companion.test`,
       firstName: 'Тест',
       passwordHash: 'unusable',
+      // The third account is no friend and hidden from search: no invitation even in the open demo mode.
+      searchable: id !== ids[2],
     })),
   });
   await db.session.createMany({
@@ -107,7 +109,11 @@ try {
   assert.equal(invitation.work.date, source.date);
   for (const field of ['rating', 'review', 'photos', 'photo', 'companions'])
     assert.ok(!(field in invitation.work), field);
-  assert.ok(!JSON.stringify(invitation).includes('SENDER_PRIVATE'));
+  // The cover is the sender's main photo: friends (and everyone in the open demo mode) see photos.
+  // Nothing else private travels with the invitation.
+  assert.equal(invitation.cover, 'SENDER_PRIVATE_PHOTO');
+  const { cover: _cover, ...rest } = invitation;
+  assert.ok(!JSON.stringify(rest).includes('SENDER_PRIVATE'));
   assert.equal(
     (await request(2, '/social/companion-invitations')).body.length,
     0,
