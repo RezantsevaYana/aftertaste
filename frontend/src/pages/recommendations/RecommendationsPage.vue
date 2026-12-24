@@ -96,7 +96,7 @@
           <span><small>Кому</small><strong>{{ personName(item.person) }}</strong><small>{{ item.dateLabel }}</small></span>
         </button>
         <div class="recommended-work">
-          <EntryImage :type="item.work.type" />
+          <EntryImage :type="item.work.type" :photo="item.cover" />
           <div>
             <h2>{{ item.work.title }}</h2>
             <p>{{ item.description }}</p>
@@ -136,7 +136,7 @@
           </span>
         </button>
         <div class="recommended-work">
-          <EntryImage :type="item.work.type" />
+          <EntryImage :type="item.work.type" :photo="item.cover" />
           <div>
             <h2>{{ item.work.title }}</h2>
             <p>{{ item.description }}</p>

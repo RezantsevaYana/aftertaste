@@ -118,3 +118,12 @@ export function companionSnapshot(
 // shared with friends, plans. A «Только я» review and hidden plans stay closed; advice and
 // «С кем» remain between friends. OPEN_PROFILES=false returns friends-only access.
 export const profilesOpen = () => process.env.OPEN_PROFILES !== 'false';
+
+/** The entry's main photo for a small cover in lists (advice, invitations); null — show the category cover. */
+export function primaryPhoto(
+  entry: { photo: string | null; photos: string[]; primaryPhotoIndex: number | null } | null | undefined,
+): string | null {
+  if (!entry) return null;
+  const photos = entry.photos.length ? entry.photos : entry.photo ? [entry.photo] : [];
+  return photos[entry.primaryPhotoIndex ?? 0] ?? photos[0] ?? null;
+}

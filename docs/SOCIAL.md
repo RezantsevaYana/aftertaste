@@ -118,7 +118,7 @@
 | POST | `/api/social/people/:id/entries/:entryId/known` | «Уже знакомо»: поля впечатления; без них — 400, впечатление уже есть — 409 |
 | POST/DELETE | `/api/social/friends/:id`, `POST /api/social/friends/:id/accept` | Заявка, принятие, отказ/удаление |
 | PUT/DELETE | `/api/social/following/:id` | Подписка (в интерфейсе не используется) |
-| GET | `/api/social/recommendations` | `incoming[]` с `senderEntry { id, rating } \| null`; `sent[]` с `entryId`, `status`, `handledAt`, `seen`, `rating`; у `incoming[]` ещё `ownStatus` (`done`, `plan`, `null`) |
+| GET | `/api/social/recommendations` | У каждого совета `cover`: главное фото записи отправителя или `null`, тогда миниатюра — обложка категории; советы только от друзей, а им фото видны. `incoming[]` с `senderEntry { id, rating } \| null`; `sent[]` с `entryId`, `status`, `handledAt`, `seen`, `rating`; у `incoming[]` ещё `ownStatus` (`done`, `plan`, `null`) |
 | POST | `/api/social/recommendations` | `{ recipientIds[] \| recipientId, entryId, note }` → `{ id, sent[], skipped[] }`; все пропущены — 409 |
 | POST | `/api/social/recommendations/:id/accept` | `{ withPhotos? }` (по умолчанию `true`) → план с источником |
 | POST | `/api/social/recommendations/:id/known` | «Уже знакомо»: `{}`, если впечатление есть, иначе поля впечатления; без них — 400 |

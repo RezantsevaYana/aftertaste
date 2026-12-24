@@ -28,6 +28,7 @@ import {
   normalize,
   pair,
   personName,
+  primaryPhoto,
   profilesOpen,
   publicUserSelect,
   readSnapshot,
@@ -764,6 +765,8 @@ export class SocialService {
     const dto = (row: (typeof rows)[number]) => ({
       id: row.id,
       work: readSnapshot(row.snapshot),
+      // Both lists are friends only, and friends see photos: the sender's main photo as the cover.
+      cover: primaryPhoto(row.entry),
       note: row.note,
       createdAt: row.createdAt,
       person: row.senderId === userId ? row.recipient : row.sender,
@@ -1021,7 +1024,10 @@ export class SocialService {
           entry: { status: 'done' },
           sender: { blockedAt: null },
         },
-        include: { sender: { select: publicUserSelect } },
+        include: {
+          sender: { select: publicUserSelect },
+          entry: { select: { photo: true, photos: true, primaryPhotoIndex: true } },
+        },
         orderBy: { createdAt: 'desc' },
       }),
     ]);
@@ -1034,6 +1040,8 @@ export class SocialService {
         id: row.id,
         person: row.sender,
         work: row.snapshot,
+        // Invitations come from friends only, and friends see photos.
+        cover: primaryPhoto(row.entry),
         // The inviter's own entry: the invitation opens it like any friend's entry.
         entryId: row.entryId,
         createdAt: row.createdAt,

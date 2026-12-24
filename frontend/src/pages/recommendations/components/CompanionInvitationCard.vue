@@ -21,7 +21,7 @@
       v-bind="invitation.entryId ? { type: 'button', disabled: busy, 'aria-label': `Открыть запись «${invitation.work.title}»` } : {}"
       @click="invitation.entryId && view()"
     >
-      <EntryImage :type="invitation.work.type" />
+      <EntryImage :type="invitation.work.type" :photo="invitation.cover" />
       <div>
         <h2>{{ invitation.work.title }}</h2>
         <p>{{ opening ? 'Открываем…' : description }}</p>

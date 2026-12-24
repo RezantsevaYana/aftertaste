@@ -22,6 +22,8 @@ export interface Recommendation {
   work: Work
   note: string
   createdAt: string
+  /** Главное фото записи отправителя для миниатюры; null — обложка категории. */
+  cover: string | null
   /** Входящий совет: открытая запись отправителя с его оценкой, если она доступна. */
   senderEntry?: { id: string; rating: number | null } | null
   /** Входящий совет: что с этим произведением в моей коллекции. */
@@ -106,6 +108,8 @@ export interface CompanionInvitation {
   /** Запись отметившего; null, если её уже удалили. */
   entryId: string | null
   createdAt: string
+  /** Главное фото записи отметившего; null — обложка категории. */
+  cover: string | null
   work: Work & { venue: string | null; lectureFormat?: EntryDraft['lectureFormat'] | null; theatreGenre: EntryDraft['theatreGenre'] | null; month: string | null; date: string | null; dateStart: string | null }
 }
 export const loadCompanionInvitations = () => apiRequest<CompanionInvitation[]>('/social/companion-invitations')
