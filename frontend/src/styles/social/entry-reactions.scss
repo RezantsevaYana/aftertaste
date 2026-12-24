@@ -1,0 +1,89 @@
+@use '@/styles/variables' as *;
+@use '@/styles/mixins' as *;
+
+// Реакции на чужую запись: маленькие иконки без рамок внизу окна, справа над кнопками.
+// Выбранная — бордовая на светлой подложке.
+.entry-reactions {
+  margin: 0;
+}
+.entry-reactions:not(.entry-reactions--own) {
+  margin: 16px 0 -8px;
+}
+.entry-reactions__chips {
+  display: flex;
+  justify-content: flex-end;
+  gap: 2px;
+}
+.entry-reaction {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 34px;
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: $color-muted;
+  font: 500 13px/1 $font-body;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 180ms ease, color 180ms ease;
+
+  :deep(.base-icon) { width: 17px; height: 17px; flex: none; }
+  @media (hover: hover) {
+    &:hover:not(:disabled) { background: $color-hover; color: $color-text; }
+  }
+  &[aria-pressed='true'] {
+    &,
+    &:hover:not(:disabled) { background: $color-accent-soft; color: $color-accent; }
+  }
+  &:disabled { cursor: default; }
+  &:focus-visible { outline: 2px solid $color-accent; outline-offset: 1px; }
+  @include respond-below('tablet') { height: 36px; min-width: 38px; }
+  @media (prefers-reduced-motion: reduce) { transition: none; }
+}
+.entry-reactions__error {
+  text-align: right;
+  margin: 8px 0 0;
+  color: $color-danger;
+  font-size: 13px;
+}
+// В своей записи — список, кто как отреагировал, после строк «С кем» и «Рецензию видят».
+.entry-reactions--own {
+  margin: 28px 0 24px;
+}
+.entry-reactions__title {
+  @include kicker;
+  margin: 0 0 8px;
+}
+.entry-reactions__people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid $color-border;
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid $color-border;
+    font-size: 14px;
+  }
+}
+.entry-reactions__name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.entry-reactions__kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  :deep(.base-icon) { width: 16px; height: 16px; }
+  color: $color-accent;
+  font-weight: 600;
+  white-space: nowrap;
+}

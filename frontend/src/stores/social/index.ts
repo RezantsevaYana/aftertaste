@@ -16,7 +16,7 @@ import {
 
 // Раздел уведомлений, к которому относится событие.
 export const eventScope = (event: SocialEvent): SeenScope =>
-  event.kind === 'friend' ? 'friends' : event.kind === 'companion' ? 'joint' : 'sent'
+  event.kind === 'friend' ? 'friends' : event.kind === 'companion' ? 'joint' : event.kind === 'reaction' ? 'reactions' : 'sent'
 
 export const useSocialStore = defineStore('social', () => {
   const preferences = usePreferencesStore()
@@ -35,8 +35,9 @@ export const useSocialStore = defineStore('social', () => {
     joint: invitations.value.length + unseen('joint'),
     friends: requests.value.length + unseen('friends'),
     sent: unseen('sent'),
+    reactions: unseen('reactions'),
   }))
-  const count = computed(() => counts.value.incoming + counts.value.joint + counts.value.friends + counts.value.sent)
+  const count = computed(() => counts.value.incoming + counts.value.joint + counts.value.friends + counts.value.sent + counts.value.reactions)
   let generation = 0
   function reset() {
     generation++

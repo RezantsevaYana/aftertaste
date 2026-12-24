@@ -2,7 +2,7 @@
   <section class="recommendations-page">
     <div class="social-heading">
       <h1>Уведомления</h1>
-      <p>Советы друзей, отметки «С кем», заявки в друзья и ответы на твои советы.</p>
+      <p>Советы друзей, отметки «С кем», заявки в друзья, ответы на твои советы и реакции на твои записи.</p>
     </div>
     <nav v-sliding-tabs class="social-tabs" aria-label="Виды уведомлений">
       <button
@@ -80,6 +80,21 @@
         <h2>Новых заявок нет</h2>
         <p>Здесь появятся заявки в друзья и ответы на твои заявки.</p>
         <BaseButton variant="secondary" @click="emit('people')">Найти людей</BaseButton>
+      </div>
+    </div>
+
+    <!-- Реакции на мои записи. -->
+    <div v-else-if="social.ready && tab === 'reactions'" class="recommendations-list">
+      <SocialEventRow
+        v-for="event in reactionEvents"
+        :key="event.id"
+        :event="event"
+        :fresh="fresh.has(event.id)"
+        @person="emit('person', $event)"
+      />
+      <div v-if="!reactionEvents.length" class="social-empty">
+        <h2>Реакций пока нет</h2>
+        <p>Когда кто-то отреагирует на твою запись, это появится здесь. Реакции за последний месяц.</p>
       </div>
     </div>
 
@@ -227,20 +242,21 @@ import { SharedEntryDetails } from '@/features/entry-sharing'
 import { BaseButton, BaseToast, VinylLoader } from '@/shared/ui'
 import UserAvatar from '@/shared/ui/avatar/UserAvatar.vue'
 
-type Tab = 'incoming' | 'joint' | 'friends' | 'sent'
+type Tab = 'incoming' | 'joint' | 'friends' | 'sent' | 'reactions'
 const emit = defineEmits<{
   person: [id: string]
   people: []
   catalog: []
 }>()
 const social = useSocialStore(), preferences = usePreferencesStore()
-const firstWithNews = (['incoming', 'joint', 'friends', 'sent'] as const).find(key => social.counts[key] > 0)
+const firstWithNews = (['incoming', 'joint', 'friends', 'sent', 'reactions'] as const).find(key => social.counts[key] > 0)
 const tab = ref<Tab>(firstWithNews ?? 'incoming')
 const tabs = computed(() => [
   { value: 'incoming' as const, label: 'Советы', count: social.counts.incoming },
   { value: 'joint' as const, label: 'Отметки', count: social.counts.joint },
   { value: 'friends' as const, label: 'Друзья', count: social.counts.friends },
   { value: 'sent' as const, label: 'Мои советы', count: social.counts.sent },
+  { value: 'reactions' as const, label: 'Реакции', count: social.counts.reactions },
 ])
 
 // Новые события подсвечиваются до ухода со страницы, хотя на сервере уже отмечены просмотренными.
@@ -302,6 +318,7 @@ const sentItems = computed(() =>
 const newestFirst = <T extends { createdAt: string }>(items: T[]) => items.sort((a, b) => time(b.createdAt) - time(a.createdAt))
 const friendEvents = computed(() => social.events.filter(event => event.kind === 'friend'))
 const jointEvents = computed(() => social.events.filter(event => event.kind === 'companion'))
+const reactionEvents = computed(() => social.events.filter(event => event.kind === 'reaction'))
 const friendItems = computed(() => newestFirst([
   ...social.requests.map(request => ({ kind: 'request' as const, id: `request:${request.person.id}`, createdAt: request.createdAt, request })),
   ...friendEvents.value.map(event => ({ kind: 'event' as const, id: event.id, createdAt: event.createdAt, event })),

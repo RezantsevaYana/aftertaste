@@ -136,6 +136,23 @@ export class SocialController {
   ) {
     await this.social.handleCompanionInvitation(req.user.id, id);
   }
+  @Get('entries/:id/reactions')
+  reactions(@Req() req: AuthRequest, @Param('id') id: string) {
+    return this.social.reactions(req.user.id, id);
+  }
+  @Put('entries/:id/reaction')
+  react(
+    @Req() req: AuthRequest,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    return this.social.react(req.user.id, id, body);
+  }
+  @Delete('entries/:id/reaction')
+  @HttpCode(204)
+  async unreact(@Req() req: AuthRequest, @Param('id') id: string) {
+    await this.social.unreact(req.user.id, id);
+  }
   @Put('entries/:id/companions')
   companions(
     @Req() req: AuthRequest,

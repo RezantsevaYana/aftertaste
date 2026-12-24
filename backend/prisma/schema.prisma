@@ -127,6 +127,7 @@ model Entry {
   sourceEntryKey    String?
   recommendations   Recommendation[]
   answeredAdvice    Recommendation[] @relation("RecommendationResult")
+  reactions         EntryReaction[]
   createdAt         DateTime     @default(now())
   updatedAt         DateTime     @updatedAt
 
@@ -171,6 +172,7 @@ model User {
   sentRecommendations Recommendation[] @relation("RecommendationSender")
   receivedRecommendations Recommendation[] @relation("RecommendationRecipient")
   sourcedEntries Entry[] @relation("EntrySource")
+  reactions EntryReaction[]
   feedback Feedback[]
 }
 
@@ -267,6 +269,21 @@ model Recommendation {
   @@index([resultEntryId])
   @@index([recipientId, handledAt, createdAt])
   @@index([recipientId, kind, handledAt, createdAt])
+}
+
+/// One reaction per person on someone else's entry; kinds are listed in social/reactions.ts.
+/// The owner sees who reacted, others see counts. ownerSeenAt drives the «Реакции» notifications.
+model EntryReaction {
+  entryId String
+  entry Entry @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind String @db.VarChar(20)
+  createdAt DateTime @default(now())
+  ownerSeenAt DateTime?
+  @@id([entryId, userId])
+  @@index([userId])
+  @@index([createdAt])
 }
 
 model LegalAcceptance {

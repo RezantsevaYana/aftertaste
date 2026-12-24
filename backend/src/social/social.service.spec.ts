@@ -1,5 +1,9 @@
 import { categoryFixture } from '../../test/category-fixture.js';
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { SocialService } from './social.service.js';
 import {
@@ -389,5 +393,75 @@ describe('Safe recommendation metadata', () => {
     expect(
       readCompanions([{ userId: null, name: 'Мама' }, { name: 3 }, 'broken']),
     ).toEqual([{ userId: null, name: 'Мама' }]);
+  });
+});
+
+// Reactions: anyone who may open the entry reacts and sees counts; names only for the owner.
+describe('Entry reactions', () => {
+  function reactionFixture(ownerId = 'owner') {
+    const { db, service } = fixture(true);
+    const extra = db as unknown as Record<string, unknown>;
+    db.entry.findFirst.mockResolvedValue({
+      id: 'one',
+      userId: 'owner',
+      type: 'book',
+      title: 'Книга',
+      status: 'done',
+      customCategoryId: null,
+      customCategory: null,
+    });
+    extra.entry = {
+      ...db.entry,
+      findUnique: vi.fn().mockResolvedValue({ userId: ownerId }),
+    };
+    extra.user = {
+      ...db.user,
+      findUniqueOrThrow: vi.fn().mockResolvedValue({ plansVisible: true }),
+    };
+    extra.categorySetting = { findUnique: vi.fn().mockResolvedValue(null) };
+    const reaction = {
+      findMany: vi.fn().mockResolvedValue([
+        {
+          entryId: 'one',
+          userId: 'friend',
+          kind: 'like',
+          createdAt: new Date(),
+          user: { id: 'friend', handle: 'friend', firstName: 'Аня', lastName: null, avatar: null },
+        },
+      ]),
+      findUnique: vi.fn().mockResolvedValue(null),
+      upsert: vi.fn(),
+    };
+    extra.entryReaction = reaction;
+    return { service, reaction };
+  }
+  it('others see counts without names', async () => {
+    const { service } = reactionFixture();
+    const summary = await service.reactions('viewer', 'one');
+    expect(summary.counts.like).toBe(1);
+    expect(summary.mine).toBeNull();
+    expect(summary.people).toBeNull();
+  });
+  it('the owner sees who reacted but cannot react', async () => {
+    const { service, reaction } = reactionFixture('viewer');
+    const summary = await service.reactions('viewer', 'one');
+    expect(summary.people?.map((item) => item.person.firstName)).toEqual(['Аня']);
+    await expect(
+      service.react('viewer', 'one', { kind: 'like' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(reaction.upsert).not.toHaveBeenCalled();
+  });
+  it('accepts only known kinds and stores one reaction per person', async () => {
+    const { service, reaction } = reactionFixture();
+    await expect(
+      service.react('viewer', 'one', { kind: 'clown' }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await service.react('viewer', 'one', { kind: 'fire' });
+    expect(reaction.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { entryId_userId: { entryId: 'one', userId: 'viewer' } },
+        create: { entryId: 'one', userId: 'viewer', kind: 'fire' },
+      }),
+    );
   });
 });

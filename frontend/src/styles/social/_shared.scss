@@ -12,7 +12,7 @@
 
   @include respond-below('tablet') { @include section-tabs-bleed; }
 
-  // Четыре вкладки уведомлений помещаются на телефоне без прокрутки.
+  // Пять вкладок уведомлений: на узком телефоне последняя уходит за край и прокручивается.
   @include respond-below('mobile') {
     gap: 20px;
     button { font-size: 15px; }

@@ -1,6 +1,6 @@
 import { apiRequest } from '@/api/http'
 import type { Person, SocialPerson } from '@/entities/person'
-import type { ContentType, Entry, EntryDraft } from '@/entities/entry'
+import type { ContentType, Entry, EntryDraft, ReactionKind } from '@/entities/entry'
 
 export interface PeopleResult {
   users: SocialPerson[]
@@ -44,15 +44,24 @@ export interface FriendRequest {
 }
 export interface SocialEvent {
   id: string
-  kind: 'friend' | 'recommendation' | 'companion'
+  kind: 'friend' | 'recommendation' | 'companion' | 'reaction'
   person: Person
   work: Work | null
   /** Оценка друга в его записи (ответ на отметку); null — без оценки или скрыта. */
   rating: number | null
+  /** Только у kind = 'reaction': какая реакция и на какую мою запись. */
+  reaction?: ReactionKind
+  entryId?: string
   createdAt: string
   seen: boolean
 }
-export type SeenScope = 'friends' | 'sent' | 'joint'
+export type SeenScope = 'friends' | 'sent' | 'joint' | 'reactions'
+/** Реакции на запись: числа видят все, кто видит запись; имена (people) — только владелец. */
+export interface ReactionSummary {
+  counts: Record<ReactionKind, number>
+  mine: ReactionKind | null
+  people: { person: Person; kind: ReactionKind; createdAt: string }[] | null
+}
 export interface PlanResult {
   id: string
   created: boolean
@@ -95,6 +104,9 @@ export const markCollectionKnown = (personId: string, entryId: string, draft: En
 export const loadRecommendations = () => apiRequest<{ incoming: Recommendation[]; sent: SentRecommendation[] }>('/social/recommendations')
 export const sendRecommendation = (entryId: string, recipientIds: string[], note: string) => apiRequest<{ id: string; sent: { recipientId: string; id: string }[]; skipped: { recipientId: string; reason: 'pending' | 'accepted' | 'done' }[] }>('/social/recommendations', { method: 'POST', body: JSON.stringify({ entryId, recipientIds, note }) })
 export const loadNotifications = () => apiRequest<{ requests: FriendRequest[]; events: SocialEvent[] }>('/social/notifications')
+export const loadReactions = (entryId: string) => apiRequest<ReactionSummary>(`/social/entries/${encodeURIComponent(entryId)}/reactions`)
+export const setReaction = (entryId: string, kind: ReactionKind) => apiRequest<ReactionSummary>(`/social/entries/${encodeURIComponent(entryId)}/reaction`, { method: 'PUT', body: JSON.stringify({ kind }) })
+export const removeReaction = (entryId: string) => apiRequest<void>(`/social/entries/${encodeURIComponent(entryId)}/reaction`, { method: 'DELETE' })
 export const markNotificationsSeen = (scope: SeenScope) => apiRequest<void>('/social/notifications/seen', { method: 'POST', body: JSON.stringify({ scope }) })
 export const acceptRecommendation = (id: string, withPhotos = true) => apiRequest<PlanResult>(`/social/recommendations/${path(id)}/accept`, { method: 'POST', body: JSON.stringify({ withPhotos }) })
 /** Без черновика — когда своё впечатление уже есть. */

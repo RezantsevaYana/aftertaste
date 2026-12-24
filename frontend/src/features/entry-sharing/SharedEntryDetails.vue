@@ -4,6 +4,8 @@
     <template #empty-review>
       <p v-if="!isPlan" class="detail-quiet">{{ entry.reviewHidden ? 'Рецензия скрыта владельцем.' : 'Пока без рецензии.' }}</p>
     </template>
+    <!-- Реакции — последними, справа над кнопками. -->
+    <template #bottom><EntryReactions :entry-id="entry.id" /></template>
     <template v-if="ownStatus" #notice>
       <p class="detail-owned">
         <BaseIcon icon="lucide:circle-check" />
@@ -36,6 +38,7 @@ import { EntryDetails, getEntryPhotos, isPlannedEntry } from '@/entities/entry'
 import { BaseButton, BaseIcon } from '@/shared/ui'
 import BaseSwitch from '@/shared/ui/form/BaseSwitch.vue'
 import CopyEntryLinkButton from '@/features/entry-sharing/CopyEntryLinkButton.vue'
+import { EntryReactions } from '@/features/entry-reactions'
 
 /** Чужая запись в том же окне, что и своя; вместо правки — «В мои планы» и «Уже знакомо». */
 const props = defineProps<{

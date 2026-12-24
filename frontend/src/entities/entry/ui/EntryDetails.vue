@@ -57,6 +57,7 @@
     </ul>
     <slot />
 
+    <template v-if="$slots.bottom" #bottom><slot name="bottom" /></template>
     <template #actions><slot name="actions" /></template>
   </BaseModal>
 </template>

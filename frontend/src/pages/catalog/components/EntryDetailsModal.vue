@@ -62,6 +62,8 @@
       </li>
     </template>
 
+    <EntryReactions :entry-id="entry.id" own />
+
     <template #actions>
     <div class="modal__actions detail-actions">
       <BaseButton v-if="!isPlan" variant="secondary" @click="recommendOpen = true">Порекомендовать</BaseButton>
@@ -81,6 +83,7 @@
 
 <script setup lang="ts">
 import RecommendEntryModal from '@/pages/catalog/components/RecommendEntryModal.vue'
+import { EntryReactions } from '@/features/entry-reactions'
 import { EntryCompanionsModal } from '@/features/entry-companions'
 import type { Companion } from '@/api/social'
 import { BaseToast } from '@/shared/ui'

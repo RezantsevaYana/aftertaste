@@ -36,6 +36,7 @@ import {
   workSnapshot,
   type WorkSnapshot,
 } from './social-data.js';
+import { emptyReactionCounts, isReactionKind } from './reactions.js';
 
 type Transaction = Prisma.TransactionClient;
 // The recipient's own entry behind an answer: enough to show its rating publicly.
@@ -485,6 +486,75 @@ export class SocialService {
     };
   }
 
+  // Reactions follow the same access as opening the entry: anyone who may see it reacts and
+  // sees counts; only the owner sees who reacted, and the owner does not react to their own entry.
+  private async reactionAccess(tx: Transaction, userId: string, entryId: string) {
+    const entry = await tx.entry.findUnique({
+      where: { id: entryId },
+      select: { userId: true },
+    });
+    if (!entry?.userId) throw new NotFoundException('Запись недоступна');
+    if (entry.userId === userId) return { own: true };
+    await this.sharedEntry(tx, userId, entry.userId, entryId);
+    return { own: false };
+  }
+  private async reactionSummary(
+    tx: Transaction,
+    userId: string,
+    entryId: string,
+    own: boolean,
+  ) {
+    const rows = await tx.entryReaction.findMany({
+      where: { entryId, user: { blockedAt: null } },
+      include: { user: { select: publicUserSelect } },
+      orderBy: { createdAt: 'desc' },
+    });
+    const counts = emptyReactionCounts();
+    for (const row of rows) if (isReactionKind(row.kind)) counts[row.kind]++;
+    const mine = rows.find((row) => row.userId === userId)?.kind;
+    return {
+      counts,
+      mine: isReactionKind(mine) ? mine : null,
+      // Names only for the owner; everyone else sees numbers.
+      people: own
+        ? rows.flatMap((row) =>
+            isReactionKind(row.kind)
+              ? [{ person: row.user, kind: row.kind, createdAt: row.createdAt }]
+              : [],
+          )
+        : null,
+    };
+  }
+  async reactions(userId: string, entryId: string) {
+    const { own } = await this.reactionAccess(this.prisma, userId, entryId);
+    return this.reactionSummary(this.prisma, userId, entryId, own);
+  }
+  async react(userId: string, entryId: string, body: unknown) {
+    const kind =
+      body && typeof body === 'object'
+        ? (body as Record<string, unknown>).kind
+        : undefined;
+    if (!isReactionKind(kind)) throw new BadRequestException('Неизвестная реакция');
+    return this.transaction(async (tx) => {
+      const { own } = await this.reactionAccess(tx, userId, entryId);
+      if (own) throw new BadRequestException('На свою запись реакцию не ставят');
+      const key = { entryId_userId: { entryId, userId } };
+      const existing = await tx.entryReaction.findUnique({ where: key });
+      // A changed reaction is news for the owner again; the same one changes nothing.
+      if (existing?.kind !== kind)
+        await tx.entryReaction.upsert({
+          where: key,
+          create: { entryId, userId, kind },
+          update: { kind, createdAt: new Date(), ownerSeenAt: null },
+        });
+      return this.reactionSummary(tx, userId, entryId, false);
+    });
+  }
+  async unreact(userId: string, entryId: string) {
+    // Removing one's own reaction needs no access: it works even after the entry was hidden.
+    await this.prisma.entryReaction.deleteMany({ where: { entryId, userId } });
+  }
+
   private async copyPlan(
     tx: Transaction,
     userId: string,
@@ -834,7 +904,7 @@ export class SocialService {
       high: { select: publicUserSelect },
     };
     const visible = { low: { blockedAt: null }, high: { blockedAt: null } };
-    const [requests, accepted, outcomes] = await Promise.all([
+    const [requests, accepted, outcomes, reactions] = await Promise.all([
       this.prisma.friendship.findMany({
         where: {
           ...mine,
@@ -869,6 +939,20 @@ export class SocialService {
           resultEntry: { select: ratedEntrySelect },
         },
         orderBy: { handledAt: 'desc' },
+        take: 50,
+      }),
+      this.prisma.entryReaction.findMany({
+        where: {
+          entry: { userId },
+          userId: { not: userId },
+          createdAt: { gte: since },
+          user: { blockedAt: null },
+        },
+        include: {
+          user: { select: publicUserSelect },
+          entry: { include: { customCategory: true } },
+        },
+        orderBy: { createdAt: 'desc' },
         take: 50,
       }),
     ]);
@@ -907,6 +991,23 @@ export class SocialService {
           createdAt: row.handledAt!,
           seen: Boolean(row.senderSeenAt),
         })),
+        ...reactions.flatMap((row) =>
+          isReactionKind(row.kind)
+            ? [
+                {
+                  id: `reaction:${row.entryId}:${row.userId}`,
+                  kind: 'reaction' as const,
+                  person: row.user,
+                  work: workSnapshot(row.entry),
+                  rating: null,
+                  reaction: row.kind,
+                  entryId: row.entryId,
+                  createdAt: row.createdAt,
+                  seen: Boolean(row.ownerSeenAt),
+                },
+              ]
+            : [],
+        ),
       ].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()),
     };
   }
@@ -935,6 +1036,11 @@ export class SocialService {
           senderSeenAt: null,
         },
         data: { senderSeenAt: now },
+      });
+    else if (scope === 'reactions')
+      await this.prisma.entryReaction.updateMany({
+        where: { entry: { userId }, ownerSeenAt: null },
+        data: { ownerSeenAt: now },
       });
     else throw new BadRequestException('Некорректный раздел уведомлений');
   }

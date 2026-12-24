@@ -34,7 +34,7 @@
             <IconButton class="modal__close" icon="lucide:x" label="Закрыть окно" :tooltip="false" @click="requestClose" />
           </div>
         </div>
-        <div class="modal__content modal__content--cover">
+        <div class="modal__content modal__content--cover" :class="{ 'modal__content--bottom': $slots.bottom }">
         <header class="modal__header modal__header--cover">
           <div class="modal__title-row">
             <h2 :id="titleId"><slot name="title">{{ title }}</slot></h2>
@@ -42,7 +42,11 @@
           </div>
           <slot name="subtitle" />
         </header>
-        <div class="modal__cover-body"><slot /></div>
+        <div class="modal__cover-body">
+          <!-- bottom — последним над кнопками; на телефоне окно во весь экран, и он прижат к ним. -->
+          <template v-if="$slots.bottom"><div class="modal__cover-main"><slot /></div><div class="modal__cover-bottom"><slot name="bottom" /></div></template>
+          <slot v-else />
+        </div>
         </div>
       </template>
       <template v-else>
