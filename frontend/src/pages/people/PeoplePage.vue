@@ -34,11 +34,24 @@
           <BaseInput id="person-mobile-search" v-model="search" label="Поиск по названию" type="search" />
           <BaseButton size="compact" variant="secondary" :aria-pressed="dateFilterCount > 0" aria-haspopup="dialog" @click="filtersOpen = true"><BaseIcon icon="lucide:sliders-horizontal" /> {{ dateFilterCount ? `Фильтры · ${dateFilterCount}` : 'Фильтры' }}</BaseButton>
         </div>
-        <div v-if="hasFilters && visibleEntries.length" class="public-results"><p role="status">Найдено: {{ visibleEntries.length }}</p><BaseButton variant="text" rotate-icon @click="resetFilters"><BaseIcon icon="lucide:rotate-ccw" /> Сбросить</BaseButton></div>
+        <!-- Как в своём каталоге: «Найдено» при поиске и сортировка в одной категории впечатлений. -->
+        <div v-if="visibleEntries.length && (hasFilters || canSort)" class="public-results">
+          <div class="public-results__summary">
+            <p v-if="hasFilters" role="status">Найдено: {{ visibleEntries.length }}</p>
+            <BaseButton
+              v-if="canSort"
+              class="public-sort"
+              variant="text"
+              :aria-label="sortOrder === 'rating' ? 'Сейчас по оценке. Сортировать по дате' : 'Сейчас по дате. Сортировать по оценке'"
+              @click="sortOrder = sortOrder === 'rating' ? 'date' : 'rating'"
+            ><BaseIcon icon="lucide:arrow-down-up" /> {{ sortOrder === 'rating' ? 'По оценке' : 'По дате' }}</BaseButton>
+          </div>
+          <BaseButton v-if="hasFilters" variant="text" rotate-icon @click="resetFilters"><BaseIcon icon="lucide:rotate-ccw" /> Сбросить</BaseButton>
+        </div>
         <!-- Как в своей коллекции: впечатления по месяцам, планы «С датой» / «Когда захочется». -->
         <section v-for="group in shownGroups" :key="`${shelf}-${category}-${group.key}`" class="month-group">
-          <div class="month-heading"><h2>{{ group.title }}</h2><span>{{ group.countLabel }}</span></div>
-          <div class="entry-grid"><EntryCard v-for="entry in group.entries" :key="entry.id" :entry="entry" readonly @open="selectedEntry = entry"><template #actions>
+          <div v-if="group.title" class="month-heading"><h2>{{ group.title }}</h2><span>{{ group.countLabel }}</span></div>
+          <div class="entry-grid"><EntryCard v-for="entry in group.entries" :key="entry.id" :entry="entry" readonly :show-month="byRating" @open="selectedEntry = entry"><template #actions>
           <BaseButton v-if="ownStatus(entry) === 'done'" size="dense" variant="secondary" disabled><BaseIcon icon="lucide:check" />Во впечатлениях</BaseButton>
           <template v-else>
             <BaseButton v-if="ownStatus(entry) === 'plan'" size="dense" variant="secondary" disabled><BaseIcon icon="lucide:check" />В планах</BaseButton>
@@ -124,12 +137,17 @@ const visibleEntries = computed(() => shelfEntries.value.filter(entry =>
   (category.value === 'all' || entryCategory(entry) === category.value)
   && (!searchNeedle.value || entry.title.toLocaleLowerCase('ru').includes(searchNeedle.value))
   && (!dateFilterCount.value || matchesEntryDateFilter(entry, dateFilter.value, yearFilter.value))))
-const groups = computed(() => groupEntries(visibleEntries.value, shelf.value).map(group => ({
+// Сортировка как в своём каталоге: только впечатления одной категории; по оценке — один список без месяцев.
+// Выбор сохраняется между категориями и друзьями до перезагрузки.
+const sortOrder = ref<'date' | 'rating'>('date')
+const canSort = computed(() => shelf.value === 'done' && category.value !== 'all')
+const byRating = computed(() => canSort.value && sortOrder.value === 'rating')
+const groups = computed(() => groupEntries(visibleEntries.value, shelf.value, byRating.value).map(group => ({
   ...group,
   countLabel: pluralize(group.entries.length, ['запись', 'записи', 'записей']),
 })))
 // Длинную коллекцию показываем частями, чтобы до футера можно было долистать.
-// Впечатления — целыми месяцами (месяц не обрывается), планы — по записям.
+// Впечатления — целыми месяцами (месяц не обрывается), планы и список по оценке — по записям.
 const PAGE_SIZE = 24
 const shownLimit = ref(PAGE_SIZE)
 const shownGroups = computed(() => {
@@ -137,14 +155,14 @@ const shownGroups = computed(() => {
   const result: typeof groups.value = []
   for (const group of groups.value) {
     if (left <= 0) break
-    const entries = shelf.value === 'done' ? group.entries : group.entries.slice(0, left)
+    const entries = shelf.value === 'done' && !byRating.value ? group.entries : group.entries.slice(0, left)
     result.push({ ...group, entries })
     left -= entries.length
   }
   return result
 })
 const shownCount = computed(() => shownGroups.value.reduce((sum, group) => sum + group.entries.length, 0))
-watch([shelf, category, search, dateFilter, yearFilter, selectedId], () => { shownLimit.value = PAGE_SIZE })
+watch([shelf, category, search, dateFilter, yearFilter, selectedId, sortOrder], () => { shownLimit.value = PAGE_SIZE })
 const shelfCount = (status: EntryStatus) => collection.value?.entries.filter(entry => entry.status === status).length ?? 0
 const ownStatus = (entry: RemoteEntry) => owned.value.get(entry.id) ?? entry.ownStatus ?? null
 function changeShelf(value: 'done' | 'plan') { shelf.value = value; category.value = 'all'; resetFilters() }
