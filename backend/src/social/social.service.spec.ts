@@ -236,6 +236,21 @@ describe('Social privacy boundaries', () => {
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(db.entry.findFirst).not.toHaveBeenCalled();
   });
+  it('pushes a friend request only after the transaction commits', async () => {
+    const { db } = fixture();
+    const push = { incoming: vi.fn(), answered: vi.fn(), friend: vi.fn() };
+    const service = new SocialService(db as never, push as never);
+    (db as Record<string, unknown>).friendship = {
+      findUnique: vi.fn().mockResolvedValue(null),
+      create: vi.fn().mockImplementation(async () => {
+        expect(push.friend).not.toHaveBeenCalled();
+        return {};
+      }),
+    };
+    await service.friendship('viewer', 'owner', 'request');
+    expect(push.friend).toHaveBeenCalledWith('request', 'viewer', 'owner');
+  });
+
   it('companions cannot be attached to an entry owned by someone else', async () => {
     const { service, db } = fixture();
     await expect(

@@ -16,7 +16,7 @@
     <div class="profile-main">
       <div class="profile-page-heading">
         <h1 id="profile-title" ref="heading" tabindex="-1">Личный кабинет</h1>
-        <p>Профиль, пароль, категории и приватность.</p>
+        <p>Профиль, пароль, категории, приватность и уведомления.</p>
       </div>
       <div class="profile-mobile-collection-action"><CollectionReturnButton @click="emit('back')" /></div>
       <nav v-sliding-tabs class="profile-tabs" aria-label="Разделы кабинета">
@@ -26,6 +26,7 @@
         <ProfileForm v-if="tab === 'profile'" ref="profileForm" />
         <template v-else-if="tab === 'security'"><PasswordChangeForm ref="passwordForm" /><DeleteAccountForm /></template>
         <CategoriesSettings v-else-if="tab === 'categories'" ref="categoriesForm" />
+        <NotificationSettings v-else-if="tab === 'notifications'" ref="notificationsForm" />
         <PrivacySettings v-else ref="privacyForm" />
       </div>
       <div v-if="tab === 'profile'" class="profile-onboarding"><BaseButton variant="text" size="compact" @click="emit('onboarding')"><BaseIcon icon="lucide:circle-help" />Знакомство с Aftertaste</BaseButton></div>
@@ -46,6 +47,7 @@ import PasswordChangeForm from '@/pages/profile/components/PasswordChangeForm.vu
 import DeleteAccountForm from '@/pages/profile/components/DeleteAccountForm.vue'
 import CategoriesSettings from '@/pages/profile/components/CategoriesSettings.vue'
 import PrivacySettings from '@/pages/profile/components/PrivacySettings.vue'
+import NotificationSettings from '@/pages/profile/components/NotificationSettings.vue'
 import { transitionView } from '@/shared/lib/view-transition'
 
 const emit = defineEmits<{
@@ -54,7 +56,7 @@ const emit = defineEmits<{
   onboarding: []
 }>()
 const props = withDefaults(defineProps<{
-  initialTab?: 'profile' | 'security' | 'categories' | 'privacy'
+  initialTab?: 'profile' | 'security' | 'categories' | 'privacy' | 'notifications'
 }>(), { initialTab: 'profile' })
 const auth = useAuthStore()
 const tabs = [
@@ -62,16 +64,18 @@ const tabs = [
   { id: 'security', label: 'Безопасность', mobileLabel: 'Аккаунт', icon: 'lucide:lock-keyhole' },
   { id: 'categories', label: 'Мои категории', mobileLabel: 'Категории', icon: 'lucide:grid-2x2' },
   { id: 'privacy', label: 'Приватность', mobileLabel: 'Приватность', icon: 'lucide:shield' },
+  { id: 'notifications', label: 'Уведомления', mobileLabel: 'Уведомления', icon: 'lucide:bell' },
 ] as const
 const tab = ref(props.initialTab)
 const profileForm = ref<InstanceType<typeof ProfileForm>>()
 const passwordForm = ref<InstanceType<typeof PasswordChangeForm>>()
 const categoriesForm = ref<InstanceType<typeof CategoriesSettings>>()
 const privacyForm = ref<InstanceType<typeof PrivacySettings>>()
+const notificationsForm = ref<InstanceType<typeof NotificationSettings>>()
 const heading = ref<HTMLHeadingElement>()
 
 async function canLeave() {
-  const activeForm = { profile: profileForm.value, security: passwordForm.value, categories: categoriesForm.value, privacy: privacyForm.value }[tab.value]
+  const activeForm = { profile: profileForm.value, security: passwordForm.value, categories: categoriesForm.value, privacy: privacyForm.value, notifications: notificationsForm.value }[tab.value]
   return activeForm ? activeForm.canLeave() : true
 }
 

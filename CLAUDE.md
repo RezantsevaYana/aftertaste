@@ -58,6 +58,7 @@ Feature folders in `src/`:
 - `feedback/` — bug/idea messages with screenshots from the footer form; read in `/admin/feedback`. See `docs/ADMIN.md`.
 - `lookup/` — form autocomplete from public catalogues (Kinopoisk via ПоискКино API or TMDB, Google Books, MusicBrainz) behind `/api/lookup`; keys in env, in-memory cache, per-user rate limit. See `docs/LOOKUP.md`.
 - `legal/` — legal documents and consents (registration agreements, cookies). See `docs/LEGAL_AND_COOKIES.md`.
+- `push/` — Web Push to devices (VAPID keys in env, subscriptions, per-kind switches); social events push after their transaction commits. See `docs/PUSH.md`.
 - `media/image-data.ts` — the only gate for uploaded images. Images arrive as base64 `data:` URLs (JPEG/PNG/WebP only, ≤2 MB, ≤6 photos per entry) and are validated with `sharp`. `catalog/entry.ts`, `auth/profile.ts` and `feedback/feedback.ts` use it, and new image fields must go through it too.
 
 Every mutating `/api/*` request requires the header `X-Aftertaste-Request: 1` (CSRF belt-and-braces; the frontend sets it in `api/http.ts`).

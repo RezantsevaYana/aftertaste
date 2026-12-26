@@ -11,12 +11,12 @@ type Client = Pick<
 >;
 
 // A finished plan answers every advice that led to it, so each adviser gets a new event.
-// Safe to repeat: advice that is already completed is not touched.
+// Safe to repeat: advice that is already completed is not touched. Returns the completed ids.
 export async function completeAdvice(
   client: Client,
   recipientId: string,
   entryId: string,
-) {
+): Promise<string[]> {
   const rows = await client.recommendation.findMany({
     where: {
       recipientId,
@@ -26,7 +26,7 @@ export async function completeAdvice(
     },
     select: { id: true, senderId: true },
   });
-  if (!rows.length) return;
+  if (!rows.length) return [];
   const links = await client.friendship.findMany({
     where: {
       accepted: true,
@@ -43,4 +43,5 @@ export async function completeAdvice(
       where: { id: { in: ids }, outcome: 'accepted' },
       data: { outcome: 'completed', handledAt: new Date(), senderSeenAt: null },
     });
+  return ids;
 }

@@ -172,6 +172,23 @@ model User {
   receivedRecommendations Recommendation[] @relation("RecommendationRecipient")
   sourcedEntries Entry[] @relation("EntrySource")
   feedback Feedback[]
+  /// Push to devices by kind of notification (2026-12-26); devices themselves are PushSubscription.
+  pushAdvice     Boolean @default(true)
+  pushCompanions Boolean @default(true)
+  pushFriends    Boolean @default(true)
+  pushSubscriptions PushSubscription[]
+}
+
+/// A browser/device subscribed to Web Push. The endpoint belongs to one account at a time.
+model PushSubscription {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint  String   @unique
+  p256dh    String   @db.VarChar(200)
+  auth      String   @db.VarChar(100)
+  createdAt DateTime @default(now())
+  @@index([userId])
 }
 
 model CategorySetting {

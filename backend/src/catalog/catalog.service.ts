@@ -4,18 +4,23 @@ import {
   ConflictException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { Prisma, type Entry as DatabaseEntry } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { readCompanions, personName, publicUserSelect, type PublicUser } from '../social/social-data.js';
 import { parseRandomGenres, randomGenreExpression, randomGenreWhere } from './random-plan-query.js';
 import { completeAdvice } from '../social/advice.js';
+import { PushService } from '../push/push.service.js';
 import { futureDateMessage, isFutureImpression, type Entry } from './entry.js';
 import { catalogCursor, catalogWhere, categoryExpression, enabledEntries, parseCatalogQuery, ratingExpression } from './catalog-query.js';
 
 @Injectable()
 export class CatalogService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly push?: PushService,
+  ) {}
 
   async randomPlanOptions(userId: string) {
     const query = parseCatalogQuery({ status: 'plan' });
@@ -158,7 +163,8 @@ export class CatalogService {
         data: this.toUpdateData(entry),
         include: { customCategory: true, sourceUser: { select: publicUserSelect } },
       });
-      if (row.status === 'done') await completeAdvice(this.prisma, userId, id);
+      // A finished plan answers the advice behind it: the adviser gets a push.
+      if (row.status === 'done') this.push?.answered(await completeAdvice(this.prisma, userId, id));
       return this.toEntry(row);
     } catch (error) {
       if (this.isPrismaError(error, 'P2025')) {

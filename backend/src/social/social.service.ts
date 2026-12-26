@@ -16,11 +16,13 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { normalizeCategoryName } from '../account/categories.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { PushService } from '../push/push.service.js';
 import {
   categoryKey,
   entryPhotos,
@@ -41,6 +43,12 @@ import {
 } from './social-data.js';
 
 type Transaction = Prisma.TransactionClient;
+// What a transaction asks to push once it commits: Recommendation ids and a friendship event.
+interface Outbox {
+  incoming: string[];
+  answered: string[];
+  friend?: { event: 'request' | 'accepted'; fromId: string; toId: string };
+}
 // The recipient's own entry behind an answer: enough to show its rating publicly.
 const ratedEntrySelect = {
   id: true,
@@ -107,7 +115,10 @@ function ownedWork(entries: OwnedWork[], key: string) {
 }
 @Injectable()
 export class SocialService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    @Optional() private readonly push?: PushService,
+  ) {}
 
   private async transaction<T>(
     action: (tx: Transaction) => Promise<T>,
@@ -128,6 +139,22 @@ export class SocialService {
       }
     }
     throw new ConflictException('Данные изменились. Попробуй ещё раз.');
+  }
+  // A transaction whose events go out as pushes only after it commits. A retried attempt
+  // starts with an empty outbox, so nothing is sent twice or for a rolled-back change.
+  private async notifying<T>(
+    action: (tx: Transaction, outbox: Outbox) => Promise<T>,
+  ): Promise<T> {
+    let outbox: Outbox = { incoming: [], answered: [] };
+    const result = await this.transaction((tx) => {
+      outbox = { incoming: [], answered: [] };
+      return action(tx, outbox);
+    });
+    this.push?.incoming(outbox.incoming);
+    this.push?.answered(outbox.answered);
+    if (outbox.friend)
+      this.push?.friend(outbox.friend.event, outbox.friend.fromId, outbox.friend.toId);
+    return result;
   }
   private async target(tx: Transaction, userId: string, targetId: string) {
     if (userId === targetId)
@@ -243,17 +270,19 @@ export class SocialService {
     targetId: string,
     action: 'request' | 'accept' | 'remove',
   ) {
-    await this.transaction(async (tx) => {
+    await this.notifying(async (tx, outbox) => {
       await this.target(tx, userId, targetId);
       const key = pair(userId, targetId);
       const link = await tx.friendship.findUnique({
         where: { lowId_highId: key },
       });
       if (action === 'request') {
-        if (!link)
+        if (!link) {
           await tx.friendship.create({
             data: { ...key, requestedById: userId },
           });
+          outbox.friend = { event: 'request', fromId: userId, toId: targetId };
+        }
         // A crossed request remains a request until its recipient explicitly accepts.
         return;
       }
@@ -280,6 +309,7 @@ export class SocialService {
             update: {},
           });
         }
+        outbox.friend = { event: 'accepted', fromId: userId, toId: targetId };
       } else if (link) {
         await tx.friendship.delete({ where: { lowId_highId: key } });
         await tx.recommendation.updateMany({
@@ -654,7 +684,7 @@ export class SocialService {
     const draft = body as Record<string, unknown>;
     // Decode before opening a database transaction; retries must not repeat image work.
     await assertEntryImages(draft);
-    return this.transaction(async (tx) => {
+    return this.notifying(async (tx, outbox) => {
       const entry = await this.sharedEntry(tx, userId, ownerId, entryId);
       const snapshot = workSnapshot(entry);
       const existing = await this.findOwned(tx, userId, workKey(snapshot));
@@ -671,7 +701,8 @@ export class SocialService {
         existing?.id,
       );
       // A plan taken on advice is now done: its sender sees the result.
-      if (existing) await completeAdvice(tx, userId, saved.id);
+      if (existing)
+        outbox.answered.push(...(await completeAdvice(tx, userId, saved.id)));
       return { id: saved.id, created: !existing };
     });
   }
@@ -697,7 +728,7 @@ export class SocialService {
     )
       throw new BadRequestException('Некорректная рекомендация');
     const recipients = [...new Set(ids as string[])];
-    return this.transaction(async (tx) => {
+    return this.notifying(async (tx, outbox) => {
       for (const recipientId of recipients) {
         await this.target(tx, userId, recipientId);
         if (!(await this.canReach(tx, userId, recipientId)))
@@ -756,6 +787,7 @@ export class SocialService {
               data: { ...data, senderId: userId, recipientId, sourceKey: entryId },
             });
         created.push({ recipientId, id: row.id });
+        outbox.incoming.push(row.id);
       }
       if (!created.length)
         throw new ConflictException(
@@ -978,7 +1010,7 @@ export class SocialService {
     body?: unknown,
   ) {
     const withPhotos = accept && wantsPhotos(body);
-    return this.transaction(async (tx) => {
+    return this.notifying(async (tx, outbox) => {
       const row = await this.openAdvice(tx, userId, id);
       // Advice is between friends: the sender's entry, as it is now, if they can still see it.
       const photos =
@@ -1012,6 +1044,7 @@ export class SocialService {
           resultEntryId: result?.id ?? null,
         },
       });
+      if (result) outbox.answered.push(id);
       return result;
     });
   }
@@ -1024,7 +1057,7 @@ export class SocialService {
         : undefined;
     // Decode before opening a database transaction; retries must not repeat image work.
     if (draft) await assertEntryImages(draft);
-    return this.transaction(async (tx) => {
+    return this.notifying(async (tx, outbox) => {
       const row = await this.openAdvice(tx, userId, id);
       const snapshot = readSnapshot(row.snapshot);
       const existing = await this.findOwned(tx, userId, workKey(snapshot));
@@ -1041,7 +1074,7 @@ export class SocialService {
           existing?.id,
         );
         entryId = saved.id;
-        await completeAdvice(tx, userId, saved.id);
+        outbox.answered.push(...(await completeAdvice(tx, userId, saved.id)));
       } else if (draft)
         throw new ConflictException(
           'Такая запись уже есть в твоей коллекции. Можно закрыть форму и открыть свою запись.',
@@ -1054,6 +1087,7 @@ export class SocialService {
           resultEntryId: entryId!,
         },
       });
+      outbox.answered.push(id);
       return { id: entryId!, created: !existing };
     });
   }
@@ -1194,7 +1228,7 @@ export class SocialService {
   // «С кем» and the inviter's date. A work already in the collection is not duplicated.
   async acceptJointPlan(userId: string, id: string, body?: unknown) {
     const withPhotos = wantsPhotos(body);
-    return this.transaction(async (tx) => {
+    return this.notifying(async (tx, outbox) => {
       const row = await this.openInvitation(tx, userId, id);
       if (row.kind !== 'joint_plan')
         throw new BadRequestException('Это приглашение добавить впечатление');
@@ -1252,13 +1286,14 @@ export class SocialService {
           resultEntryId: result.id,
         },
       });
+      outbox.answered.push(id);
       return result;
     });
   }
   async handleCompanionInvitation(userId: string, id: string, body?: unknown) {
     // Decode before opening a database transaction; retries must not repeat image work.
     if (body !== undefined) await assertEntryImages(body);
-    return this.transaction(async (tx) => {
+    return this.notifying(async (tx, outbox) => {
       const row = await this.openInvitation(tx, userId, id);
       if (body === undefined) {
         await tx.recommendation.update({
@@ -1287,7 +1322,7 @@ export class SocialService {
         existing?.status === 'plan' ? existing.id : undefined,
       );
       if (existing?.status === 'plan')
-        await completeAdvice(tx, userId, saved.id);
+        outbox.answered.push(...(await completeAdvice(tx, userId, saved.id)));
       await tx.recommendation.update({
         where: { id },
         // The joint impression: its rating is shown to the sender in the answer.
@@ -1297,6 +1332,7 @@ export class SocialService {
           resultEntryId: saved.id,
         },
       });
+      outbox.answered.push(id);
       return { id: saved.id, created: true };
     });
   }
@@ -1306,7 +1342,7 @@ export class SocialService {
     const items = (body as Record<string, unknown>).companions;
     if (!Array.isArray(items) || items.length > 20)
       throw new BadRequestException('Можно отметить до 20 человек');
-    return this.transaction(async (tx) => {
+    return this.notifying(async (tx, outbox) => {
       const source = await tx.entry.findFirst({
         where: { id: entryId, userId },
         include: { customCategory: true },
@@ -1378,7 +1414,7 @@ export class SocialService {
           },
         });
         if (existing) continue;
-        await tx.recommendation.create({
+        const invitation = await tx.recommendation.create({
           data: {
             kind,
             senderId: userId,
@@ -1388,6 +1424,7 @@ export class SocialService {
             snapshot,
           },
         });
+        outbox.incoming.push(invitation.id);
         invitationsSent++;
       }
       return { companions, invitationsSent };

@@ -209,7 +209,7 @@ async function finishOnboarding(status?: EntryStatus) {
     onboardingError.value = 'Не удалось открыть коллекцию. Попробуй ещё раз — твои настройки сохранены.'
   } finally { finishingOnboarding.value = false }
 }
-const profileTab = ref<'profile' | 'security' | 'categories' | 'privacy'>(
+const profileTab = ref<'profile' | 'security' | 'categories' | 'privacy' | 'notifications'>(
   'profile',
 )
 const resetToken = ref('')
@@ -412,8 +412,15 @@ let socialPoll: ReturnType<typeof setInterval> | undefined
 function refreshSocial() {
   if (auth.user && document.visibilityState === 'visible') void social.load()
 }
+// Нажатие на пуш при открытом окне: service worker просит перейти к уведомлениям без перезагрузки.
+function onWorkerMessage(event: MessageEvent) {
+  if (event.data?.type !== 'aftertaste:navigate' || !auth.user) return
+  refreshSocial()
+  if (parseRoute(String(event.data.path))?.page === 'recommendations') void openSocialPage('recommendations')
+}
 onMounted(() => {
   socialPoll = setInterval(refreshSocial, 60000)
+  navigator.serviceWorker?.addEventListener('message', onWorkerMessage)
   window.addEventListener('focus', refreshSocial)
   document.addEventListener('visibilitychange', refreshSocial)
   window.addEventListener('aftertaste:session-expired', auth.expire)
@@ -423,6 +430,7 @@ onMounted(() => {
 })
 onUnmounted(() => {
   clearInterval(socialPoll)
+  navigator.serviceWorker?.removeEventListener('message', onWorkerMessage)
   window.removeEventListener('focus', refreshSocial)
   document.removeEventListener('visibilitychange', refreshSocial)
   window.removeEventListener('aftertaste:session-expired', auth.expire)

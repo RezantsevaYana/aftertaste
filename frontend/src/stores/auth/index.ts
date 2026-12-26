@@ -1,7 +1,17 @@
 import { defineStore } from 'pinia'
+import { deletePushSubscription } from '@/api/push'
+import { unsubscribePush } from '@/shared/lib/push'
 import { ref } from 'vue'
 import { getCurrentUser, register, signIn, signOut, updateProfile, type RegistrationData, type ProfileData, type User } from '@/api/auth'
 import { ApiError } from '@/api/http'
+
+// После выхода пуши этого аккаунта не должны приходить на устройство. Сбой не мешает выйти.
+async function forgetPushDevice() {
+  try {
+    const endpoint = await unsubscribePush()
+    if (endpoint) await deletePushSubscription(endpoint)
+  } catch { /* Подписка удалится сама, когда push-сервис ответит, что её нет. */ }
+}
 
 export const useAuthStore = defineStore('auth', () => {
   const user = ref<User | null>(null)
@@ -41,6 +51,7 @@ export const useAuthStore = defineStore('auth', () => {
     loading.value = true
     error.value = ''
     try {
+      await forgetPushDevice()
       await signOut()
       user.value = null
     } catch {

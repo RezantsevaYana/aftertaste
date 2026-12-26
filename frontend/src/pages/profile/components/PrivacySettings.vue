@@ -1,7 +1,7 @@
 <template>
   <section class="account-settings" aria-labelledby="privacy-title" :aria-busy="preferences.saving">
     <div class="settings-heading"><h2 id="privacy-title">Приватность</h2><p>Твои правила для поиска, планов и рецензий.</p></div>
-    <p class="settings-note">{{ preferences.settings.profilesOpen ? 'Сейчас демо-режим: названия, оценки, фото и открытые рецензии видят все пользователи, не только друзья.' : 'Названия записей и оценки доступны другим пользователям, фото — только друзьям.' }} Личные пометки «С кем» видны только тебе.</p>
+    <p class="settings-note">{{ preferences.settings.profilesOpen ? 'Сейчас демо-режим: названия, оценки, фото и открытые рецензии видят все пользователи, не только друзья.' : 'Названия записей и оценки доступны другим пользователям, фото — только друзьям.' }} Имена в «С кем» без аккаунта видны только тебе.</p>
     <div class="setting-row">
       <div><strong>{{ plansLabel }}</strong><p>Названия и запланированные даты.</p></div>
       <BaseSwitch :model-value="preferences.settings.plansVisible" :label="plansLabel" :disabled="preferences.saving" @update:model-value="setPlans" />
