@@ -48,10 +48,19 @@
     </section>
 
     <ul v-if="entry.source || $slots.rows" class="detail-rows" aria-label="Подробности">
-      <li v-if="entry.source" class="detail-row">
-        <BaseIcon icon="lucide:message-circle" />
-        <span class="detail-row-label">{{ entrySourcePrefix(entry.source) }}</span>
-        <span class="detail-row-value">{{ entrySourceName(entry.source) }}</span>
+      <li v-if="entry.source">
+        <!-- От кого запись: имя ведёт в профиль, если аккаунт ещё есть. -->
+        <button v-if="entry.source.userId" type="button" class="detail-row" @click="openPerson(entry.source.userId)">
+          <BaseIcon icon="lucide:message-circle" />
+          <span class="detail-row-label">{{ entrySourcePrefix(entry.source) }}</span>
+          <span class="detail-row-value">{{ entrySourceName(entry.source) }}</span>
+          <BaseIcon class="detail-row-chevron" icon="lucide:chevron-right" />
+        </button>
+        <span v-else class="detail-row">
+          <BaseIcon icon="lucide:message-circle" />
+          <span class="detail-row-label">{{ entrySourcePrefix(entry.source) }}</span>
+          <span class="detail-row-value">{{ entrySourceName(entry.source) }}</span>
+        </span>
       </li>
       <slot name="rows" />
     </ul>
@@ -82,10 +91,16 @@ const props = defineProps<{
   own?: boolean
   beforeClose?: () => boolean
 }>()
-const emit = defineEmits<{ close: [] }>()
+const emit = defineEmits<{
+  close: []
+  /** Переход в профиль человека: окно сначала закрывается. */
+  person: [id: string]
+}>()
 const modal = ref<InstanceType<typeof BaseModal>>()
+const openPerson = (id: string) => modal.value?.finish(() => emit('person', id))
 defineExpose({
   finish: (action: () => void) => modal.value?.finish(action),
+  openPerson,
   requestClose: () => modal.value?.requestClose(),
 })
 

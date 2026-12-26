@@ -242,6 +242,7 @@ model Follow {
 enum RecommendationKind {
   recommendation
   companion
+  joint_plan
 }
 
 model Recommendation {

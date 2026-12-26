@@ -104,7 +104,9 @@ describe('Social privacy boundaries', () => {
       // Photos only for friends, like friends-only reviews.
       if (friend) expect(result.entry.photos).toEqual(['PRIVATE_PHOTO']);
       else expect(result.entry).not.toHaveProperty('photos');
-      expect(result.entry).not.toHaveProperty('companions');
+      // Only people with accounts; the fixture's name without an account stays private.
+      if (friend) expect(result.entry.companions).toEqual([]);
+      else expect(result.entry).not.toHaveProperty('companions');
       expect(result.entry).not.toHaveProperty('user');
     },
   );
@@ -133,6 +135,43 @@ describe('Social privacy boundaries', () => {
     expect(await service.entryLink('viewer', 'one')).toMatchObject({
       owned: false,
       entry: { status: 'plan', review: '', reviewHidden: true },
+    });
+  });
+
+  it.each(['plan', 'done'])(
+    'shows people with accounts from «С кем» (%s), but not private names',
+    async (status) => {
+      const { service, db } = fixture(true);
+      const user = await db.user.findUnique();
+      const [entry] = await db.entry.findMany();
+      db.entry.findUnique.mockResolvedValue({
+        ...entry,
+        status,
+        companions: [
+          { userId: 'viewer', name: 'Я' },
+          { userId: null, name: 'Мама' },
+        ],
+        user,
+      } as never);
+      expect(await service.entryLink('viewer', 'one')).toMatchObject({
+        entry: { companions: [{ userId: 'viewer', name: 'Я' }] },
+      });
+    },
+  );
+
+  it('opens a hidden plan to the person invited in its «С кем»', async () => {
+    const { service, db } = fixture(false);
+    const user = await db.user.findUnique();
+    const [entry] = await db.entry.findMany();
+    db.entry.findUnique.mockResolvedValue({
+      ...entry,
+      status: 'plan',
+      companions: [{ userId: 'viewer', name: 'Я' }],
+      user: { ...user, plansVisible: false },
+    } as never);
+    expect(await service.entryLink('viewer', 'one')).toMatchObject({
+      owned: false,
+      entry: { status: 'plan' },
     });
   });
 

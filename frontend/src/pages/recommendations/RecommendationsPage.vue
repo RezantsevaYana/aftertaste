@@ -46,10 +46,10 @@
         />
       </template>
       <div v-if="!social.invitations.length && !jointEvents.length" class="social-empty">
-        <h2>Пока нет совместных впечатлений</h2>
+        <h2>Пока нет отметок</h2>
         <p>
-          Когда друг отметит тебя в «С кем», здесь появится приглашение добавить
-          запись себе.
+          Когда друг отметит тебя в «С кем», здесь появится приглашение:
+          в свой план — чтобы пойти вместе, или добавить совместное впечатление.
         </p>
       </div>
     </div>
@@ -195,6 +195,7 @@
       :error="error"
       @close="openedEntry = undefined"
       @copy="acceptOpened"
+      @person="emit('person', $event)"
     />
     <BaseToast v-if="toast" :message="toast" @close="toast = ''" />
   </section>
@@ -258,12 +259,14 @@ function setEditing(id: string, open: boolean) {
   if (open) editing.value.add(id)
   else editing.value.delete(id)
 }
-async function invitationChanged(saved: boolean) {
-  if (saved) await social.catalogChanged()
+async function invitationChanged(result: 'impression' | 'plan' | 'declined') {
+  if (result !== 'declined') await social.catalogChanged()
   await social.load()
-  toast.value = saved
+  toast.value = result === 'impression'
     ? 'Впечатление добавлено в твою коллекцию'
-    : 'Приглашение отклонено'
+    : result === 'plan'
+      ? 'Добавлено в твои планы'
+      : 'Приглашение отклонено'
 }
 const accepting = ref(false)
 const busyId = ref(''),
@@ -301,7 +304,7 @@ const sentItems = computed(() =>
 )
 const newestFirst = <T extends { createdAt: string }>(items: T[]) => items.sort((a, b) => time(b.createdAt) - time(a.createdAt))
 const friendEvents = computed(() => social.events.filter(event => event.kind === 'friend'))
-const jointEvents = computed(() => social.events.filter(event => event.kind === 'companion'))
+const jointEvents = computed(() => social.events.filter(event => eventScope(event) === 'joint'))
 const friendItems = computed(() => newestFirst([
   ...social.requests.map(request => ({ kind: 'request' as const, id: `request:${request.person.id}`, createdAt: request.createdAt, request })),
   ...friendEvents.value.map(event => ({ kind: 'event' as const, id: event.id, createdAt: event.createdAt, event })),

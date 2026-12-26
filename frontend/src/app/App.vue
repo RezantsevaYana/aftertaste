@@ -63,6 +63,7 @@
             ref="catalogPage"
             v-model:section="activeSection"
             @categories="openProfile('categories')"
+            @person="openPerson"
           /></div
       ></Transition>
       <Transition name="page-motion" :css="!nativePageTransitions"
@@ -373,6 +374,8 @@ async function openSocialPage(destination: 'people' | 'recommendations') {
   if (auth.user) await changePage(destination)
 }
 async function openPerson(id: string) {
+  // Своя отметка — это своя коллекция, а не чужой профиль.
+  if (id === auth.user?.id) return openCatalog()
   await openSocialPage('people')
   if (page.value === 'people') personId.value = id
 }

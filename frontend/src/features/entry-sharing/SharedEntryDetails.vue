@@ -1,8 +1,20 @@
 <template>
-  <EntryDetails ref="modal" :entry="entry" :before-close="() => !busy" @close="emit('close')">
+  <EntryDetails ref="modal" :entry="entry" :before-close="() => !busy" @close="emit('close')" @person="emit('person', $event)">
     <template #header-actions><CopyEntryLinkButton :entry-id="entry.id" /></template>
     <template #empty-review>
       <p v-if="!isPlan" class="detail-quiet">{{ entry.reviewHidden ? 'Рецензия скрыта владельцем.' : 'Пока без рецензии.' }}</p>
+    </template>
+    <!-- «С кем» у плана — приглашение, его видно и другим (только люди с аккаунтом). -->
+    <template v-if="companions.length" #rows>
+      <li class="detail-row">
+        <BaseIcon icon="lucide:users-round" />
+        <span class="detail-row-label">С кем</span>
+        <!-- Имя — ссылка в профиль; себя открывать незачем. -->
+        <span class="detail-row-value"><template v-for="(person, index) in companions" :key="person.userId ?? person.name"
+          >{{ index ? ', ' : '' }}<span v-if="person.userId === auth.user?.id">{{ person.name }}</span
+          ><button v-else type="button" class="detail-person" :disabled="busy" @click="modal?.openPerson(person.userId!)">{{ person.name }}</button></template
+        ></span>
+      </li>
     </template>
     <template v-if="ownStatus" #notice>
       <p class="detail-owned">
@@ -36,6 +48,7 @@ import { EntryDetails, getEntryPhotos, isPlannedEntry } from '@/entities/entry'
 import { BaseButton, BaseIcon } from '@/shared/ui'
 import BaseSwitch from '@/shared/ui/form/BaseSwitch.vue'
 import CopyEntryLinkButton from '@/features/entry-sharing/CopyEntryLinkButton.vue'
+import { useAuthStore } from '@/stores/auth'
 
 /** Чужая запись в том же окне, что и своя; вместо правки — «В мои планы» и «Уже знакомо». */
 const props = defineProps<{
@@ -51,9 +64,14 @@ const emit = defineEmits<{
   /** withPhotos — «Взять фото себе»; по умолчанию включено. */
   copy: [withPhotos: boolean]
   known: []
+  /** Переход в профиль человека из «С кем»; окно уже закрыто. */
+  person: [id: string]
 }>()
 const modal = ref<InstanceType<typeof EntryDetails>>()
 const isPlan = computed(() => isPlannedEntry(props.entry))
+// Сервер отдаёт только людей с аккаунтом.
+const companions = computed(() => (props.entry.companions ?? []).filter(person => person.userId))
+const auth = useAuthStore()
 // Фото копируются вместе с записью; переключатель — для редкого «без фото».
 const withPhotos = ref(true)
 const slots = useSlots()

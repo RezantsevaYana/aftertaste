@@ -11,9 +11,7 @@
         :last-name="invitation.person.lastName"
       /><span>{{ senderName }}</span>
     </button>
-    <p class="invitation-message">
-      Тебя отметили в «С кем». Добавишь запись к себе, со своей оценкой?
-    </p>
+    <p class="invitation-message">{{ message }}</p>
     <component
       :is="invitation.entryId ? 'button' : 'div'"
       class="invitation-work"
@@ -32,7 +30,9 @@
       </span>
     </component>
     <div class="invitation-actions">
-      <BaseButton size="compact" :disabled="busy || !!prefill" @click="open"
+      <BaseButton v-if="isPlan" size="compact" :loading="saving" :disabled="busy" @click="addPlan()"
+        >В мои планы</BaseButton
+      ><BaseButton v-else size="compact" :disabled="busy || !!prefill" @click="open"
         >Добавить впечатление</BaseButton
       ><BaseButton
         variant="secondary"
@@ -49,12 +49,14 @@
     <SharedEntryDetails
       v-if="viewed"
       :entry="viewed"
-      :busy="false"
-      error=""
+      :busy="saving"
+      :error="viewed && error ? error : ''"
       @close="viewed = undefined"
+      @person="emit('person', $event)"
     >
       <template #main-actions>
-        <BaseButton @click="addFromDetails">Добавить впечатление</BaseButton>
+        <BaseButton v-if="isPlan" :loading="saving" @click="addPlan()">В мои планы</BaseButton>
+        <BaseButton v-else @click="addFromDetails">Добавить впечатление</BaseButton>
       </template>
     </SharedEntryDetails>
     <EntryFormModal
@@ -72,6 +74,7 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import {
   acceptCompanionInvitation,
+  acceptJointPlan,
   dismissCompanionInvitation,
   loadEntryLink,
   type CompanionInvitation,
@@ -85,12 +88,13 @@ import { BaseButton, BaseIcon } from '@/shared/ui'
 import UserAvatar from '@/shared/ui/avatar/UserAvatar.vue'
 import { useWorkPrefill } from '@/features/known-work'
 import { dismissModal } from '@/shared/lib/modal'
+import { formatDate } from '@/shared/lib/date'
 const props = defineProps<{
   invitation: CompanionInvitation
 }>()
 const emit = defineEmits<{
   person: [id: string]
-  changed: [saved: boolean]
+  changed: [result: 'impression' | 'plan' | 'declined']
   editing: [id: string, open: boolean]
 }>()
 const prefill = ref<EntryDraft>()
@@ -121,6 +125,36 @@ async function addFromDetails() {
   viewed.value = undefined
 }
 const senderName = computed(() => personName(props.invitation.person))
+const isPlan = computed(() => props.invitation.kind === 'plan')
+// Глагол под вид записи: приглашение звучит как «посмотреть вместе», а не «добавить запись».
+const togetherVerbs: Partial<Record<string, string>> = {
+  film: 'посмотреть', series: 'посмотреть', book: 'прочитать',
+  song: 'послушать', album: 'послушать', podcast: 'послушать',
+}
+const message = computed(() => {
+  if (!isPlan.value) return 'Тебя отметили в «С кем». Добавишь запись к себе, со своей оценкой?'
+  const verb = togetherVerbs[props.invitation.work.type] ?? 'сходить'
+  const date = props.invitation.work.plannedDate ? formatDate(props.invitation.work.plannedDate) : ''
+  return `Зовёт тебя ${verb} вместе${date ? ` — ${date}` : ''}. Добавишь в свои планы?`
+})
+/** Свой план с отметившим в «С кем»; фото берутся, как при «В мои планы» из совета. */
+async function addPlan() {
+  if (busy.value) return
+  saving.value = true
+  error.value = ''
+  emit('editing', props.invitation.id, true)
+  try {
+    await acceptJointPlan(props.invitation.id)
+    if (viewed.value) await dismissModal(document.querySelector('dialog:has(.detail-actions)'))
+    viewed.value = undefined
+    emit('changed', 'plan')
+  } catch (cause) {
+    error.value = cause instanceof Error ? cause.message : 'Не удалось добавить в планы'
+  } finally {
+    saving.value = false
+    emit('editing', props.invitation.id, false)
+  }
+}
 const description = computed(() =>
   [
     props.invitation.work.type === 'custom'
@@ -190,7 +224,7 @@ async function save(draft: EntryDraft) {
     )
     await dismissModal(document.querySelector('dialog:has(.entry-form)'))
     close()
-    emit('changed', true)
+    emit('changed', 'impression')
   } catch (cause) {
     error.value =
       cause instanceof Error
@@ -207,7 +241,7 @@ async function dismiss() {
   emit('editing', props.invitation.id, true)
   try {
     await dismissCompanionInvitation(props.invitation.id)
-    emit('changed', false)
+    emit('changed', 'declined')
   } catch (cause) {
     error.value =
       cause instanceof Error ? cause.message : 'Не удалось убрать приглашение'

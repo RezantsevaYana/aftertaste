@@ -143,6 +143,7 @@
     @edit="editEntry"
     @complete="completeEntry"
     @request-delete="requestEntryDeletion"
+    @person="emit('person', $event)"
   />
   <EntryFormModal
     v-if="formOpen"
@@ -198,6 +199,7 @@ import { loadEntry } from '@/api/catalog'
 const preferences = usePreferencesStore()
 const emit = defineEmits<{
   categories: []
+  person: [id: string]
 }>()
 const section = defineModel<EntryStatus>('section', { default: 'done' })
 const catalogViewport = ref<HTMLElement>()

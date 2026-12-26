@@ -44,7 +44,8 @@ export interface FriendRequest {
 }
 export interface SocialEvent {
   id: string
-  kind: 'friend' | 'recommendation' | 'companion'
+  /** joint_plan — приняли приглашение в совместный план. */
+  kind: 'friend' | 'recommendation' | 'companion' | 'joint_plan'
   person: Person
   work: Work | null
   /** Оценка друга в его записи (ответ на отметку); null — без оценки или скрыта. */
@@ -104,14 +105,18 @@ export const saveCompanions = (entryId: string, companions: Companion[]) => apiR
 
 export interface CompanionInvitation {
   id: string
+  /** plan — зовут вместе посмотреть/сходить (отметка в плане); impression — добавить совместное впечатление. */
+  kind: 'plan' | 'impression'
   person: Person
   /** Запись отметившего; null, если её уже удалили. */
   entryId: string | null
   createdAt: string
   /** Главное фото записи отметившего; null — обложка категории. */
   cover: string | null
-  work: Work & { venue: string | null; lectureFormat?: EntryDraft['lectureFormat'] | null; theatreGenre: EntryDraft['theatreGenre'] | null; month: string | null; date: string | null; dateStart: string | null }
+  work: Work & { venue: string | null; lectureFormat?: EntryDraft['lectureFormat'] | null; theatreGenre: EntryDraft['theatreGenre'] | null; month: string | null; date: string | null; dateStart: string | null; plannedDate?: string | null }
 }
 export const loadCompanionInvitations = () => apiRequest<CompanionInvitation[]>('/social/companion-invitations')
 export const acceptCompanionInvitation = (id: string, draft: EntryDraft, useSourceCategory: boolean) => apiRequest<{ id: string; created: boolean }>(`/social/companion-invitations/${path(id)}/accept`, { method: 'POST', body: JSON.stringify({ ...draft, useSourceCategory }) })
+/** «В мои планы» на приглашение в совместный план: свой план с отметившим в «С кем». */
+export const acceptJointPlan = (id: string, withPhotos = true) => apiRequest<PlanResult>(`/social/companion-invitations/${path(id)}/plan`, { method: 'POST', body: JSON.stringify({ withPhotos }) })
 export const dismissCompanionInvitation = (id: string) => apiRequest<void>(`/social/companion-invitations/${path(id)}`, { method: 'DELETE' })

@@ -1,6 +1,6 @@
 <template>
   <BaseModal ref="modal" title="С кем" :before-close="beforeClose" @close="emit('close')">
-    <p class="social-modal-note">{{ plan ? `Пока это план, отметки видны только тебе. Когда завершишь план, предложим отправить отмеченным ${open ? 'людям' : 'друзьям'} приглашение.` : `Отмеченным ${open ? 'людям с аккаунтом' : 'друзьям'} придёт приглашение добавить совместное впечатление. Передадим название, автора, жанр, место и даты — без твоей оценки и отзыва. Фото можно будет взять себе.` }}</p>
+    <p class="social-modal-note">{{ plan ? `Отмеченным ${open ? 'людям с аккаунтом' : 'друзьям'} придёт приглашение пойти вместе — они смогут добавить это в свои планы и увидят, кто ещё идёт. Имена без аккаунта видны только тебе.` : `Отмеченным ${open ? 'людям с аккаунтом' : 'друзьям'} придёт приглашение добавить совместное впечатление. Передадим название, автора, жанр, место и даты — без твоей оценки и отзыва. Фото можно будет взять себе. Отмеченных с аккаунтом видно в записи, имена без аккаунта — только тебе.` }}</p>
     <TransitionGroup tag="div" name="chip" class="companion-chips"><span v-for="(person, index) in draft" :key="person.userId ?? person.name" class="companion-chip">{{ person.name }}<IconButton icon="lucide:x" :label="`Убрать ${person.name}`" :disabled="saving" @click="draft.splice(index, 1)" /></span><span v-if="!draft.length" key="empty" class="social-modal-note">Никто не выбран</span></TransitionGroup>
     <form id="companions-form" class="social-modal-form" novalidate @submit.prevent="submit">
       <BaseInput id="companion-name" v-model="name" label="Имя человека без аккаунта" maxlength="80" :disabled="saving" :error="nameError" @keydown.enter.prevent="addName()" />
@@ -17,7 +17,7 @@
     </form>
     <template #actions><div class="modal__actions"><BaseButton variant="secondary" :disabled="saving" @click="modal?.requestClose()">Отмена</BaseButton><BaseButton type="submit" form="companions-form" :loading="saving">{{ entryId ? 'Сохранить' : 'Готово' }}</BaseButton></div></template>
   </BaseModal>
-  <ConfirmationModal v-if="confirmLeave" title="Закрыть без сохранения?" message="Личная пометка не сохранится." confirm-label="Закрыть" cancel-label="Продолжить" @confirm="resolveLeave(true)" @close="resolveLeave(false)" />
+  <ConfirmationModal v-if="confirmLeave" title="Закрыть без сохранения?" message="Отметки не сохранятся." confirm-label="Закрыть" cancel-label="Продолжить" @confirm="resolveLeave(true)" @close="resolveLeave(false)" />
 </template>
 <script setup lang="ts">
 import { computed, ref } from 'vue'

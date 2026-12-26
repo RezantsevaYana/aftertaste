@@ -128,6 +128,14 @@ export class SocialController {
   ) {
     return this.social.handleCompanionInvitation(req.user.id, id, body);
   }
+  @Post('companion-invitations/:id/plan')
+  acceptJointPlan(
+    @Req() req: AuthRequest,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
+    return this.social.acceptJointPlan(req.user.id, id, body);
+  }
   @Delete('companion-invitations/:id')
   @HttpCode(204)
   async dismissCompanionInvitation(

@@ -28,6 +28,8 @@ const date = computed(() =>
 const text = computed(() => {
   if (props.event.kind === 'friend') return 'Заявка принята — теперь вы друзья.'
   const title = props.event.work ? `«${props.event.work.title}»` : 'Запись'
+  if (props.event.kind === 'joint_plan')
+    return `Приглашение принято: ${title} теперь и в этих планах — можно идти вместе.`
   if (props.event.kind === 'companion')
     return `Отметка принята: ${title} теперь и в этой коллекции как совместное впечатление${props.event.rating ? ` · ${props.event.rating}/${RATING_MAX}` : ''}.`
   return `Совет принят: ${title} теперь в планах.`

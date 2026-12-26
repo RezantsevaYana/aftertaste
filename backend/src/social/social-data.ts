@@ -98,6 +98,9 @@ export function readCompanions(value: unknown): Companion[] {
     ),
   );
 }
+/** Whether the user is marked in the entry's «С кем»: a plan's invitee may open that plan. */
+export const invitedTo = (entry: { companions: unknown }, userId: string) =>
+  readCompanions(entry.companions).some((person) => person.userId === userId);
 
 // A direct invitation shares work metadata and the dates/place of a joint experience.
 // Rating, review, photos and other companions are deliberately excluded.

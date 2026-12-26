@@ -5,6 +5,7 @@
     own
     :before-close="() => !savingVisibility"
     @close="emit('close')"
+    @person="emit('person', $event)"
   >
     <template #header-actions>
       <span class="detail-desktop-actions">
@@ -114,6 +115,8 @@ const emit = defineEmits<{
   complete: [entry: Entry]
   companions: [entryId: string, companions: Companion[]]
   requestDelete: []
+  /** Профиль человека из строки «Из коллекции / По совету / Вместе с». */
+  person: [id: string]
 }>()
 
 const preferences = usePreferencesStore()

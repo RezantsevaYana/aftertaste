@@ -51,7 +51,7 @@
         <div v-if="!visibleEntries.length" class="social-empty"><h2>{{ hasFilters ? 'Ничего не нашли' : 'Здесь пока нет записей' }}</h2><BaseButton v-if="hasFilters" variant="secondary" @click="resetFilters">Сбросить поиск и фильтры</BaseButton></div>
       </template>
     </template>
-    <SharedEntryDetails v-if="selectedEntry" :entry="selectedEntry" :own-status="ownStatus(selectedEntry)" allow-known :busy="busy" :error="error" @close="selectedEntry = undefined" @copy="copy(selectedEntry, $event)" @known="openKnown(selectedEntry)" />
+    <SharedEntryDetails v-if="selectedEntry" :entry="selectedEntry" :own-status="ownStatus(selectedEntry)" allow-known :busy="busy" :error="error" @close="selectedEntry = undefined" @copy="copy(selectedEntry, $event)" @known="openKnown(selectedEntry)" @person="openPerson" />
     <KnownWorkModal v-if="knownEntry" :work="knownWork(knownEntry)" :submit="submitKnown(knownEntry)" @saved="knownSaved" @close="knownEntry = undefined" />
     <BaseModal v-if="filtersOpen" ref="filterModal" title="Фильтры" @close="filtersOpen = false">
       <CatalogFilters v-model:search="search" v-model:date="dateFilter" v-model:year="yearFilter" :year-options="yearOptions" id-prefix="person-mobile" stacked dates-only />

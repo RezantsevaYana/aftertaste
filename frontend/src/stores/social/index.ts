@@ -16,7 +16,7 @@ import {
 
 // Раздел уведомлений, к которому относится событие.
 export const eventScope = (event: SocialEvent): SeenScope =>
-  event.kind === 'friend' ? 'friends' : event.kind === 'companion' ? 'joint' : 'sent'
+  event.kind === 'friend' ? 'friends' : event.kind === 'companion' || event.kind === 'joint_plan' ? 'joint' : 'sent'
 
 export const useSocialStore = defineStore('social', () => {
   const preferences = usePreferencesStore()

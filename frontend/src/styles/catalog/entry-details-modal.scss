@@ -162,6 +162,23 @@
 
 .detail-row-label { flex: none; color: $color-muted; }
 
+// Имя человека в строке «С кем» — ссылка в его профиль.
+.detail-person {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: $color-border;
+  text-underline-offset: 3px;
+  cursor: pointer;
+
+  &:hover { color: $color-accent; text-decoration-color: currentColor; }
+  &:focus-visible { outline: 2px solid $color-focus; outline-offset: 2px; border-radius: 2px; }
+  &:disabled { cursor: default; }
+}
+
 .detail-row-value {
   flex: 1;
   min-width: 0;

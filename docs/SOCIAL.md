@@ -133,7 +133,7 @@
 | POST | `/api/social/recommendations/:id/accept` | `{ withPhotos? }` (по умолчанию `true`) → план с источником |
 | POST | `/api/social/recommendations/:id/known` | «Уже знакомо»: `{}`, если впечатление есть, иначе поля впечатления; без них — 400 |
 | DELETE | `/api/social/recommendations/:id` | Отклонить |
-| GET | `/api/social/notifications` | `{ requests[], events[] }`; события `friend`, `recommendation`, `companion` с `seen` и `rating` (оценка друга в совместном впечатлении по правилам профиля, иначе `null`) |
+| GET | `/api/social/notifications` | `{ requests[], events[] }`; события `friend`, `recommendation`, `companion`, `joint_plan` (приняли приглашение в совместный план) с `seen` и `rating` (оценка друга в совместном впечатлении по правилам профиля, иначе `null`) |
 | POST | `/api/social/notifications/seen` | `{ scope: 'friends' \| 'sent' \| 'joint' }` → 204 |
 
 Статус совета хранится в `Recommendation.outcome` (`accepted`, `completed`, `known`, `declined`, `unfriended`,
