@@ -1,12 +1,15 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { GoogleBooksProvider } from './google-books.js';
+import { BOOK_ID, GoogleBooksProvider, bookCoverUrls } from './google-books.js';
 import { KINOPOISK_DEFAULT_URL, KinopoiskProvider } from './kinopoisk.js';
-import { MusicBrainzProvider } from './musicbrainz.js';
+import { MBID, MusicBrainzProvider, albumCoverUrls } from './musicbrainz.js';
+import { downloadPoster } from './poster.js';
 import { TmdbProvider } from './tmdb.js';
-import type { Fetcher, LookupField, LookupFill, LookupItem, LookupResult, LookupType } from './lookup.js';
+import type { Fetcher, LookupDetails, LookupField, LookupFill, LookupItem, LookupResult, LookupType } from './lookup.js';
 
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const CACHE_LIMIT = 1000;
+// A poster is ~100–250 KB of base64: keep only the recent ones.
+const POSTER_CACHE_LIMIT = 40;
 
 interface Provider { source: string; enabled: boolean }
 interface Route { provider: Provider; search: (query: string) => Promise<LookupItem[]> }
@@ -34,13 +37,14 @@ export function readLookupConfig(env: NodeJS.ProcessEnv = process.env) {
 export class LookupService {
   private readonly logger = new Logger(LookupService.name);
   private readonly cache = new Map<string, { expires: number; value: unknown }>();
+  private readonly posters = new Map<string, { expires: number; value: unknown }>();
   private readonly kinopoisk: KinopoiskProvider;
   private readonly tmdb: TmdbProvider;
   private readonly books: GoogleBooksProvider;
   private readonly music: MusicBrainzProvider;
   private readonly disabled: boolean;
 
-  constructor(config = readLookupConfig(), fetcher: Fetcher = (url, init) => fetch(url, init)) {
+  constructor(config = readLookupConfig(), private readonly fetcher: Fetcher = (url, init) => fetch(url, init)) {
     this.kinopoisk = new KinopoiskProvider({ apiKey: config.kinopoiskApiKey, baseUrl: config.kinopoiskApiUrl }, fetcher);
     this.tmdb = new TmdbProvider({ token: config.tmdbToken, apiKey: config.tmdbApiKey }, fetcher);
     this.books = new GoogleBooksProvider(config.googleBooksKey, fetcher);
@@ -63,6 +67,34 @@ export class LookupService {
   }
 
   async details(ref: string): Promise<LookupFill | null> {
+    const details = await this.loadDetails(ref);
+    if (!details) return null;
+    const { posterUrls: _, ...fill } = details;
+    return fill;
+  }
+
+  /**
+   * The poster or cover of a picked film, series, book or album as a JPEG data URL, ready for the photo field.
+   * A separate request, so the director and genre do not wait for the image.
+   */
+  async poster(ref: string): Promise<string | null> {
+    const urls = (await this.loadDetails(ref))?.posterUrls;
+    if (!urls?.length) return null;
+    try {
+      return await this.cached(`poster:${ref}`, () => downloadPoster(this.fetcher, urls), this.posters, POSTER_CACHE_LIMIT);
+    } catch (error) {
+      this.logger.warn(`Poster download failed: ${error instanceof Error ? error.message : String(error)}`);
+      return null;
+    }
+  }
+
+  private async loadDetails(ref: string): Promise<LookupDetails | null> {
+    if (this.disabled) return null;
+    // Book and album covers have fixed addresses: nothing to ask the catalogue.
+    const book = /^gb:(.+)$/.exec(ref)?.[1];
+    if (book) return BOOK_ID.test(book) ? { posterUrls: bookCoverUrls(book) } : null;
+    const album = /^mb:rg:(.+)$/.exec(ref)?.[1];
+    if (album) return MBID.test(album) ? { posterUrls: albumCoverUrls(album) } : null;
     const match = /^(tmdb:(?:movie|tv|person)|kp:movie):(\d{1,10})$/.exec(ref);
     if (!match || this.disabled) return null;
     const [, kind, id] = match as unknown as [string, string, string];
@@ -94,15 +126,15 @@ export class LookupService {
     return undefined;
   }
 
-  private async cached<T>(key: string, load: () => Promise<T>): Promise<T> {
+  private async cached<T>(key: string, load: () => Promise<T>, cache = this.cache, limit = CACHE_LIMIT): Promise<T> {
     const now = Date.now();
-    const hit = this.cache.get(key);
+    const hit = cache.get(key);
     if (hit && hit.expires > now) return hit.value as T;
     const value = await load();
-    this.cache.delete(key);
-    this.cache.set(key, { expires: now + CACHE_TTL_MS, value });
+    cache.delete(key);
+    cache.set(key, { expires: now + CACHE_TTL_MS, value });
     // Map keeps insertion order: the first key is the oldest.
-    if (this.cache.size > CACHE_LIMIT) this.cache.delete(this.cache.keys().next().value!);
+    if (cache.size > limit) cache.delete(cache.keys().next().value!);
     return value;
   }
 }

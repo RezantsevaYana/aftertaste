@@ -1,6 +1,7 @@
-import { MAX_ITEMS, clean, fetchJson, hasCyrillic, joinMeta, pickGenre, year, type Fetcher, type LookupFill, type LookupItem } from './lookup.js';
+import { MAX_ITEMS, clean, fetchJson, hasCyrillic, joinMeta, pickGenre, year, type Fetcher, type LookupDetails, type LookupItem } from './lookup.js';
 
 const API = 'https://api.themoviedb.org/3';
+const POSTERS = 'https://image.tmdb.org/t/p/w780';
 
 /**
  * TMDB: films, series and people. Search results are cheap; director and genres
@@ -50,15 +51,15 @@ export class TmdbProvider {
     });
   }
 
-  async details(kind: 'movie' | 'tv' | 'person', id: string): Promise<LookupFill> {
+  async details(kind: 'movie' | 'tv' | 'person', id: string): Promise<LookupDetails> {
     if (kind === 'person') return { director: await this.personName(id) };
     if (kind === 'movie') {
       const movie = await this.get<TmdbDetails>(`/movie/${id}`, { append_to_response: 'credits' });
       const directorIds = (movie.credits?.crew ?? []).filter(member => member.job === 'Director').map(member => member.id);
-      return { title: clean(movie.title), genre: pickGenre(movie.genres), director: await this.peopleNames(directorIds) };
+      return { title: clean(movie.title), genre: pickGenre(movie.genres), director: await this.peopleNames(directorIds), posterUrls: posterUrls(movie.poster_path) };
     }
     const show = await this.get<TmdbDetails>(`/tv/${id}`);
-    return { title: clean(show.name), genre: pickGenre(show.genres), director: await this.peopleNames((show.created_by ?? []).map(person => person.id)) };
+    return { title: clean(show.name), genre: pickGenre(show.genres), director: await this.peopleNames((show.created_by ?? []).map(person => person.id)), posterUrls: posterUrls(show.poster_path) };
   }
 
   private async peopleNames(ids: number[]) {
@@ -82,12 +83,16 @@ export class TmdbProvider {
   }
 }
 
+// TMDB gives a path like «/abc.jpg»; anything else is not a poster.
+const posterUrls = (path: unknown) => (typeof path === 'string' && /^\/[\w.-]+$/.test(path) ? [`${POSTERS}${path}`] : []);
+
 interface TmdbTitle { id: number; title?: string; name?: string; original_title?: string; original_name?: string; release_date?: string; first_air_date?: string }
 interface TmdbPersonResult { id: number; name?: string; known_for_department?: string; known_for?: { title?: string; name?: string }[] }
 interface TmdbDetails {
   title?: string;
   name?: string;
   genres?: { name?: string }[];
+  poster_path?: string | null;
   credits?: { crew?: { id: number; job?: string }[] };
   created_by?: { id: number }[];
 }

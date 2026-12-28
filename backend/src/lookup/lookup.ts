@@ -7,6 +7,9 @@ export interface LookupFill {
   genre?: string;
 }
 
+/** What a provider knows on pick: the fill plus poster addresses (best first) the server downloads on its own request. */
+export type LookupDetails = LookupFill & { posterUrls?: string[] };
+
 export interface LookupItem {
   label: string;
   /** Secondary line: year, original title, author, artist. */

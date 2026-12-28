@@ -25,7 +25,7 @@ export class MusicBrainzProvider {
       const title = clean(recording.title);
       if (!title) return [];
       const artist = credit(recording['artist-credit']);
-      return [{ label: title, meta: artist, fill: { title, artist } }];
+      return [{ label: title, meta: artist, fill: { title, artist }, ...coverRef(recording.releases?.[0]?.['release-group']?.id) }];
     })).slice(0, MAX_ITEMS);
   }
 
@@ -35,7 +35,7 @@ export class MusicBrainzProvider {
       const title = clean(group.title);
       if (!title) return [];
       const artist = credit(group['artist-credit']);
-      return [{ label: title, meta: joinMeta(artist, year(group['first-release-date'])), fill: { title, artist } }];
+      return [{ label: title, meta: joinMeta(artist, year(group['first-release-date'])), fill: { title, artist }, ...coverRef(group.id) }];
     })).slice(0, MAX_ITEMS);
   }
 
@@ -63,6 +63,13 @@ export class MusicBrainzProvider {
   }
 }
 
+export const MBID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+// The cover of a release group lives in the Cover Art Archive: no MusicBrainz request (and no rate-limit queue) is needed.
+const coverRef = (id: unknown) => (typeof id === 'string' && MBID.test(id) ? { ref: `mb:rg:${id}` } : {});
+
+export const albumCoverUrls = (id: string) => [`https://coverartarchive.org/release-group/${id}/front-500`];
+
 // Lucene syntax: user text must not turn into operators.
 const escape = (text: string) => text.replace(/([+\-&|!(){}[\]^"~*?:\\/])/g, '\\$1');
 
@@ -71,6 +78,6 @@ function credit(credits: { name?: string; joinphrase?: string }[] = []) {
 }
 
 type Credits = { name?: string; joinphrase?: string }[];
-interface Recording { title?: string; 'artist-credit'?: Credits }
-interface ReleaseGroup { title?: string; 'first-release-date'?: string; 'artist-credit'?: Credits }
+interface Recording { title?: string; 'artist-credit'?: Credits; releases?: { 'release-group'?: { id?: string } }[] }
+interface ReleaseGroup { id?: string; title?: string; 'first-release-date'?: string; 'artist-credit'?: Credits }
 interface Artist { name?: string; disambiguation?: string }

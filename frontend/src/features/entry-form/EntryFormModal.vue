@@ -393,6 +393,8 @@ const genreOptions = computed(() => {
     : suggestions[draft.type]
   return getGenreOptions(draft.type, savedGenres)
 })
+const photos = ref([...getEntryPhotos(draft)])
+const primaryPhotoIndex = ref(draft.primaryPhotoIndex ?? 0)
 // Подсказки названий, режиссёров, авторов, исполнителей и мест. Подставленное из каталога
 // заполняет только пустые поля этой категории, жанр приводится к пресету формы.
 const autocomplete = useEntryAutocomplete(draft, {
@@ -407,6 +409,7 @@ const autocomplete = useEntryAutocomplete(draft, {
       (option) =>
         option.value.toLocaleLowerCase('ru') === genre.toLocaleLowerCase('ru'),
     )?.value ?? genre,
+  photos,
 })
 watch(
   () => draft.type,
@@ -482,8 +485,6 @@ watch(status, (value) => {
 // Впечатление — о том, что уже было; вперёд ставят только планы.
 const maxDate = computed(() => isPlan.value ? '2100-12-31' : currentDate())
 const companions = ref([...(props.entry?.companions ?? [])])
-const photos = ref([...getEntryPhotos(draft)])
-const primaryPhotoIndex = ref(draft.primaryPhotoIndex ?? 0)
 const photoBusy = ref(false)
 const validating = ref(false)
 const monthLabel = computed(() => {

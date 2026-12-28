@@ -1,7 +1,7 @@
-import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { onBeforeUnmount, onMounted, ref, shallowRef, type Ref } from 'vue'
 import type { ContentType, EntryDraft } from '@/entities/entry'
 import { loadEntrySuggestions, type EntrySuggestion, type SuggestionField } from '@/api/catalog'
-import { loadLookupDetails, lookupTypes, searchLookup, type LookupField, type LookupFill, type LookupItem, type LookupResult } from '@/api/lookup'
+import { loadLookupDetails, loadLookupPoster, lookupTypes, searchLookup, type LookupField, type LookupFill, type LookupItem, type LookupResult } from '@/api/lookup'
 import type { AutocompleteOption } from '@/shared/ui'
 
 export type AutocompleteField = 'title' | SuggestionField
@@ -68,6 +68,8 @@ export function useEntryAutocomplete(draft: EntryDraft, options: {
   applies: (field: FillField) => boolean
   /** Жанр каталога приводим к пресету формы: «драма» → «Драма». */
   normalizeGenre: (genre: string) => string
+  /** Фото записи: постер или обложка из каталога встаёт сюда, только если своих фото нет. */
+  photos: Ref<string[]>
 }) {
   const localValues = shallowRef<EntrySuggestion[]>([])
   const activeField = ref<AutocompleteField>()
@@ -76,6 +78,7 @@ export function useEntryAutocomplete(draft: EntryDraft, options: {
   const loading = ref(false)
   // Значения, подставленные из подсказки: их можно заменить следующим выбором, своё — нет.
   const autoFilled = new Map<FillField, string>()
+  let autoPoster: string | undefined
   let timer: number | undefined
   let request: AbortController | undefined
   let pickToken = 0
@@ -176,6 +179,17 @@ export function useEntryAutocomplete(draft: EntryDraft, options: {
       .then(({ fill }) => {
         // Выбранное поле остаётся как выбрали; исключение — имя человека, которое TMDB хранит латиницей.
         if (token === pickToken && draft.type === type) fillEmpty(fill, primary === 'director' ? undefined : primary)
+      })
+      .catch(() => undefined)
+    // Постер — третьим запросом, чтобы режиссёр и жанр не ждали картинку. Свои фото он не трогает.
+    if (primary !== 'title') return
+    loadLookupPoster(item.ref)
+      .then(({ poster }) => {
+        if (!poster || token !== pickToken || draft.type !== type) return
+        const current = options.photos.value
+        if (current.length && !(current.length === 1 && current[0] === autoPoster)) return
+        options.photos.value = [poster]
+        autoPoster = poster
       })
       .catch(() => undefined)
   }

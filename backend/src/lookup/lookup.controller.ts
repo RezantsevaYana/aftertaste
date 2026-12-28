@@ -27,9 +27,16 @@ export class LookupController {
 
   @Get('details')
   async details(@Req() request: AuthRequest, @Query('ref') ref: unknown) {
-    if (typeof ref !== 'string' || ref.length > 40) throw new BadRequestException('Некорректный запрос подсказок');
+    if (typeof ref !== 'string' || ref.length > 64) throw new BadRequestException('Некорректный запрос подсказок');
     this.throttle(request.user.id);
     return { fill: (await this.lookup.details(ref)) ?? {} };
+  }
+
+  @Get('poster')
+  async poster(@Req() request: AuthRequest, @Query('ref') ref: unknown) {
+    if (typeof ref !== 'string' || ref.length > 64) throw new BadRequestException('Некорректный запрос подсказок');
+    this.throttle(request.user.id);
+    return { poster: await this.lookup.poster(ref) };
   }
 
   private throttle(userId: string) {

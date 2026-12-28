@@ -1,3 +1,4 @@
+import sharp from 'sharp';
 import { LookupService, readLookupConfig } from './lookup.service.js';
 import type { Fetcher } from './lookup.js';
 
@@ -152,5 +153,105 @@ describe('LookupService', () => {
     const { service, calls } = setup({});
     expect(await service.search('film', 'artist', 'Кино')).toEqual({ items: [], source: null });
     expect(calls).toHaveLength(0);
+  });
+
+  describe('posters', () => {
+    const png = () => sharp({ create: { width: 2000, height: 3000, channels: 3, background: '#4f1718' } }).png().toBuffer();
+
+    function posterSetup(details: Record<string, unknown>, images: Record<string, Buffer | { redirect: string }>, env: NodeJS.ProcessEnv = { TMDB_API_TOKEN: 'token' }) {
+      const calls: string[] = [];
+      const fetcher: Fetcher = async raw => {
+        calls.push(raw);
+        const url = new URL(raw);
+        const image = images[raw];
+        if (image && 'redirect' in image) return new Response(null, { status: 307, headers: { Location: image.redirect } });
+        if (image) return new Response(new Uint8Array(image), { headers: { 'Content-Type': 'image/png' } });
+        const body = details[`${url.host}${url.pathname}`];
+        return body ? json(body) : json({}, 404);
+      };
+      return { service: new LookupService(readLookupConfig(env), fetcher), calls };
+    }
+
+    it('downloads a TMDB poster as a resized JPEG and keeps it out of the fill', async () => {
+      const { service, calls } = posterSetup(
+        { 'api.themoviedb.org/3/movie/1': { title: 'Начало', poster_path: '/poster.png', credits: { crew: [] } } },
+        { 'https://image.tmdb.org/t/p/w780/poster.png': await png() },
+      );
+      expect(await service.details('tmdb:movie:1')).toEqual({ title: 'Начало', genre: undefined, director: undefined });
+      const poster = await service.poster('tmdb:movie:1');
+      expect(poster).toMatch(/^data:image\/jpeg;base64,/);
+      const meta = await sharp(Buffer.from(poster!.split(',')[1]!, 'base64')).metadata();
+      expect([meta.width, meta.height]).toEqual([800, 1200]);
+      await service.poster('tmdb:movie:1');
+      expect(calls).toHaveLength(2);
+    });
+
+    it('takes the Kinopoisk poster and refuses hosts outside the catalogue CDNs', async () => {
+      const kp = { KINOPOISK_API_KEY: 'kp-key' };
+      const ok = posterSetup(
+        { 'api.poiskkino.dev/v1.5/movie/7': { name: 'Фильм', poster: { url: 'https://cdnabc.svc.cdn.yandex.net/get-kinopoisk-image/1/x/600x900' } } },
+        { 'https://cdnabc.svc.cdn.yandex.net/get-kinopoisk-image/1/x/600x900': await png() }, kp,
+      );
+      expect(await ok.service.poster('kp:movie:7')).toMatch(/^data:image\/jpeg;base64,/);
+
+      const hostile = posterSetup({ 'api.poiskkino.dev/v1.5/movie/8': { name: 'Фильм', poster: { url: 'https://169.254.169.254/latest' } } }, {}, kp);
+      expect(await hostile.service.poster('kp:movie:8')).toBeNull();
+      expect(hostile.calls).toHaveLength(1);
+
+      const otherCdnPath = posterSetup({ 'api.poiskkino.dev/v1.5/movie/9': { name: 'Фильм', poster: { url: 'https://cdnabc.svc.cdn.yandex.net/someone-else/9.png' } } }, {}, kp);
+      expect(await otherCdnPath.service.poster('kp:movie:9')).toBeNull();
+      expect(otherCdnPath.calls).toHaveLength(1);
+    });
+
+    it('takes a large book cover and falls back to the small one when Google draws a placeholder strip', async () => {
+      const cover = (zoom: number) => `https://books.google.com/books/content?id=abc_DEF-123&printsec=frontcover&img=1&zoom=${zoom}&source=gbs_api`;
+      const strip = await sharp({ create: { width: 300, height: 48, channels: 3, background: '#cccccc' } }).png().toBuffer();
+      const small = await sharp({ create: { width: 128, height: 200, channels: 3, background: '#4f1718' } }).png().toBuffer();
+      const { service, calls } = posterSetup({
+        'www.googleapis.com/books/v1/volumes': { items: [
+          { id: 'abc_DEF-123', volumeInfo: { title: 'Книга', authors: ['Автор'], imageLinks: { thumbnail: 'http://books.google.com/x' } } },
+          { id: 'nocover1234', volumeInfo: { title: 'Без обложки', authors: ['Автор'] } },
+        ] },
+      }, { [cover(3)]: strip, [cover(1)]: small }, {});
+      const found = await service.search('book', 'title', 'Книга');
+      expect(found.items.map(item => item.ref)).toEqual(['gb:abc_DEF-123', undefined]);
+      expect(await service.details('gb:abc_DEF-123')).toEqual({});
+      const poster = await service.poster('gb:abc_DEF-123');
+      const meta = await sharp(Buffer.from(poster!.split(',')[1]!, 'base64')).metadata();
+      expect([meta.width, meta.height]).toEqual([128, 200]);
+      expect(calls.slice(1)).toEqual([cover(3), cover(1)]);
+      expect(await service.poster('gb:../../secret')).toBeNull();
+    });
+
+    it('follows Cover Art Archive redirects to archive.org, but not to other hosts', async () => {
+      const id = 'a467a1b4-cef8-32be-be07-9c2db1d49561';
+      const start = `https://coverartarchive.org/release-group/${id}/front-500`;
+      const square = await sharp({ create: { width: 500, height: 500, channels: 3, background: '#4f1718' } }).png().toBuffer();
+      const { service } = posterSetup({
+        'musicbrainz.org/ws/2/recording': { recordings: [{ title: 'Кукушка', 'artist-credit': [{ name: 'Кино' }], releases: [{ 'release-group': { id } }] }] },
+      }, {
+        [start]: { redirect: 'https://archive.org/download/mbid-1/front.jpg' },
+        'https://archive.org/download/mbid-1/front.jpg': { redirect: 'https://dn710709.ca.archive.org/0/items/mbid-1/front.jpg' },
+        'https://dn710709.ca.archive.org/0/items/mbid-1/front.jpg': square,
+      }, {});
+      const songs = await service.search('song', 'title', 'Кукушка');
+      expect(songs.items[0]!.ref).toBe(`mb:rg:${id}`);
+      expect(await service.poster(`mb:rg:${id}`)).toMatch(/^data:image\/jpeg;base64,/);
+
+      const evil = 'b467a1b4-cef8-32be-be07-9c2db1d49561';
+      const hostile = posterSetup({}, { [`https://coverartarchive.org/release-group/${evil}/front-500`]: { redirect: 'http://127.0.0.1:3000/api' } }, {});
+      expect(await hostile.service.poster(`mb:rg:${evil}`)).toBeNull();
+      expect(hostile.calls).toHaveLength(1);
+    });
+
+    it('has no poster for people, unknown refs and broken images', async () => {
+      const { service } = posterSetup(
+        { 'api.themoviedb.org/3/tv/2': { name: 'Сериал', poster_path: '/broken.png' }, 'api.themoviedb.org/3/person/3': { name: 'Имя' } },
+        { 'https://image.tmdb.org/t/p/w780/broken.png': Buffer.from('not an image') },
+      );
+      expect(await service.poster('tmdb:person:3')).toBeNull();
+      expect(await service.poster('https://example.com')).toBeNull();
+      expect(await service.poster('tmdb:tv:2')).toBeNull();
+    });
   });
 });

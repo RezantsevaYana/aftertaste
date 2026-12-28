@@ -24,3 +24,8 @@ export function searchLookup(type: ContentType, field: LookupField, q: string, s
 export function loadLookupDetails(ref: string, signal?: AbortSignal) {
   return apiRequest<{ fill: LookupFill }>(`/lookup/details?${new URLSearchParams({ ref })}`, { signal, retry: false })
 }
+
+/** Постер фильма или сериала, обложка книги или альбома: сервер сам скачал и проверил картинку, пришёл data URL. */
+export function loadLookupPoster(ref: string, signal?: AbortSignal) {
+  return apiRequest<{ poster: string | null }>(`/lookup/poster?${new URLSearchParams({ ref })}`, { signal, retry: false })
+}

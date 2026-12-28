@@ -1,4 +1,4 @@
-import { MAX_ITEMS, clean, dedupe, fetchJson, joinMeta, pickGenre, type Fetcher, type LookupFill, type LookupItem } from './lookup.js';
+import { MAX_ITEMS, clean, dedupe, fetchJson, joinMeta, pickGenre, type Fetcher, type LookupDetails, type LookupItem } from './lookup.js';
 
 export const KINOPOISK_DEFAULT_URL = 'https://api.poiskkino.dev';
 
@@ -70,7 +70,7 @@ export class KinopoiskProvider {
     return new Map((data.docs ?? []).map(person => [person.id, person]));
   }
 
-  async details(id: string): Promise<LookupFill> {
+  async details(id: string): Promise<LookupDetails> {
     const movie = await this.get<KpMovieDetails>(`/v1.5/movie/${id}`);
     const directors = (movie.persons ?? [])
       .filter(person => person.enProfession === 'director')
@@ -81,6 +81,7 @@ export class KinopoiskProvider {
       title: clean(movie.name) ?? clean(movie.alternativeName),
       genre: pickGenre(movie.genres ?? []),
       director: clean(directors.join(', ')),
+      posterUrls: [movie.poster?.url, movie.poster?.previewUrl].filter((url): url is string => typeof url === 'string'),
     };
   }
 
@@ -99,5 +100,6 @@ interface KpMovieDetails {
   name?: string | null;
   alternativeName?: string | null;
   genres?: Genres | null;
+  poster?: { url?: string | null; previewUrl?: string | null } | null;
   persons?: { name?: string | null; enName?: string | null; enProfession?: string | null }[] | null;
 }
