@@ -22,12 +22,14 @@ import { dismissModal } from '@/shared/lib/modal'
 const props = defineProps<{
   work: Work
   submit: (draft: EntryDraft & { useSourceCategory: boolean }) => Promise<unknown>
+  /** Фото чужой записи: сразу в форме, лишние убирают там же (как в приглашении «С кем»). */
+  photos?: Pick<EntryDraft, 'photos' | 'primaryPhotoIndex'>
 }>()
 const emit = defineEmits<{ close: []; saved: [] }>()
 const { suggestedCategory, createDraft, usesSourceCategory } = useWorkPrefill(
   () => props.work,
 )
-const prefill = createDraft()
+const prefill: EntryDraft = { ...createDraft(), ...props.photos }
 const saving = ref(false),
   error = ref('')
 async function save(draft: EntryDraft) {

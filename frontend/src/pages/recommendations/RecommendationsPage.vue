@@ -185,8 +185,9 @@
       v-if="knownItem"
       :work="knownItem.work"
       :submit="draft => markRecommendationKnown(knownItem!.id, draft)"
+      :photos="knownPhotos"
       @saved="knownSaved"
-      @close="knownItem = undefined"
+      @close="knownItem = undefined; knownPhotos = undefined"
     />
     <SharedEntryDetails
       v-if="openedEntry"
@@ -223,7 +224,7 @@ import { personName } from '@/entities/person'
 import CompanionInvitationCard from '@/pages/recommendations/components/CompanionInvitationCard.vue'
 import { KnownWorkModal } from '@/features/known-work'
 import SocialEventRow from '@/pages/recommendations/components/SocialEventRow.vue'
-import { contentTypes, EntryImage, RATING_MAX } from '@/entities/entry'
+import { contentTypes, EntryImage, RATING_MAX, getEntryPhotos, getPrimaryPhoto, type EntryDraft } from '@/entities/entry'
 import { SharedEntryDetails } from '@/features/entry-sharing'
 import { BaseButton, BaseToast, VinylLoader } from '@/shared/ui'
 import UserAvatar from '@/shared/ui/avatar/UserAvatar.vue'
@@ -275,6 +276,7 @@ const busyId = ref(''),
   toast = ref('')
 const action = ref<'accept' | 'known' | 'decline'>()
 const knownItem = ref<Recommendation>()
+const knownPhotos = ref<Pick<EntryDraft, 'photos' | 'primaryPhotoIndex'>>()
 const openedEntry = ref<{ recommendationId: string; entry: RemoteEntry }>()
 
 const formatDay = (value: string) =>
@@ -358,13 +360,35 @@ async function handle(id: string, answer: 'accept' | 'known' | 'decline', withPh
   }
 }
 // Своё впечатление уже есть — отвечаем сразу, иначе сначала форма.
-function markKnown(item: Recommendation) {
+async function markKnown(item: Recommendation) {
   if (busyId.value) return
-  if (item.ownStatus === 'done') void handle(item.id, 'known')
-  else knownItem.value = item
+  if (item.ownStatus === 'done') return void handle(item.id, 'known')
+  busyId.value = item.id
+  action.value = 'known'
+  try {
+    knownPhotos.value = await senderPhotos(item)
+    knownItem.value = item
+  } finally {
+    busyId.value = ''
+  }
+}
+// Фото отправителя сразу в форме (2026-12-28), как в коллекции друга и в «С кем».
+// Читаются из его записи сейчас: недоступна или фото скрыты — форма без фото.
+async function senderPhotos(item: Recommendation): Promise<Pick<EntryDraft, 'photos' | 'primaryPhotoIndex'>> {
+  if (!item.senderEntry) return { photos: [] }
+  try {
+    const link = await loadEntryLink(item.senderEntry.id, { silent: true })
+    if (link.owned) return { photos: [] }
+    const photos = getEntryPhotos(link.entry)
+    return { photos, primaryPhotoIndex: Math.max(0, photos.indexOf(getPrimaryPhoto(link.entry) ?? '')) }
+  } catch {
+    // Без фото — не повод не дать добавить впечатление.
+    return { photos: [] }
+  }
 }
 async function knownSaved() {
   knownItem.value = undefined
+  knownPhotos.value = undefined
   toast.value = 'Впечатление добавлено в твою коллекцию'
   await social.catalogChanged()
   await social.load()

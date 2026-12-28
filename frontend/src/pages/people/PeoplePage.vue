@@ -65,7 +65,7 @@
       </template>
     </template>
     <SharedEntryDetails v-if="selectedEntry" :entry="selectedEntry" :own-status="ownStatus(selectedEntry)" allow-known :busy="busy" :error="error" @close="selectedEntry = undefined" @copy="copy(selectedEntry, $event)" @known="openKnown(selectedEntry)" @person="openPerson" />
-    <KnownWorkModal v-if="knownEntry" :work="knownWork(knownEntry)" :submit="submitKnown(knownEntry)" @saved="knownSaved" @close="knownEntry = undefined" />
+    <KnownWorkModal v-if="knownEntry" :work="knownWork(knownEntry)" :submit="submitKnown(knownEntry)" :photos="knownPhotos(knownEntry)" @saved="knownSaved" @close="knownEntry = undefined" />
     <BaseModal v-if="filtersOpen" ref="filterModal" title="Фильтры" @close="filtersOpen = false">
       <CatalogFilters v-model:search="search" v-model:date="dateFilter" v-model:year="yearFilter" :year-options="yearOptions" id-prefix="person-mobile" stacked dates-only />
       <template #actions>
@@ -83,7 +83,7 @@ import { vSlidingTabs } from '@/shared/directives/sliding-tabs'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { findPeople, loadPerson, requestFriend, acceptFriend, removeFriend, copyToPlans, markCollectionKnown, type PersonCollection, type RemoteEntry, type Work } from '@/api/social'
 import { personName, type SocialPerson } from '@/entities/person'
-import { CatalogFilters, EntryCard, EntryListSkeleton, catalogCategories, getCatalogCategory, getEntryFilterYears, groupEntries, matchesEntryDateFilter, type EntryStatus } from '@/entities/entry'
+import { CatalogFilters, EntryCard, EntryListSkeleton, catalogCategories, getCatalogCategory, getEntryFilterYears, getEntryPhotos, getPrimaryPhoto, groupEntries, matchesEntryDateFilter, type EntryStatus } from '@/entities/entry'
 import { pluralize } from '@/shared/lib/plural'
 import { reportAppError } from '@/shared/lib/app-error'
 import { BaseButton, BaseIcon, BaseInput, BaseModal, BaseToast, VinylLoader } from '@/shared/ui'
@@ -170,6 +170,11 @@ function changeShelf(value: 'done' | 'plan') { shelf.value = value; category.val
 const knownWork = (entry: RemoteEntry): Work => ({ type: entry.type, title: entry.title, artist: entry.artist ?? null, author: entry.author ?? null, director: entry.director ?? null, genre: entry.genre ?? null, customCategoryName: entry.customCategoryName ?? null })
 // Владельца запоминаем в момент открытия окна: адрес профиля может смениться, пока окно открыто.
 function startKnown(entry: RemoteEntry) { knownOwnerId.value = selectedId.value; knownEntry.value = entry }
+// Фото друга идут в форму вместе с названием — как при добавлении в планы.
+function knownPhotos(entry: RemoteEntry) {
+  const photos = getEntryPhotos(entry)
+  return { photos, primaryPhotoIndex: Math.max(0, photos.indexOf(getPrimaryPhoto(entry) ?? '')) }
+}
 function openKnown(entry: RemoteEntry) { selectedEntry.value = undefined; startKnown(entry) }
 // Окно закрывается раньше события «saved», поэтому запись запоминаем здесь, а не в нём.
 const submitKnown = (entry: RemoteEntry) => async (draft: Parameters<typeof markCollectionKnown>[2]) => {

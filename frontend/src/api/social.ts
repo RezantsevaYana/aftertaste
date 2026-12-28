@@ -63,8 +63,9 @@ export interface PlanResult {
 /** ownStatus — что из этого уже есть у смотрящего (только в коллекции человека). */
 export type RemoteEntry = Entry & { reviewHidden: boolean; ownStatus?: 'done' | 'plan' | null }
 export type LinkedEntry = { owned: true; entryId: string } | { owned: false; ownerId: string; entry: RemoteEntry }
-export async function loadEntryLink(id: string): Promise<LinkedEntry> {
-  const data = await apiRequest<LinkedEntry>(`/social/entries/${path(id)}`)
+/** silent — запись нужна как дополнение (фото в форму): без неё сценарий продолжается без окна ошибки. */
+export async function loadEntryLink(id: string, options?: { silent?: boolean }): Promise<LinkedEntry> {
+  const data = await apiRequest<LinkedEntry>(`/social/entries/${path(id)}`, { silent: options?.silent })
   if (data.owned) return data
   return { ...data, entry: Object.fromEntries(Object.entries(data.entry).filter(([key, value]) => value !== null || ['rating', 'month'].includes(key))) as RemoteEntry }
 }
