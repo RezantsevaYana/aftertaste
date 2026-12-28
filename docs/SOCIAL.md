@@ -128,9 +128,9 @@
 | Метод | Путь | Результат |
 | --- | --- | --- |
 | GET | `/api/social/people?tab=search\|friends\|following\|requests&q=&cursor=` | Люди и `counts { friends, following, requests (входящие), outgoing }`; пустой поиск — все, кого можно найти, по 30 |
-| GET | `/api/social/people/:id` | Профиль и доступные записи; у записей `ownStatus` (`done`, `plan`, `null`), фото — только друзьям |
-| POST | `/api/social/people/:id/entries/:entryId/plan` | `{ withPhotos? }` (по умолчанию `true`) → в мои планы, источник «Из коллекции» |
-| POST | `/api/social/people/:id/entries/:entryId/known` | «Уже знакомо»: поля впечатления; без них — 400, впечатление уже есть — 409 |
+| GET | `/api/social/people/:id` | Профиль и доступные записи; у записей `ownStatus` (`done`, `plan`, `null`) и `invitation` (открытое приглашение владельца на эту запись или `null`), фото — только друзьям |
+| POST | `/api/social/people/:id/entries/:entryId/plan` | `{ withPhotos? }` (по умолчанию `true`) → в мои планы, источник «Из коллекции»; на совместный план, куда позвали, — принимает приглашение (`docs/COMPANION_INVITATIONS.md`) |
+| POST | `/api/social/people/:id/entries/:entryId/known` | «Уже знакомо»: поля впечатления; без них — 400, впечатление уже есть — 409; при отметке «С кем» на эту запись — принимает её как совместное впечатление |
 | POST/DELETE | `/api/social/friends/:id`, `POST /api/social/friends/:id/accept` | Заявка, принятие, отказ/удаление |
 | PUT/DELETE | `/api/social/following/:id` | Подписка (в интерфейсе не используется) |
 | GET | `/api/social/recommendations` | У каждого совета `cover`: главное фото записи отправителя или `null`, тогда миниатюра — обложка категории; советы только от друзей, а им фото видны. `incoming[]` с `senderEntry { id, rating } \| null`; `sent[]` с `entryId`, `status`, `handledAt`, `seen`, `rating`; у `incoming[]` ещё `ownStatus` (`done`, `plan`, `null`) |

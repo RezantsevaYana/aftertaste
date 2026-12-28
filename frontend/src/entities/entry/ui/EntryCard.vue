@@ -25,6 +25,7 @@
       <p v-if="plannedDateLabel" class="entry-by">{{ plannedDateLabel }}</p>
       <p v-if="monthLabel" class="entry-by">{{ monthLabel }}</p>
       <p v-if="sourceLabel" class="entry-source">{{ sourceLabel }}</p>
+      <p v-if="note" class="entry-source">{{ note }}</p>
     </div>
     <!-- Справа: оценка сверху, действие (завершить план, взять в планы) — внизу. -->
     <div v-if="!isPlan || hasAction" class="entry-aside">
@@ -52,6 +53,8 @@ const props = defineProps<{
   readonly?: boolean
   /** Список без месяцев (сортировка по оценке): месяц пишем на карточке. */
   showMonth?: boolean
+  /** Строка-пометка под источником, например «Тебя позвали вместе». */
+  note?: string
 }>()
 const emit = defineEmits<{
   open: [entry: Entry]

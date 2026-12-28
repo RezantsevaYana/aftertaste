@@ -58,7 +58,8 @@ function readPublicRating(
   ownerId: string,
   defaults: { key: string; defaultEnabled: boolean }[],
 ) {
-  if (!entry || entry.userId !== ownerId || entry.status !== 'done') return null;
+  if (!entry || entry.userId !== ownerId || entry.status !== 'done')
+    return null;
   const key = categoryKey(entry);
   const enabled =
     entry.user?.categorySettings.find((item) => item.categoryKey === key)
@@ -263,7 +264,11 @@ export class SocialService {
           throw new BadRequestException('Входящей заявки нет');
         await tx.friendship.update({
           where: { lowId_highId: key },
-          data: { accepted: true, acceptedAt: new Date(), requesterSeenAt: null },
+          data: {
+            accepted: true,
+            acceptedAt: new Date(),
+            requesterSeenAt: null,
+          },
         });
         for (const [followerId, followingId] of [
           [userId, targetId],
@@ -346,12 +351,13 @@ export class SocialService {
       include: { customCategory: true },
       orderBy: { createdAt: 'desc' },
     });
-    const [defaults, owned] = await Promise.all([
+    const [defaults, owned, invitations] = await Promise.all([
       loadBuiltInCategories(this.prisma),
       this.prisma.entry.findMany({
         where: { userId },
         select: ownedWorkSelect,
       }),
+      this.openInvitationsFrom(targetId, userId),
     ]);
     const safeEntries = entries
       .filter((entry) => {
@@ -373,7 +379,10 @@ export class SocialService {
           user.reviewDefault,
         ),
         // What the viewer already has of this work: buttons depend on it.
-        ownStatus: ownedWork(owned, workKey(workSnapshot(entry)))?.status ?? null,
+        ownStatus:
+          ownedWork(owned, workKey(workSnapshot(entry)))?.status ?? null,
+        // The viewer was invited to this entry: the card says so, and its buttons answer it.
+        invitation: invitations.get(entry.id) ?? null,
       }));
     const {
       plansVisible: _plans,
@@ -396,6 +405,40 @@ export class SocialService {
       canViewPlans,
       entries: safeEntries,
     };
+  }
+
+  // Open invitations from the owner to the viewer, by the owner's entry, in the state they
+  // live in: a joint plan while the entry is a plan, a «С кем» mark once it is done.
+  private async openInvitationsFrom(
+    ownerId: string,
+    viewerId: string,
+    entryId?: string,
+  ) {
+    const rows = await this.prisma.recommendation.findMany({
+      where: {
+        senderId: ownerId,
+        recipientId: viewerId,
+        handledAt: null,
+        ...(entryId ? { entryId } : {}),
+        OR: [
+          { kind: 'companion', entry: { status: 'done' } },
+          { kind: 'joint_plan', entry: { status: 'plan' } },
+        ],
+      },
+      select: { id: true, kind: true, entryId: true },
+    });
+    return new Map(
+      rows.map((row) => [
+        row.entryId,
+        {
+          id: row.id,
+          kind:
+            row.kind === 'joint_plan'
+              ? ('plan' as const)
+              : ('impression' as const),
+        },
+      ]),
+    );
   }
 
   private readableEntry(
@@ -490,13 +533,19 @@ export class SocialService {
     return {
       owned: false as const,
       ownerId: entry.user.id,
-      entry: this.readableEntry(
-        entry,
-        // The plan's invitee sees it like a friend, even with hidden plans.
-        shared || invitedTo(entry, userId),
-        entry.user.categorySettings,
-        entry.user.reviewDefault,
-      ),
+      entry: {
+        ...this.readableEntry(
+          entry,
+          // The plan's invitee sees it like a friend, even with hidden plans.
+          shared || invitedTo(entry, userId),
+          entry.user.categorySettings,
+          entry.user.reviewDefault,
+        ),
+        invitation:
+          (await this.openInvitationsFrom(entry.user.id, userId, entry.id)).get(
+            entry.id,
+          ) ?? null,
+      },
     };
   }
 
@@ -625,6 +674,15 @@ export class SocialService {
     const withPhotos = wantsPhotos(body);
     return this.transaction(async (tx) => {
       const entry = await this.sharedEntry(tx, userId, ownerId, entryId);
+      // Invited to this plan: «В мои планы» from the collection is the same as accepting.
+      const invitation = await this.invitationTo(
+        tx,
+        userId,
+        entry,
+        'joint_plan',
+      );
+      if (invitation)
+        return this.takeJointPlan(tx, userId, invitation, withPhotos);
       // Photos are visible with friends' access only, as in readableEntry.
       const photos =
         withPhotos &&
@@ -656,6 +714,9 @@ export class SocialService {
     await assertEntryImages(draft);
     return this.transaction(async (tx) => {
       const entry = await this.sharedEntry(tx, userId, ownerId, entryId);
+      // Marked in «С кем» of this impression: «Уже знакомо» is the same as accepting.
+      const companion = await this.invitationTo(tx, userId, entry, 'companion');
+      if (companion) return this.takeImpression(tx, userId, companion, draft);
       const snapshot = workSnapshot(entry);
       const existing = await this.findOwned(tx, userId, workKey(snapshot));
       if (existing?.status === 'done')
@@ -672,8 +733,46 @@ export class SocialService {
       );
       // A plan taken on advice is now done: its sender sees the result.
       if (existing) await completeAdvice(tx, userId, saved.id);
+      // Invited to go together, but it is already known: the invitation is answered too.
+      const plan = await this.invitationTo(tx, userId, entry, 'joint_plan');
+      if (plan)
+        await tx.recommendation.update({
+          where: { id: plan.id },
+          data: {
+            handledAt: new Date(),
+            outcome: 'known',
+            resultEntryId: saved.id,
+          },
+        });
       return { id: saved.id, created: !existing };
     });
+  }
+  // The open invitation from the owner of this entry to the user, if any. Taking the entry
+  // from the owner's collection answers it, so it does not stay in «Уведомления» as a duplicate.
+  private async invitationTo(
+    tx: Transaction,
+    userId: string,
+    entry: { id: string; userId: string | null; status: string },
+    kind: 'companion' | 'joint_plan',
+  ) {
+    if (
+      !entry.userId ||
+      entry.status !== (kind === 'joint_plan' ? 'plan' : 'done')
+    )
+      return null;
+    const row = await tx.recommendation.findFirst({
+      where: {
+        recipientId: userId,
+        senderId: entry.userId,
+        entryId: entry.id,
+        kind,
+        handledAt: null,
+      },
+      select: { id: true },
+    });
+    return row
+      ? this.openInvitation(tx, userId, row.id).catch(() => null)
+      : null;
   }
   async recommend(userId: string, body: unknown) {
     if (!body || typeof body !== 'object')
@@ -753,7 +852,12 @@ export class SocialService {
         const row = existing
           ? await tx.recommendation.update({ where: { id: existing.id }, data })
           : await tx.recommendation.create({
-              data: { ...data, senderId: userId, recipientId, sourceKey: entryId },
+              data: {
+                ...data,
+                senderId: userId,
+                recipientId,
+                sourceKey: entryId,
+              },
             });
         created.push({ recipientId, id: row.id });
       }
@@ -844,7 +948,8 @@ export class SocialService {
           status: row.handledAt ? (row.outcome ?? 'closed') : 'pending',
           handledAt: row.handledAt,
           seen: Boolean(row.senderSeenAt),
-          rating: publicRating(row.resultEntry, row.recipientId)?.rating ?? null,
+          rating:
+            publicRating(row.resultEntry, row.recipientId)?.rating ?? null,
         })),
     };
   }
@@ -1075,7 +1180,9 @@ export class SocialService {
         },
         include: {
           sender: { select: publicUserSelect },
-          entry: { select: { photo: true, photos: true, primaryPhotoIndex: true } },
+          entry: {
+            select: { photo: true, photos: true, primaryPhotoIndex: true },
+          },
         },
         orderBy: { createdAt: 'desc' },
       }),
@@ -1163,7 +1270,9 @@ export class SocialService {
     const data = entryCreateData(draft);
     return planId
       ? tx.entry.update({ where: { id: planId, userId }, data })
-      : tx.entry.create({ data: { ...data, userId, socialKey: key, ...source } });
+      : tx.entry.create({
+          data: { ...data, userId, socialKey: key, ...source },
+        });
   }
   private async findOwned(tx: Transaction, userId: string, key: string) {
     const owned = await tx.entry.findMany({
@@ -1198,62 +1307,71 @@ export class SocialService {
       const row = await this.openInvitation(tx, userId, id);
       if (row.kind !== 'joint_plan')
         throw new BadRequestException('Это приглашение добавить впечатление');
-      const sender = await tx.user.findUniqueOrThrow({
-        where: { id: row.senderId },
-        select: publicUserSelect,
-      });
-      const inviter: Companion = {
-        userId: sender.id,
-        name: personName(sender),
-      };
-      const snapshot = readSnapshot(row.snapshot) as WorkSnapshot & {
-        plannedDate?: string | null;
-      };
-      const photos =
-        withPhotos && row.entryId
-          ? await this.sharedEntry(tx, userId, row.senderId, row.entryId).then(
-              entryPhotos,
-              () => null,
-            )
-          : null;
-      const result = await this.copyPlan(
-        tx,
-        userId,
-        row.senderId,
-        row.sourceKey,
-        snapshot,
-        null,
-        photos,
-        { plannedDate: snapshot.plannedDate ?? null, companions: [inviter] },
-      );
-      // An existing plan of the same work gets the inviter in «С кем».
-      if (!result.created && result.status === 'plan') {
-        const own = await tx.entry.findUniqueOrThrow({
-          where: { id: result.id },
-          select: { companions: true },
-        });
-        const companions = readCompanions(own.companions);
-        if (!companions.some((person) => person.userId === inviter.userId))
-          await tx.entry.update({
-            where: { id: result.id },
-            data: {
-              companions: [
-                ...companions,
-                inviter,
-              ] as unknown as Prisma.InputJsonValue,
-            },
-          });
-      }
-      await tx.recommendation.update({
-        where: { id },
-        data: {
-          handledAt: new Date(),
-          outcome: result.status === 'done' ? 'known' : 'accepted',
-          resultEntryId: result.id,
-        },
-      });
-      return result;
+      return this.takeJointPlan(tx, userId, row, withPhotos);
     });
+  }
+  private async takeJointPlan(
+    tx: Transaction,
+    userId: string,
+    row: Awaited<ReturnType<SocialService['openInvitation']>>,
+    withPhotos: boolean,
+  ) {
+    const id = row.id;
+    const sender = await tx.user.findUniqueOrThrow({
+      where: { id: row.senderId },
+      select: publicUserSelect,
+    });
+    const inviter: Companion = {
+      userId: sender.id,
+      name: personName(sender),
+    };
+    const snapshot = readSnapshot(row.snapshot) as WorkSnapshot & {
+      plannedDate?: string | null;
+    };
+    const photos =
+      withPhotos && row.entryId
+        ? await this.sharedEntry(tx, userId, row.senderId, row.entryId).then(
+            entryPhotos,
+            () => null,
+          )
+        : null;
+    const result = await this.copyPlan(
+      tx,
+      userId,
+      row.senderId,
+      row.sourceKey,
+      snapshot,
+      null,
+      photos,
+      { plannedDate: snapshot.plannedDate ?? null, companions: [inviter] },
+    );
+    // An existing plan of the same work gets the inviter in «С кем».
+    if (!result.created && result.status === 'plan') {
+      const own = await tx.entry.findUniqueOrThrow({
+        where: { id: result.id },
+        select: { companions: true },
+      });
+      const companions = readCompanions(own.companions);
+      if (!companions.some((person) => person.userId === inviter.userId))
+        await tx.entry.update({
+          where: { id: result.id },
+          data: {
+            companions: [
+              ...companions,
+              inviter,
+            ] as unknown as Prisma.InputJsonValue,
+          },
+        });
+    }
+    await tx.recommendation.update({
+      where: { id },
+      data: {
+        handledAt: new Date(),
+        outcome: result.status === 'done' ? 'known' : 'accepted',
+        resultEntryId: result.id,
+      },
+    });
+    return result;
   }
   async handleCompanionInvitation(userId: string, id: string, body?: unknown) {
     // Decode before opening a database transaction; retries must not repeat image work.
@@ -1271,34 +1389,48 @@ export class SocialService {
         throw new BadRequestException('Это приглашение в план');
       if (!body || typeof body !== 'object' || Array.isArray(body))
         throw new BadRequestException('Заполни своё впечатление');
-      const snapshot = readSnapshot(row.snapshot);
-      // A joint plan taken earlier becomes this impression instead of a conflict.
-      const existing = await this.findOwned(tx, userId, workKey(snapshot));
-      const saved = await this.saveImpression(
+      return this.takeImpression(
         tx,
         userId,
+        row,
         body as Record<string, unknown>,
-        snapshot,
-        {
-          sourceUserId: row.senderId,
-          sourceEntryKey: row.entryId,
-          sourceKind: 'companion',
-        },
-        existing?.status === 'plan' ? existing.id : undefined,
       );
-      if (existing?.status === 'plan')
-        await completeAdvice(tx, userId, saved.id);
-      await tx.recommendation.update({
-        where: { id },
-        // The joint impression: its rating is shown to the sender in the answer.
-        data: {
-          handledAt: new Date(),
-          outcome: 'accepted',
-          resultEntryId: saved.id,
-        },
-      });
-      return { id: saved.id, created: true };
     });
+  }
+  // The recipient's own impression from a «С кем» invitation; closes the invitation.
+  private async takeImpression(
+    tx: Transaction,
+    userId: string,
+    row: Awaited<ReturnType<SocialService['openInvitation']>>,
+    body: Record<string, unknown>,
+  ) {
+    const id = row.id;
+    const snapshot = readSnapshot(row.snapshot);
+    // A joint plan taken earlier becomes this impression instead of a conflict.
+    const existing = await this.findOwned(tx, userId, workKey(snapshot));
+    const saved = await this.saveImpression(
+      tx,
+      userId,
+      body,
+      snapshot,
+      {
+        sourceUserId: row.senderId,
+        sourceEntryKey: row.entryId,
+        sourceKind: 'companion',
+      },
+      existing?.status === 'plan' ? existing.id : undefined,
+    );
+    if (existing?.status === 'plan') await completeAdvice(tx, userId, saved.id);
+    await tx.recommendation.update({
+      where: { id },
+      // The joint impression: its rating is shown to the sender in the answer.
+      data: {
+        handledAt: new Date(),
+        outcome: 'accepted',
+        resultEntryId: saved.id,
+      },
+    });
+    return { id: saved.id, created: true };
   }
   async companions(userId: string, entryId: string, body: unknown) {
     if (!body || typeof body !== 'object')

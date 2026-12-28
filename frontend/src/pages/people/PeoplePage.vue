@@ -51,7 +51,7 @@
         <!-- Как в своей коллекции: впечатления по месяцам, планы «С датой» / «Когда захочется». -->
         <section v-for="group in shownGroups" :key="`${shelf}-${category}-${group.key}`" class="month-group">
           <div v-if="group.title" class="month-heading"><h2>{{ group.title }}</h2><span>{{ group.countLabel }}</span></div>
-          <div class="entry-grid"><EntryCard v-for="entry in group.entries" :key="entry.id" :entry="entry" readonly :show-month="byRating" @open="selectedEntry = entry"><template #actions>
+          <div class="entry-grid"><EntryCard v-for="entry in group.entries" :key="entry.id" :entry="entry" readonly :show-month="byRating" :note="invitationNote(entry)" @open="selectedEntry = entry"><template #actions>
           <BaseButton v-if="ownStatus(entry) === 'done'" size="dense" variant="secondary" disabled><BaseIcon icon="lucide:check" />Во впечатлениях</BaseButton>
           <template v-else>
             <BaseButton v-if="ownStatus(entry) === 'plan'" size="dense" variant="secondary" disabled><BaseIcon icon="lucide:check" />В планах</BaseButton>
@@ -165,6 +165,17 @@ const shownGroups = computed(() => {
 const shownCount = computed(() => shownGroups.value.reduce((sum, group) => sum + group.entries.length, 0))
 watch([shelf, category, search, dateFilter, yearFilter, selectedId, sortOrder], () => { shownLimit.value = PAGE_SIZE })
 const shelfCount = (status: EntryStatus) => collection.value?.entries.filter(entry => entry.status === status).length ?? 0
+// Приглашение видно прямо в карточке, а действия из коллекции на него отвечают (сервер закрывает его).
+const answered = ref(new Set<string>())
+const invitationNote = (entry: RemoteEntry) =>
+  !entry.invitation || answered.value.has(entry.id) || ownStatus(entry) ? undefined
+    : entry.invitation.kind === 'plan' ? 'Тебя позвали вместе' : 'Тебя отметили в «С кем»'
+// Карточка приглашения в «Уведомлениях» уходит вместе с ответом.
+async function invitationAnswered(entry: RemoteEntry) {
+  if (!entry.invitation || answered.value.has(entry.id)) return
+  answered.value.add(entry.id)
+  await social.load()
+}
 const ownStatus = (entry: RemoteEntry) => owned.value.get(entry.id) ?? entry.ownStatus ?? null
 function changeShelf(value: 'done' | 'plan') { shelf.value = value; category.value = 'all'; resetFilters() }
 const knownWork = (entry: RemoteEntry): Work => ({ type: entry.type, title: entry.title, artist: entry.artist ?? null, author: entry.author ?? null, director: entry.director ?? null, genre: entry.genre ?? null, customCategoryName: entry.customCategoryName ?? null })
@@ -185,6 +196,7 @@ const submitKnown = (entry: RemoteEntry) => async (draft: Parameters<typeof mark
   }
   const result = await markCollectionKnown(knownOwnerId.value, entry.id, draft)
   owned.value.set(entry.id, 'done')
+  void invitationAnswered(entry)
   return result
 }
 async function knownSaved() {
@@ -212,7 +224,7 @@ async function loadProfile() {
 // Окна записи принадлежат открытому профилю: при смене профиля закрываем их,
 // иначе действие уйдёт с пустым или чужим владельцем (так «Уже знакомо» падало с /people//entries/…).
 function closeEntryWindows() { selectedEntry.value = undefined; knownEntry.value = undefined; knownOwnerId.value = '' }
-function openPerson(id: string) { closeEntryWindows(); selectedId.value = id; shelf.value = 'done'; category.value = 'all'; resetFilters(); owned.value = new Map(); void loadProfile() }
+function openPerson(id: string) { closeEntryWindows(); selectedId.value = id; shelf.value = 'done'; category.value = 'all'; resetFilters(); owned.value = new Map(); answered.value = new Set(); void loadProfile() }
 function closePerson() { closeEntryWindows(); selectedId.value = ''; collection.value = undefined; error.value = ''; void load() }
 // Открытый профиль — часть адреса (/people/<id>); «Назад» в браузере возвращает к списку.
 watch(selectedId, id => emit('person', id))
@@ -234,7 +246,7 @@ async function act(person: SocialPerson, action: 'accept' | 'remove' | 'request'
 async function copy(entry: RemoteEntry, withPhotos = true) {
   if (busy.value || !selectedId.value) return
   busy.value = true; copyingId.value = entry.id; error.value = ''
-  try { const result = await copyToPlans(selectedId.value, entry.id, withPhotos); owned.value.set(entry.id, result.status); selectedEntry.value = undefined; await social.catalogChanged(); toast.value = !result.categoryEnabled ? 'План добавлен. Его категория выключена в настройках.' : result.created ? 'Добавлено в планы. Источник сохранён.' : 'Эта запись уже есть в твоей коллекции.' }
+  try { const result = await copyToPlans(selectedId.value, entry.id, withPhotos); owned.value.set(entry.id, result.status); void invitationAnswered(entry); selectedEntry.value = undefined; await social.catalogChanged(); toast.value = !result.categoryEnabled ? 'План добавлен. Его категория выключена в настройках.' : result.created ? 'Добавлено в планы. Источник сохранён.' : 'Эта запись уже есть в твоей коллекции.' }
   catch (cause) { error.value = cause instanceof Error ? cause.message : 'Не удалось добавить в планы' }
   finally { busy.value = false; copyingId.value = '' }
 }

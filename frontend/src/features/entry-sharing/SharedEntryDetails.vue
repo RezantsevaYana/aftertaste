@@ -16,10 +16,15 @@
         ></span>
       </li>
     </template>
-    <template v-if="ownStatus" #notice>
-      <p class="detail-owned">
+    <template v-if="ownStatus || invitationNote" #notice>
+      <p v-if="ownStatus" class="detail-owned">
         <BaseIcon icon="lucide:circle-check" />
         {{ ownStatus === 'done' ? 'Уже в твоих впечатлениях' : 'Уже в твоих планах' }}
+      </p>
+      <!-- Приглашение на эту запись: кнопки окна на него и отвечают, отдельной карточки не нужно. -->
+      <p v-else class="detail-owned">
+        <BaseIcon icon="lucide:users-round" />
+        {{ invitationNote }}
       </p>
     </template>
     <div v-if="canTakePhotos" class="detail-take-photos">
@@ -75,6 +80,15 @@ const auth = useAuthStore()
 // Фото копируются вместе с записью; переключатель — для редкого «без фото».
 const withPhotos = ref(true)
 const slots = useSlots()
+// Окно, открытое из самого приглашения (main-actions), об этом уже говорит.
+const invitationNote = computed(() => {
+  const invitation = props.entry.invitation
+  if (!invitation || slots['main-actions']) return ''
+  if (invitation.kind === 'plan') return 'Тебя позвали вместе. «В мои планы» примет приглашение.'
+  return props.allowKnown
+    ? 'Тебя отметили в «С кем». «Уже знакомо» добавит совместное впечатление.'
+    : 'Тебя отметили в «С кем».'
+})
 // Только рядом с «В мои планы»: не когда запись уже есть и не при своём главном действии.
 const canTakePhotos = computed(() =>
   !slots['main-actions'] && !props.ownStatus && getEntryPhotos(props.entry).length > 0,

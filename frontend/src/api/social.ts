@@ -61,7 +61,8 @@ export interface PlanResult {
   categoryEnabled: boolean
 }
 /** ownStatus — что из этого уже есть у смотрящего (только в коллекции человека). */
-export type RemoteEntry = Entry & { reviewHidden: boolean; ownStatus?: 'done' | 'plan' | null }
+/** invitation — владелец позвал смотрящего в эту запись: «В мои планы» / «Уже знакомо» отвечают на приглашение. */
+export type RemoteEntry = Entry & { reviewHidden: boolean; ownStatus?: 'done' | 'plan' | null; invitation?: { id: string; kind: 'plan' | 'impression' } | null }
 export type LinkedEntry = { owned: true; entryId: string } | { owned: false; ownerId: string; entry: RemoteEntry }
 /** silent — запись нужна как дополнение (фото в форму): без неё сценарий продолжается без окна ошибки. */
 export async function loadEntryLink(id: string, options?: { silent?: boolean }): Promise<LinkedEntry> {

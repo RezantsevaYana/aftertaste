@@ -61,6 +61,11 @@ function fixture(friend = false) {
       findUnique: vi.fn().mockResolvedValue(friend ? { accepted: true } : null),
     },
     follow: { findUnique: vi.fn().mockResolvedValue({ followerId: 'viewer' }) },
+    recommendation: {
+      findMany: vi.fn().mockResolvedValue([]),
+      findFirst: vi.fn().mockResolvedValue(null),
+      update: vi.fn(),
+    },
     entry: {
       findMany: vi.fn().mockResolvedValue(entries),
       findUnique: vi.fn().mockResolvedValue(null),
@@ -247,23 +252,23 @@ describe('Social privacy boundaries', () => {
   });
 });
 // «В мои планы» copies the photos of an entry the user may see, unless «Взять фото» is off.
+const source = () => ({
+  id: 'one',
+  userId: 'owner',
+  type: 'book',
+  title: 'Книга',
+  author: 'Автор',
+  status: 'done',
+  customCategoryId: null,
+  customCategory: null,
+  photo: null,
+  photos: ['PRIVATE_PHOTO', 'SECOND'],
+  primaryPhotoIndex: 1,
+});
 function planFixture(friend: boolean) {
   const { db, service } = fixture(friend);
-  const source = {
-    id: 'one',
-    userId: 'owner',
-    type: 'book',
-    title: 'Книга',
-    author: 'Автор',
-    status: 'done',
-    customCategoryId: null,
-    customCategory: null,
-    photo: null,
-    photos: ['PRIVATE_PHOTO', 'SECOND'],
-    primaryPhotoIndex: 1,
-  };
   const extra = db as unknown as Record<string, unknown>;
-  db.entry.findFirst.mockResolvedValue(source);
+  db.entry.findFirst.mockResolvedValue(source());
   db.entry.findMany.mockResolvedValue([]);
   extra.user = {
     ...db.user,
@@ -284,7 +289,7 @@ function planFixture(friend: boolean) {
     }),
     update: vi.fn(),
   };
-  return { create, service };
+  return { db, create, service };
 }
 describe('Photos copied to plans', () => {
   afterEach(() => vi.unstubAllEnvs());
@@ -306,7 +311,7 @@ describe('Photos copied to plans', () => {
     await service.addPlan('viewer', 'owner', 'one', { withPhotos: true });
     expect(create.mock.calls[0]![0].data).not.toHaveProperty('photos');
   });
-  it('accepted advice brings the sender\'s current photos, or none once the entry is gone', async () => {
+  it("accepted advice brings the sender's current photos, or none once the entry is gone", async () => {
     vi.stubEnv('OPEN_PROFILES', 'false');
     const { create, service } = planFixture(true);
     await service.handleRecommendation('viewer', 'advice', true);
@@ -324,11 +329,107 @@ describe('Photos copied to plans', () => {
     expect(gone.create.mock.calls[0]![0].data).not.toHaveProperty('photos');
   });
 });
+// Invited to an entry, then took it from the inviter's collection: the invitation is answered,
+// not left in «Уведомления» as a duplicate (2026-12-28).
+function invitedFixture(kind: 'joint_plan' | 'companion') {
+  const { db, create, service } = planFixture(true);
+  const status = kind === 'joint_plan' ? 'plan' : 'done';
+  db.entry.findFirst.mockResolvedValue({ ...source(), status });
+  const invitation = {
+    id: 'invite',
+    kind,
+    senderId: 'owner',
+    recipientId: 'viewer',
+    entryId: 'one',
+    sourceKey: `${kind === 'joint_plan' ? 'joint-plan' : 'companion'}:one`,
+    snapshot: {
+      type: 'book',
+      title: 'Книга',
+      author: 'Автор',
+      plannedDate: '2027-01-10',
+    },
+    handledAt: null,
+    entry: { status },
+  };
+  const recommendation = db.recommendation as unknown as {
+    findFirst: ReturnType<typeof vi.fn>;
+    update: ReturnType<typeof vi.fn>;
+  };
+  recommendation.findFirst.mockResolvedValue(invitation);
+  (
+    db.user as unknown as { findUniqueOrThrow: ReturnType<typeof vi.fn> }
+  ).findUniqueOrThrow.mockResolvedValue({
+    id: 'owner',
+    firstName: 'Яна',
+    lastName: 'Р',
+    handle: 'yana',
+    avatar: null,
+    plansVisible: true,
+  });
+  return { create, service, update: recommendation.update };
+}
+describe('Taking an invited entry from the collection', () => {
+  beforeEach(() => vi.stubEnv('OPEN_PROFILES', 'false'));
+  afterEach(() => vi.unstubAllEnvs());
+  it('«В мои планы» on a joint plan accepts the invitation', async () => {
+    const { create, service, update } = invitedFixture('joint_plan');
+    await service.addPlan('viewer', 'owner', 'one');
+    expect(create.mock.calls[0]![0].data).toMatchObject({
+      status: 'plan',
+      plannedDate: '2027-01-10',
+      companions: [{ userId: 'owner' }],
+    });
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'invite' },
+        data: expect.objectContaining({ outcome: 'accepted' }),
+      }),
+    );
+  });
+  it('«Уже знакомо» on a «С кем» mark accepts it as the joint impression', async () => {
+    const { create, service, update } = invitedFixture('companion');
+    await service.addKnown('viewer', 'owner', 'one', {
+      type: 'book',
+      title: 'Книга',
+      author: 'Автор',
+      status: 'done',
+      rating: 8,
+      review: '',
+      photos: [],
+      month: '2026-11',
+      date: '2026-11-01',
+      reviewVisibility: 'inherit',
+    });
+    expect(create.mock.calls[0]![0].data).toMatchObject({
+      sourceKind: 'companion',
+      sourceUserId: 'owner',
+    });
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'invite' },
+        data: expect.objectContaining({ outcome: 'accepted' }),
+      }),
+    );
+  });
+  it('the collection marks the entries the viewer is invited to', async () => {
+    const { service, db } = fixture(true);
+    db.recommendation.findMany.mockResolvedValue([
+      { id: 'invite', kind: 'companion', entryId: 'one' },
+    ]);
+    const result = await service.profile('viewer', 'owner');
+    expect(result.entries[0]!.invitation).toEqual({
+      id: 'invite',
+      kind: 'impression',
+    });
+    expect(result.entries[1]!.invitation).toBeNull();
+  });
+});
 describe('Open profiles (demo)', () => {
   it('advice goes to a searchable stranger, not to one hidden from search', async () => {
     const { service, db } = fixture();
-    db.user.findFirst.mockImplementation(async ({ where }: { where: { searchable?: boolean } }) =>
-      where.searchable ? null : { id: 'owner' },
+    db.user.findFirst.mockImplementation(
+      async ({ where }: { where: { searchable?: boolean } }) =>
+        where.searchable ? null : { id: 'owner' },
     );
     await expect(
       service.recommend('viewer', { recipientId: 'owner', entryId: 'one' }),
@@ -345,7 +446,10 @@ describe('Open profiles (demo)', () => {
     const result = await service.profile('viewer', 'owner');
     expect(result.person.friend).toBe(false);
     expect(result.canViewPlans).toBe(true);
-    expect(result.entries.map((entry) => entry.review)).toEqual(['Друзьям', '']);
+    expect(result.entries.map((entry) => entry.review)).toEqual([
+      'Друзьям',
+      '',
+    ]);
     expect(result.entries[1]!.reviewHidden).toBe(true);
     expect(result.entries[0]!.photos).toEqual(['PRIVATE_PHOTO']);
     expect(JSON.stringify(result)).not.toContain('Личная пометка');
