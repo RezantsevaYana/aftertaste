@@ -62,7 +62,8 @@ async function copy(withPhotos: boolean) {
     const result = await copyToPlans(remote.value.ownerId, remote.value.entry.id, withPhotos)
     await social.catalogChanged()
     // Сервер принял приглашение на эту запись — убираем его карточку из «Уведомлений».
-    if (remote.value.entry.invitation) await social.load()
+    const invitation = remote.value.entry.invitation
+    if (invitation) social.answer(invitation.id, false)
     message.value = result.created ? 'Добавлено в планы' : 'Эта запись уже есть в твоей коллекции'
   } catch (cause) { error.value = cause instanceof Error ? cause.message : 'Не удалось добавить в планы' }
   finally { copying.value = false }

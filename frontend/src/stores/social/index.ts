@@ -38,8 +38,14 @@ export const useSocialStore = defineStore('social', () => {
   }))
   const count = computed(() => counts.value.incoming + counts.value.joint + counts.value.friends + counts.value.sent)
   let generation = 0
+  // Отвеченные совет или приглашение убираем сразу, не дожидаясь перезагрузки списка;
+  // запрос, начатый до ответа, не должен вернуть карточку.
+  const answered = new Set<string>()
+  let reloadQueued = false
   function reset() {
     generation++
+    answered.clear()
+    reloadQueued = false
     invitations.value = []
     incoming.value = []
     sent.value = []
@@ -51,7 +57,11 @@ export const useSocialStore = defineStore('social', () => {
     catalogRevision.value = 0
   }
   async function load() {
-    if (loading.value) return
+    // Пока идёт загрузка, повторную не теряем: она начнётся сразу после текущей.
+    if (loading.value) {
+      reloadQueued = true
+      return
+    }
     const current = generation
     loading.value = true
     error.value = ''
@@ -62,8 +72,8 @@ export const useSocialStore = defineStore('social', () => {
         loadNotifications(),
       ])
       if (current === generation) {
-        invitations.value = joint
-        incoming.value = result.incoming
+        invitations.value = joint.filter(item => !answered.has(item.id))
+        incoming.value = result.incoming.filter(item => !answered.has(item.id))
         sent.value = result.sent
         requests.value = notifications.requests
         events.value = notifications.events
@@ -76,8 +86,25 @@ export const useSocialStore = defineStore('social', () => {
             ? cause.message
             : 'Не удалось загрузить уведомления'
     } finally {
-      if (current === generation) loading.value = false
+      if (current === generation) {
+        loading.value = false
+        if (reloadQueued) {
+          reloadQueued = false
+          void load()
+        }
+      }
     }
+  }
+  /**
+   * Сервер уже принял ответ: карточка уходит сразу, счётчики и каталог обновляются в фоне.
+   * catalog — ответ добавил запись в коллекцию.
+   */
+  function answer(id: string, catalog: boolean) {
+    answered.add(id)
+    incoming.value = incoming.value.filter(item => item.id !== id)
+    invitations.value = invitations.value.filter(item => item.id !== id)
+    if (catalog) void catalogChanged()
+    void load()
   }
   /** Отмечает события раздела просмотренными; подсветку новых страница держит сама. */
   async function markSeen(scope: SeenScope) {
@@ -108,5 +135,6 @@ export const useSocialStore = defineStore('social', () => {
     load,
     markSeen,
     catalogChanged,
+    answer,
   }
 })

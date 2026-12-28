@@ -260,9 +260,9 @@ function setEditing(id: string, open: boolean) {
   if (open) editing.value.add(id)
   else editing.value.delete(id)
 }
-async function invitationChanged(result: 'impression' | 'plan' | 'declined') {
-  if (result !== 'declined') await social.catalogChanged()
-  await social.load()
+// Карточка уходит сразу после ответа сервера; каталог и счётчики догоняют в фоне.
+function invitationChanged(result: 'impression' | 'plan' | 'declined', id: string) {
+  social.answer(id, result !== 'declined')
   toast.value = result === 'impression'
     ? 'Впечатление добавлено в твою коллекцию'
     : result === 'plan'
@@ -335,7 +335,6 @@ async function handle(id: string, answer: 'accept' | 'known' | 'decline', withPh
   try {
     if (answer === 'accept') {
       const result = await acceptRecommendation(id, withPhotos)
-      await social.catalogChanged()
       toast.value = !result.categoryEnabled
         ? 'План добавлен. Его категория выключена в настройках.'
         : result.created
@@ -349,7 +348,7 @@ async function handle(id: string, answer: 'accept' | 'known' | 'decline', withPh
       toast.value = 'Совет отклонён'
     }
     openedEntry.value = undefined
-    await social.load()
+    social.answer(id, answer === 'accept')
   } catch (cause) {
     error.value =
       cause instanceof Error
@@ -386,12 +385,12 @@ async function senderPhotos(item: Recommendation): Promise<Pick<EntryDraft, 'pho
     return { photos: [] }
   }
 }
-async function knownSaved() {
+function knownSaved() {
+  const id = knownItem.value?.id
   knownItem.value = undefined
   knownPhotos.value = undefined
   toast.value = 'Впечатление добавлено в твою коллекцию'
-  await social.catalogChanged()
-  await social.load()
+  if (id) social.answer(id, true)
 }
 async function openSenderEntry(item: Recommendation) {
   if (!item.senderEntry || busyId.value) return

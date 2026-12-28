@@ -94,7 +94,7 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{
   person: [id: string]
-  changed: [result: 'impression' | 'plan' | 'declined']
+  changed: [result: 'impression' | 'plan' | 'declined', id: string]
   editing: [id: string, open: boolean]
 }>()
 const prefill = ref<EntryDraft>()
@@ -147,7 +147,7 @@ async function addPlan() {
     await acceptJointPlan(props.invitation.id)
     if (viewed.value) await dismissModal(document.querySelector('dialog:has(.detail-actions)'))
     viewed.value = undefined
-    emit('changed', 'plan')
+    emit('changed', 'plan', props.invitation.id)
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : 'Не удалось добавить в планы'
   } finally {
@@ -224,7 +224,7 @@ async function save(draft: EntryDraft) {
     )
     await dismissModal(document.querySelector('dialog:has(.entry-form)'))
     close()
-    emit('changed', 'impression')
+    emit('changed', 'impression', props.invitation.id)
   } catch (cause) {
     error.value =
       cause instanceof Error
@@ -241,7 +241,7 @@ async function dismiss() {
   emit('editing', props.invitation.id, true)
   try {
     await dismissCompanionInvitation(props.invitation.id)
-    emit('changed', 'declined')
+    emit('changed', 'declined', props.invitation.id)
   } catch (cause) {
     error.value =
       cause instanceof Error ? cause.message : 'Не удалось убрать приглашение'

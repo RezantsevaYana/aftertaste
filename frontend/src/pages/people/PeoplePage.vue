@@ -171,10 +171,10 @@ const invitationNote = (entry: RemoteEntry) =>
   !entry.invitation || answered.value.has(entry.id) || ownStatus(entry) ? undefined
     : entry.invitation.kind === 'plan' ? 'Тебя позвали вместе' : 'Тебя отметили в «С кем»'
 // Карточка приглашения в «Уведомлениях» уходит вместе с ответом.
-async function invitationAnswered(entry: RemoteEntry) {
+function invitationAnswered(entry: RemoteEntry) {
   if (!entry.invitation || answered.value.has(entry.id)) return
   answered.value.add(entry.id)
-  await social.load()
+  social.answer(entry.invitation.id, false)
 }
 const ownStatus = (entry: RemoteEntry) => owned.value.get(entry.id) ?? entry.ownStatus ?? null
 function changeShelf(value: 'done' | 'plan') { shelf.value = value; category.value = 'all'; resetFilters() }
@@ -196,7 +196,7 @@ const submitKnown = (entry: RemoteEntry) => async (draft: Parameters<typeof mark
   }
   const result = await markCollectionKnown(knownOwnerId.value, entry.id, draft)
   owned.value.set(entry.id, 'done')
-  void invitationAnswered(entry)
+  invitationAnswered(entry)
   return result
 }
 async function knownSaved() {
@@ -246,7 +246,7 @@ async function act(person: SocialPerson, action: 'accept' | 'remove' | 'request'
 async function copy(entry: RemoteEntry, withPhotos = true) {
   if (busy.value || !selectedId.value) return
   busy.value = true; copyingId.value = entry.id; error.value = ''
-  try { const result = await copyToPlans(selectedId.value, entry.id, withPhotos); owned.value.set(entry.id, result.status); void invitationAnswered(entry); selectedEntry.value = undefined; await social.catalogChanged(); toast.value = !result.categoryEnabled ? 'План добавлен. Его категория выключена в настройках.' : result.created ? 'Добавлено в планы. Источник сохранён.' : 'Эта запись уже есть в твоей коллекции.' }
+  try { const result = await copyToPlans(selectedId.value, entry.id, withPhotos); owned.value.set(entry.id, result.status); invitationAnswered(entry); selectedEntry.value = undefined; await social.catalogChanged(); toast.value = !result.categoryEnabled ? 'План добавлен. Его категория выключена в настройках.' : result.created ? 'Добавлено в планы. Источник сохранён.' : 'Эта запись уже есть в твоей коллекции.' }
   catch (cause) { error.value = cause instanceof Error ? cause.message : 'Не удалось добавить в планы' }
   finally { busy.value = false; copyingId.value = '' }
 }
