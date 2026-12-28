@@ -56,7 +56,7 @@
           <template v-else>
             <BaseButton v-if="ownStatus(entry) === 'plan'" size="dense" variant="secondary" disabled><BaseIcon icon="lucide:check" />В планах</BaseButton>
             <BaseButton v-else size="dense" :loading="copyingId === entry.id" :disabled="busy" @click="copy(entry)"><BaseIcon icon="lucide:plus" />В мои планы</BaseButton>
-            <BaseButton size="dense" variant="secondary" :disabled="busy" :aria-label="`Уже знакомо: «${entry.title}»`" @click="knownEntry = entry">Уже знакомо</BaseButton>
+            <BaseButton size="dense" variant="secondary" :disabled="busy" :aria-label="`Уже знакомо: «${entry.title}»`" @click="startKnown(entry)">Уже знакомо</BaseButton>
           </template>
         </template></EntryCard></div>
         </section>
@@ -85,6 +85,7 @@ import { findPeople, loadPerson, requestFriend, acceptFriend, removeFriend, copy
 import { personName, type SocialPerson } from '@/entities/person'
 import { CatalogFilters, EntryCard, EntryListSkeleton, catalogCategories, getCatalogCategory, getEntryFilterYears, groupEntries, matchesEntryDateFilter, type EntryStatus } from '@/entities/entry'
 import { pluralize } from '@/shared/lib/plural'
+import { reportAppError } from '@/shared/lib/app-error'
 import { BaseButton, BaseIcon, BaseInput, BaseModal, BaseToast, VinylLoader } from '@/shared/ui'
 import UserAvatar from '@/shared/ui/avatar/UserAvatar.vue'
 import PersonActions from '@/pages/people/components/PersonActions.vue'
@@ -100,7 +101,7 @@ const users = ref<SocialPerson[]>([]), counts = ref({ friends: 0, requests: 0, o
 const loading = ref(false), loadingMore = ref(false), profileLoading = ref(false), busy = ref(false), error = ref(''), toast = ref('')
 const selectedId = ref(''), collection = ref<PersonCollection>(), shelf = ref<'done' | 'plan'>('done'), selectedEntry = ref<RemoteEntry>()
 const busyPersonId = ref(''), busyAction = ref('')
-const copyingId = ref(''), knownEntry = ref<RemoteEntry>(), category = ref('all')
+const copyingId = ref(''), knownEntry = ref<RemoteEntry>(), knownOwnerId = ref(''), category = ref('all')
 // Поиск и фильтры по датам — как в своей коллекции, но по уже загруженным записям, без запросов.
 const search = ref<string | number>(''), dateFilter = ref<string | string[]>(''), yearFilter = ref('')
 const filtersOpen = ref(false), filterModal = ref<InstanceType<typeof BaseModal>>()
@@ -167,10 +168,17 @@ const shelfCount = (status: EntryStatus) => collection.value?.entries.filter(ent
 const ownStatus = (entry: RemoteEntry) => owned.value.get(entry.id) ?? entry.ownStatus ?? null
 function changeShelf(value: 'done' | 'plan') { shelf.value = value; category.value = 'all'; resetFilters() }
 const knownWork = (entry: RemoteEntry): Work => ({ type: entry.type, title: entry.title, artist: entry.artist ?? null, author: entry.author ?? null, director: entry.director ?? null, genre: entry.genre ?? null, customCategoryName: entry.customCategoryName ?? null })
-function openKnown(entry: RemoteEntry) { selectedEntry.value = undefined; knownEntry.value = entry }
+// Владельца запоминаем в момент открытия окна: адрес профиля может смениться, пока окно открыто.
+function startKnown(entry: RemoteEntry) { knownOwnerId.value = selectedId.value; knownEntry.value = entry }
+function openKnown(entry: RemoteEntry) { selectedEntry.value = undefined; startKnown(entry) }
 // Окно закрывается раньше события «saved», поэтому запись запоминаем здесь, а не в нём.
 const submitKnown = (entry: RemoteEntry) => async (draft: Parameters<typeof markCollectionKnown>[2]) => {
-  const result = await markCollectionKnown(selectedId.value, entry.id, draft)
+  if (!knownOwnerId.value) {
+    const message = 'Не получилось понять, чья это запись. Открой профиль заново и попробуй ещё раз.'
+    reportAppError(message)
+    throw Object.assign(new Error(message), { reported: true })
+  }
+  const result = await markCollectionKnown(knownOwnerId.value, entry.id, draft)
   owned.value.set(entry.id, 'done')
   return result
 }
@@ -196,8 +204,11 @@ async function loadProfile() {
   catch (cause) { if (current === profileVersion) { collection.value = undefined; error.value = cause instanceof Error ? cause.message : 'Не удалось загрузить коллекцию' } }
   finally { if (current === profileVersion) profileLoading.value = false }
 }
-function openPerson(id: string) { selectedId.value = id; shelf.value = 'done'; category.value = 'all'; resetFilters(); owned.value = new Map(); void loadProfile() }
-function closePerson() { selectedId.value = ''; collection.value = undefined; error.value = ''; void load() }
+// Окна записи принадлежат открытому профилю: при смене профиля закрываем их,
+// иначе действие уйдёт с пустым или чужим владельцем (так «Уже знакомо» падало с /people//entries/…).
+function closeEntryWindows() { selectedEntry.value = undefined; knownEntry.value = undefined; knownOwnerId.value = '' }
+function openPerson(id: string) { closeEntryWindows(); selectedId.value = id; shelf.value = 'done'; category.value = 'all'; resetFilters(); owned.value = new Map(); void loadProfile() }
+function closePerson() { closeEntryWindows(); selectedId.value = ''; collection.value = undefined; error.value = ''; void load() }
 // Открытый профиль — часть адреса (/people/<id>); «Назад» в браузере возвращает к списку.
 watch(selectedId, id => emit('person', id))
 watch(() => props.personId, id => { if ((id ?? '') === selectedId.value) return; if (id) openPerson(id); else closePerson() })
@@ -216,7 +227,7 @@ async function act(person: SocialPerson, action: 'accept' | 'remove' | 'request'
   finally { busy.value = false; busyPersonId.value = ''; busyAction.value = '' }
 }
 async function copy(entry: RemoteEntry, withPhotos = true) {
-  if (busy.value) return
+  if (busy.value || !selectedId.value) return
   busy.value = true; copyingId.value = entry.id; error.value = ''
   try { const result = await copyToPlans(selectedId.value, entry.id, withPhotos); owned.value.set(entry.id, result.status); selectedEntry.value = undefined; await social.catalogChanged(); toast.value = !result.categoryEnabled ? 'План добавлен. Его категория выключена в настройках.' : result.created ? 'Добавлено в планы. Источник сохранён.' : 'Эта запись уже есть в твоей коллекции.' }
   catch (cause) { error.value = cause instanceof Error ? cause.message : 'Не удалось добавить в планы' }

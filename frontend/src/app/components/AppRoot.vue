@@ -10,6 +10,7 @@
   <ErrorPage v-else-if="unknownPath" :status="404" />
   <App v-else :key="recoveryAttempt" />
   <CookieBanner />
+  <ErrorModal v-if="appError" :message="appError" @close="appError = ''" />
 </template>
 
 <script setup lang="ts">
@@ -25,6 +26,8 @@ import App from '@/app/App.vue'
 import { CookieBanner } from '@/features/legal-consent'
 import { ErrorPage } from '@/pages/error'
 import { parseRoute } from '@/shared/lib/app-route'
+import { APP_ERROR_EVENT } from '@/shared/lib/app-error'
+import { ErrorModal } from '@/shared/ui'
 
 import type { LegalKey } from '@/api/legal'
 const LegalPage = defineAsyncComponent(
@@ -77,6 +80,29 @@ onErrorCaptured((error) => {
   // Do not let the same error propagate into another Vue error handler.
   return false
 })
-onMounted(() => window.addEventListener('popstate', syncPath))
-onUnmounted(() => window.removeEventListener('popstate', syncPath))
+// Глобальное окно ошибок: всплывает всё, что прислал http-клиент, и промисы, которые никто не поймал.
+// Пока окно открыто, новые ошибки его не перебивают — первая обычно и есть причина.
+const appError = ref('')
+function showAppError(message: string) {
+  if (!appError.value) appError.value = message
+}
+function onAppError(event: Event) {
+  showAppError((event as CustomEvent<string>).detail)
+}
+function onUnhandledRejection(event: PromiseRejectionEvent) {
+  const reason = event.reason as { name?: string; reported?: boolean } | undefined
+  if (reason?.name === 'AbortError' || reason?.reported) return
+  console.error('Aftertaste: необработанная ошибка', reason)
+  showAppError('Не получилось выполнить действие. Обнови страницу и попробуй ещё раз. Если повторится — напиши нам через «Обратную связь» внизу страницы.')
+}
+onMounted(() => {
+  window.addEventListener('popstate', syncPath)
+  window.addEventListener(APP_ERROR_EVENT, onAppError)
+  window.addEventListener('unhandledrejection', onUnhandledRejection)
+})
+onUnmounted(() => {
+  window.removeEventListener('popstate', syncPath)
+  window.removeEventListener(APP_ERROR_EVENT, onAppError)
+  window.removeEventListener('unhandledrejection', onUnhandledRejection)
+})
 </script>
